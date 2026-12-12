@@ -199,7 +199,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <PathIcon Width="17" Height="17" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}"
                             Data="M12,16L19.36,10.27L21,9L12,2L3,9L4.63,10.27M12,18.54L4.62,12.81L3,14.07L12,21.07L21,14.07L19.37,12.8L12,18.54Z" />
-                  <TextBlock Classes="sectionTitle" Text="Livelli di base" VerticalAlignment="Center" />
+                  <TextBlock Classes="sectionTitle" Text="Livelli" VerticalAlignment="Center" />
                 </StackPanel>
               </DockPanel>
               <TextBlock x:Name="FileText" Classes="note" Foreground="{StaticResource TextPrimary}" />
@@ -319,6 +319,12 @@
           </StackPanel>
         </Button>
         <Button x:Name="NewGroupFromSelBtn" Classes="primary" IsVisible="False" Padding="16,9" FontSize="13.5" Content="＋  Crea gruppo" ToolTip.Tip="Nuovo gruppo con gli elementi scelti" />
+        <Button x:Name="MergeBtn" Classes="primary" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Unisce i poligoni scelti, che si toccano, in un unico poligono (tipo, nome e gruppo del primo scelto)">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{StaticResource IconPolygon}" Width="14" Height="14" />
+            <TextBlock Text="Unisci" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
         <Button x:Name="AddToGroupBtn" Classes="accent" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.ShowOnDisabled="True" ToolTip.Tip="Metti gli elementi scelti in un gruppo esistente">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <TextBlock Text="Aggiungi a gruppo" VerticalAlignment="Center" />
@@ -352,13 +358,13 @@
             <TextBlock Text="Facciate" VerticalAlignment="Center" FontSize="13" />
           </StackPanel>
         </ToggleButton>
-        <Button x:Name="BlenderBtn" Classes="mapbtn" Padding="14,8" MinHeight="36" VerticalContentAlignment="Center" ToolTip.Tip="Esporta questa inquadratura per Blender: una cartella con la scena pronta (luce, cielo, Cycles); si apre in Blender e si fa il render">
+        <Button x:Name="BlenderBtn" IsVisible="False" Classes="mapbtn" Padding="14,8" MinHeight="36" VerticalContentAlignment="Center" ToolTip.Tip="Esporta questa inquadratura per Blender: una cartella con la scena pronta (luce, cielo, Cycles); si apre in Blender e si fa il render">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon Data="M12,2L2,7L12,12L22,7L12,2M2,17L12,22L22,17M2,12L12,17L22,12" Width="15" Height="15" />
             <TextBlock Text="Esporta per Blender" VerticalAlignment="Center" FontSize="13" />
           </StackPanel>
         </Button>
-        <Button x:Name="BlenderRenderBtn" Classes="mapbtn" Padding="14,8" MinHeight="36" VerticalContentAlignment="Center" ToolTip.Tip="Render di questa inquadratura con il Blender installato sul computer (Cycles, in background): l'immagine compare in una finestra, da salvare in PNG o JPEG">
+        <Button x:Name="BlenderRenderBtn" IsVisible="False" Classes="mapbtn" Padding="14,8" MinHeight="36" VerticalContentAlignment="Center" ToolTip.Tip="Render di questa inquadratura con il Blender installato sul computer (Cycles, in background): l'immagine compare in una finestra, da salvare in PNG o JPEG">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon Data="M12,2L14.4,8.6L21,11L14.4,13.4L12,20L9.6,13.4L3,11L9.6,8.6Z M19,15L20,18L23,19L20,20L19,23L18,20L15,19L18,18Z" Width="15" Height="15" />
             <TextBlock Text="Render con Blender" VerticalAlignment="Center" FontSize="13" />
@@ -491,6 +497,18 @@
         </Grid>
       </Border>
       </StackPanel>
+      <!-- mappa appena aperta: i livelli riconosciuti; «Modifica» apre l'elenco dei livelli a sinistra -->
+      <Border x:Name="LayersFoundCard" Classes="card active" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Width="380" Background="#FF262B33" Padding="24,20" BoxShadow="0 8 30 0 #40000000">
+        <StackPanel Spacing="12">
+          <TextBlock x:Name="LayersFoundTitle" FontWeight="SemiBold" FontSize="15" />
+          <StackPanel x:Name="LayersFoundList" Spacing="4" Margin="4,0,0,0" />
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
+            <Button x:Name="LayersFoundOkBtn" Classes="wide primary" Padding="12,10" HorizontalContentAlignment="Center" Content="Prosegui" />
+            <Button x:Name="LayersFoundEditBtn" Grid.Column="1" Classes="wide" Padding="12,10" HorizontalContentAlignment="Center" Content="Modifica" />
+          </Grid>
+        </StackPanel>
+      </Border>
       <!-- ═══ riquadri di destra: galleggiano sopra la mappa (la mappa resta a tutta larghezza) ═══ -->
       <Border x:Name="RightPanel" Classes="floating" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="360" Margin="0,12,12,64">
         <ScrollViewer Background="{x:Null}" VerticalScrollBarVisibility="Auto">
@@ -516,10 +534,10 @@
                 </CheckBox>
                 <TextBlock x:Name="EditLineHelp" Classes="note" Text="" />
                 <TextBlock x:Name="EditLineInfo" Classes="note" />
-                <Button VerticalAlignment="Stretch" x:Name="FinishEditBtn" Classes="wide accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsVisible="False">
+                <Button VerticalAlignment="Stretch" x:Name="FinishEditBtn" Classes="wide accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9" Margin="0,4,0,0">
                   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                    <PathIcon Data="{StaticResource IconFloppy}" Width="13" Height="13" />
-                    <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Center" Text="Salva" VerticalAlignment="Center" />
+                    <PathIcon Data="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z" Width="14" Height="14" />
+                    <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Center" x:Name="FinishEditText" Text="Fine modifica" VerticalAlignment="Center" />
                   </Grid>
                 </Button>
               </StackPanel>
@@ -589,14 +607,21 @@
                     </Button>
                   </StackPanel>
                   <StackPanel x:Name="TrackOptions" Spacing="6" IsVisible="False">
-                    <Button VerticalAlignment="Stretch" x:Name="SubBorderLeftBtn" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
+                    <Button VerticalAlignment="Stretch" x:Name="SubOneBtn" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
+                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+                        <PathIcon Foreground="White" Data="{StaticResource IconModeBorder}" Width="18" Height="18" VerticalAlignment="Center" />
+                        <TextBlock Foreground="White" Grid.Column="1" Text="Disegna 1 bordo" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni una linea; al secondo punto scegli se è il bordo sinistro, il destro o l'interasse" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
+                      </Grid>
+                    </Button>
+                    <Button VerticalAlignment="Stretch" x:Name="SubBorderLeftBtn" IsVisible="False" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
                       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
                         <PathIcon Foreground="White" Data="{StaticResource IconModeBorder}" Width="18" Height="18" VerticalAlignment="Center" />
                         <TextBlock Foreground="White" Grid.Column="1" Text="Bordo sinistro" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni il bordo sinistro (nel verso in cui disegni): l'elemento sta alla sua destra" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
                       </Grid>
                     </Button>
-                    <Button VerticalAlignment="Stretch" x:Name="SubBorderBtn" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
+                    <Button VerticalAlignment="Stretch" x:Name="SubBorderBtn" IsVisible="False" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
                       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
                         <PathIcon Foreground="White" Data="{StaticResource IconModeBorder}" Width="18" Height="18" VerticalAlignment="Center" RenderTransform="scale(-1,1)" />
                         <TextBlock Foreground="White" Grid.Column="1" Text="Bordo destro" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -606,11 +631,11 @@
                     <Button VerticalAlignment="Stretch" x:Name="SubTwoBtn" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
                       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
                         <PathIcon Foreground="White" Data="{StaticResource IconModeTwo}" Width="18" Height="18" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Column="1" Text="Due bordi" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Foreground="White" Grid.Column="1" Text="Disegna bordo destro e sinistro" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
                         <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni la linea a destra, poi quella a sinistra: l'elemento sta in mezzo" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
                       </Grid>
                     </Button>
-                    <Button VerticalAlignment="Stretch" x:Name="SubAxisBtn" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
+                    <Button VerticalAlignment="Stretch" x:Name="SubAxisBtn" IsVisible="False" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
                       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
                         <PathIcon Foreground="White" Data="{StaticResource IconModeAxis}" Width="18" Height="18" VerticalAlignment="Center" />
                         <TextBlock Foreground="White" Grid.Column="1" Text="Interasse" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -633,20 +658,23 @@
                       <TextBlock TextWrapping="Wrap" FontSize="12" Text="Segui il contorno tra due punti dello stesso edificio o elemento" />
                     </CheckBox>
                     <Button VerticalAlignment="Stretch" x:Name="MatchHostBtn" Classes="wide accent" IsVisible="False" />
-                    <StackPanel x:Name="TracePanel" Orientation="Horizontal" Spacing="6">
-                      <Button x:Name="TraceUndoBtn">
+                    <StackPanel x:Name="TracePanel" Spacing="6">
+                      <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                        <Button x:Name="TraceUndoBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource IconUndo}" Width="13" Height="13" />
+                            <TextBlock Text="Elimina ultimo punto" VerticalAlignment="Center" />
+                          </StackPanel>
+                        </Button>
+                        <Button x:Name="TraceCancelBtn" Grid.Column="1" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="✕ Annulla" />
+                      </Grid>
+                      <!-- largo, sotto: compare quando la linea ha almeno due punti -->
+                      <Button x:Name="TraceFinishBtn" Classes="wide accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,9">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                          <PathIcon Data="{StaticResource IconUndo}" Width="13" Height="13" />
-                          <TextBlock Text="Elimina ultimo punto" VerticalAlignment="Center" />
+                          <PathIcon Data="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z" Width="14" Height="14" />
+                          <TextBlock x:Name="TraceFinishText" Text="Fine tracciato" VerticalAlignment="Center" />
                         </StackPanel>
                       </Button>
-                      <Button x:Name="TraceFinishBtn" Classes="accent">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                          <PathIcon Data="{StaticResource IconFloppy}" Width="13" Height="13" />
-                          <TextBlock Text="Salva" VerticalAlignment="Center" />
-                        </StackPanel>
-                      </Button>
-                      <Button x:Name="TraceCancelBtn" Content="✕ Annulla" />
                     </StackPanel>
                   </StackPanel>
 
@@ -931,7 +959,7 @@
                           <TextBlock Classes="k" Text="Altezza (m)" VerticalAlignment="Center" />
                           <NumericUpDown x:Name="HeightBox" Grid.Column="1" Width="120" Minimum="0" Maximum="2" Increment="0.01" FormatString="0.00" FontSize="12" />
                         </Grid>
-                        <CheckBox x:Name="KeepTreesCheck" FontSize="12.5" Content="Tieni gli alberi dei livelli di base che ci stanno dentro" />
+                        <CheckBox x:Name="KeepTreesCheck" FontSize="12.5" Content="Tieni gli alberi dei livelli che ci stanno dentro" />
                         <StackPanel x:Name="TreePanel" Spacing="6">
                           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                             <TextBlock x:Name="TreeHeightLabel" Classes="k" Text="Altezza degli alberi (m)" VerticalAlignment="Center" />

@@ -178,8 +178,8 @@ public class MapCanvas : Control
     static readonly IBrush SelBrush = B("#1565C0");
     static readonly IBrush MultiFill = B("#1565C0", 64);
     static readonly IBrush OverlapFill = B("#E53935", 150), OverlapLine = B("#FF1744");
-    static readonly IBrush AreaFill = B("#00E676", 85);
-    static readonly IBrush AreaStroke = B("#1E9E5A");
+    static readonly IBrush AreaFill = B("#1B8A3C", 110);
+    static readonly IBrush AreaStroke = B("#0B5E2A");
     static readonly IBrush SnapBrush = B("#D81B60");
     static readonly IBrush TextBrush = B("#1E2833");
     static readonly IBrush LabelBg = B("#FFFFFF", 215);
@@ -945,10 +945,16 @@ public class MapCanvas : Control
                 if (sel.Mode == ElementMode.Offset) ctx.DrawGeometry(null, P(SelBrush, 3.5), Line(sel.Outer));
             }
 
+            // «Disegna 1 bordo»: anteprima dell'elemento per la freccia sotto il mouse
+            if (ed.Mode == Mode.Trace && ed.SideChoosing && _hoverSide is { } hs && ed.SidePreview(hs) is { Count: >= 3 } spv)
+            {
+                var (pf, ps) = Colors(ed.DraftType, 170);
+                ctx.DrawGeometry(pf, P(ps, 1.6), Line(spv, true, true));
+            }
             if (ed.Mode == Mode.Trace && ed.TracePts.Count > 0)
             {
                 var pts = new List<V2>(ed.TracePts);
-                if (ed.Mouse is { } m) pts.Add(ed.Snap?.P ?? m);
+                if (ed.Mouse is { } m && !ed.SideChoosing) pts.Add(ed.Snap?.P ?? m);
                 ctx.DrawGeometry(null, P(SelBrush, 2.6), Line(ed.TracePts));
                 ctx.DrawGeometry(null, P(SelBrush, 1.4, new DashStyle(new double[] { 3, 3 }, 0), PenLineCap.Flat), Line(pts.Skip(pts.Count - 2).ToList()));
             }
@@ -962,7 +968,7 @@ public class MapCanvas : Control
             if (e.Points.Count >= 2 && e.Owner == -1) DrawEdgeDecor(ctx, e);
 
         foreach (var e in ed.Project.Shown)
-            if (e.Error == null && e.Polygon.Count >= 3) { if (ShowLabels) DrawElementLabel(ctx, e); }
+            if (e.Error == null && e.Polygon.Count >= 3) { if (ShowLabels && !EditingThis(ed, e)) DrawElementLabel(ctx, e); }   // mentre lo disegni o ne modifichi la linea, senza nome
             else if (e.Error != null && ed.Project.GetEdge(e.Base) is { } bl2)
                 Label(ctx, ToScreen(PL.PointAt(bl2, e.Start)), "⚠ " + e.Name + ": " + e.Error, ErrBrush);
 
@@ -1009,6 +1015,7 @@ public class MapCanvas : Control
                 ctx.DrawLine(new Pen(SelBrush, 1.4, new DashStyle(new double[] { 3, 3 }, 0)), ToScreen(from), ToScreen(ed.Snap?.P ?? mm));
             // calamita sui tratti agganciati allo stesso bordo: «segui» (calamita) o «sgancia» (calamita barrata)
             if (!picking) foreach (var fi in ed.FollowIcons()) DrawMagnet(ctx, ToScreen(fi.at), fi.on);
+            if (!picking) foreach (var si in ed.SmoothIcons()) DrawSmoothBadge(ctx, ToScreen(si.at), si.on);
             // «Prosegui tracciato»: i punti da cui si può partire, evidenziati; durante il proseguimento i tre nodi
             // della vertebra di testa restano attivi (quello da cui si sta proseguendo è pieno)
             if (ed.ExtendPicking || ed.EditExtend != 0)
@@ -1035,12 +1042,21 @@ public class MapCanvas : Control
             // interasse: per ogni punto, i due nodi sui bordi (rombi), collegati al punto da un tratteggio
             var sidePen = new Pen(SelBrush, 1, new DashStyle(new double[] { 3, 3 }, 0));
             bool axisEdit = ed.AxisEditElement != null;
+            // «Disegno tracciato»: si vedono solo i nodi cliccati (quello di aggancio di ogni vertebra) e i tre della vertebra di testa
+            int head = -1;
+            if (ed.DrawSession)
+            {
+                var keys = Enumerable.Range(0, an.Count).Where(k => !an[k].Auto).ToList();
+                if (keys.Count > 0) head = ed.EditExtend < 0 ? keys[0] : keys[^1];
+            }
             foreach (var (si, sl, sr, vs, att) in picking ? new() : ed.AxisVertebrae())
             {
                 var pl = ToScreen(sl); var pr2 = ToScreen(sr);
-                ctx.DrawLine(sidePen, pl, pr2);
+                bool onlyClicked = ed.DrawSession && si != head;
+                if (!onlyClicked) ctx.DrawLine(sidePen, pl, pr2);
                 foreach (var (q, sd) in new[] { (pl, 1), (pr2, -1) })
                 {
+                    if (onlyClicked && vs != sd) continue;
                     bool on = ed.AxisSideSel is { } asel && asel.i == si && asel.sd == sd;
                     double rd = on ? 6.5 : 5;
                     var g = new StreamGeometry();
@@ -1052,6 +1068,7 @@ public class MapCanvas : Control
             for (int i = 0; i < an.Count; i++)
             {
                 if (an[i].Auto || picking) continue;
+                if (ed.DrawSession && i != head && an[i].Vs != 0) continue;   // vertebra disegnata da un bordo: il punto dell'interasse non si vede
                 var sp = ToScreen(new V2(an[i].X, an[i].Y));
                 bool sel = i == ed.EditSel, end = !closedEdit && (i == 0 || i == an.Count - 1);
                 // interasse (vertebre): il nodo agganciato a un elemento è rosso dentro, gli altri bianchi
@@ -1076,17 +1093,8 @@ public class MapCanvas : Control
                     {
                         // freccia bianca dentro un pallino verde scuro (arancione col mouse sopra)
                         bool hov = _hoverArrow == end;
-                        var u = tip - b0; double ul = Math.Sqrt(u.X * u.X + u.Y * u.Y); var un = u / ul; var nn = new Vector(-un.Y, un.X);
-                        var cc = b0 + un * (ul / 2);
-                        ctx.DrawEllipse(hov ? SwitchBrush : B("#00873E"), new Pen(Brushes.White, 2), cc, 15, 15);
-                        var g = new StreamGeometry();
-                        using (var k = g.Open())
-                        {
-                            var t0 = cc + un * 9; var bb0 = cc - un * 8;
-                            k.BeginFigure(bb0 + nn * 2.2, true); k.LineTo(t0 - un * 7 + nn * 2.2); k.LineTo(t0 - un * 7 + nn * 7); k.LineTo(t0);
-                            k.LineTo(t0 - un * 7 - nn * 7); k.LineTo(t0 - un * 7 - nn * 2.2); k.LineTo(bb0 - nn * 2.2); k.EndFigure(true);
-                        }
-                        ctx.DrawGeometry(Brushes.White, null, g);
+                        var u = tip - b0; double ul = Math.Sqrt(u.X * u.X + u.Y * u.Y); var un = u / ul;
+                        DrawArrowBadge(ctx, b0 + un * (ul / 2), un, hov);
                         if (hov && _ed?.Mouse is { } hm) Label(ctx, ToScreen(hm) + new Vector(16, 14), "Clicca per proseguire", TextBrush);
                     }
                 // dopo il clic sulla freccia: al suo posto l'invito a scegliere uno dei tre nodi
@@ -1114,12 +1122,34 @@ public class MapCanvas : Control
             }
         }
 
+        if (ed.Mode == Mode.Trace && ed.SideChoosing)
+        {
+            var arrows = SideArrows(ed);
+            foreach (var (k, cc, un) in arrows) DrawArrowBadge(ctx, cc, un, _hoverSide == k);
+            if (arrows.Count == 3)
+            {
+                // l'indicazione accanto alle frecce, dalla parte in cui puntano
+                var un0 = arrows[0].un; var tp = arrows[1].c + un0 * 30;
+                const string hint = "Seleziona il bordo o l'interasse su cui vuoi che l'elemento venga disegnato";
+                if (un0.X < -0.3) tp += new Vector(-hint.Length * 6.4, 0);
+                Label(ctx, tp + new Vector(0, -8), hint, TextBrush);
+            }
+        }
+
         if (ed.Mode == Mode.Trace)
         {
-            foreach (var p in ed.TracePts)
+            for (int ti = 0; ti < ed.TracePts.Count; ti++)
             {
-                var sp = ToScreen(p);
+                if (ti < ed.TraceAuto.Count && ed.TraceAuto[ti]) continue;   // vertici di «segui il contorno»: non sono nodi
+                var sp = ToScreen(ed.TracePts[ti]);
                 ctx.DrawRectangle(Brushes.White, new Pen(SelBrush, 1.5), new Rect(sp.X - 3, sp.Y - 3, 6, 6));
+            }
+            // poligono: il primo punto si illumina quando ci si avvicina, con la scritta per chiudere
+            if (ed.Mouse is { } fm && ed.NearFirst(fm, Tol))
+            {
+                var fp = ToScreen(ed.TracePts[0]);
+                ctx.DrawEllipse(SwitchFill, new Pen(SwitchBrush, 2.5), fp, 10, 10);
+                Label(ctx, fp + new Vector(14, -24), "Clicca per chiudere il poligono", TextBrush);
             }
             if (ed.Snap is { } sn)
             {
@@ -1327,6 +1357,51 @@ public class MapCanvas : Control
     static readonly IBrush AnchorRed = B("#E53935");
 
     int _hoverArrow;
+    int? _hoverSide;
+
+    /// <summary>L'elemento di cui si sta disegnando o modificando la linea (il suo nome non si mostra: coprirebbe i nodi).</summary>
+    static bool EditingThis(Editor ed, Element e) =>
+        ed.Mode == Mode.EditLine && (ed.AxisEditElement == e || ed.EditEdge?.Owner == e.Id || ed.EditEdge2?.Owner == e.Id);
+
+    /// <summary>Freccia bianca in un pallino verde scuro (arancione col mouse sopra), che punta nel verso <paramref name="un"/>.</summary>
+    static void DrawArrowBadge(DrawingContext ctx, Point cc, Vector un, bool hov)
+    {
+        var nn = new Vector(-un.Y, un.X);
+        ctx.DrawEllipse(hov ? SwitchBrush : B("#178A43"), new Pen(Brushes.White, 2), cc, 15, 15);
+        var g = new StreamGeometry();
+        using (var k = g.Open())
+        {
+            var t0 = cc + un * 9; var bb0 = cc - un * 8;
+            k.BeginFigure(bb0 + nn * 2.2, true); k.LineTo(t0 - un * 7 + nn * 2.2); k.LineTo(t0 - un * 7 + nn * 7); k.LineTo(t0);
+            k.LineTo(t0 - un * 7 - nn * 7); k.LineTo(t0 - un * 7 - nn * 2.2); k.LineTo(bb0 - nn * 2.2); k.EndFigure(true);
+        }
+        ctx.DrawGeometry(Brushes.White, null, g);
+    }
+
+    /// <summary>
+    /// «Disegna 1 bordo», dopo il secondo punto: tre frecce oltre l'ultimo punto, nel verso del disegno. Quella a sinistra
+    /// mette l'elemento a sinistra della linea (+1), quella in mezzo metà per parte (0), quella a destra a destra (−1).
+    /// </summary>
+    List<(int k, Point c, Vector un)> SideArrows(Editor ed)
+    {
+        var res = new List<(int, Point, Vector)>();
+        var pts = ed.TracePts;
+        if (pts.Count < 2) return res;
+        var sp2 = ToScreen(pts[^1]);
+        Vector d = default; double len = 0;
+        for (int i = pts.Count - 2; i >= 0 && len < 1e-3; i--) { d = sp2 - ToScreen(pts[i]); len = Math.Sqrt(d.X * d.X + d.Y * d.Y); }
+        var un = len < 1e-3 ? new Vector(1, 0) : d / len;
+        var left = new Vector(un.Y, -un.X);   // sullo schermo (y verso il basso): la sinistra di chi disegna
+        var b0 = sp2 + un * 34;
+        foreach (var k in new[] { 1, 0, -1 }) res.Add((k, b0 + left * (k * 36), un));
+        return res;
+    }
+
+    int? HitSideArrow(Editor ed, Point sp)
+    {
+        foreach (var (k, c, _) in SideArrows(ed)) { var d = sp - c; if (d.X * d.X + d.Y * d.Y <= 18 * 18) return k; }
+        return null;
+    }
     static bool EndArrowsOn(Editor ed) => ed.Mode == Mode.EditLine && ed.EditExtend == 0 && !ed.ExtendPicking && !ed.DrawSession && !ed.EditIsPolygon && ed.EditEdge2 == null;
 
     /// <summary>Frecce ai capi della linea modificata: capo (−1 inizio, 1 fine), base e punta sullo schermo.</summary>
@@ -1351,6 +1426,24 @@ public class MapCanvas : Control
             if (d.X * d.X + d.Y * d.Y <= 20 * 20) return end;
         }
         return 0;
+    }
+
+    /// <summary>Pulsante della curva dolce: «S» se il tratto è dritto (lo curva), «I» se è curvo (lo raddrizza), in un tondino bianco.</summary>
+    static void DrawSmoothBadge(DrawingContext ctx, Point c, bool smooth)
+    {
+        ctx.DrawEllipse(Brushes.White, new Pen(SelBrush, 1.5), c, 11, 11);
+        var pen = new Pen(SelBrush, 2.2, lineCap: PenLineCap.Round);
+        if (smooth) { ctx.DrawLine(pen, c + new Vector(0, -6), c + new Vector(0, 6)); return; }
+        var g = new StreamGeometry();
+        using (var k = g.Open())
+        {
+            k.BeginFigure(c + new Vector(4, -5), false);
+            k.CubicBezierTo(c + new Vector(1, -8), c + new Vector(-6, -6), c + new Vector(-3, -1));
+            k.CubicBezierTo(c + new Vector(0, 1), c + new Vector(6, 2), c + new Vector(3, 5.5));
+            k.CubicBezierTo(c + new Vector(1, 8), c + new Vector(-4, 7), c + new Vector(-5, 4.5));
+            k.EndFigure(false);
+        }
+        ctx.DrawGeometry(null, pen, g);
     }
 
     /// <summary>Icona calamita (segui il bordo) o calamita barrata (sgancia), in un tondino bianco.</summary>
@@ -1529,6 +1622,12 @@ public class MapCanvas : Control
         switch (ed.Mode)
         {
             case Mode.Trace:
+                if (ed.SideChoosing)
+                {
+                    if (HitSideArrow(ed, sp) is int sk) { _hoverSide = null; ed.ChooseSide(sk); }
+                    else { _panLast = sp; e.Pointer.Capture(this); }   // fuori dalle frecce si può spostare la mappa
+                    break;
+                }
                 if (e.ClickCount >= 2) ed.TraceFinish();
                 else ed.TraceClick(w, Tol);
                 break;
@@ -1579,6 +1678,12 @@ public class MapCanvas : Control
             {
                 // freccia a un capo: si sceglie da quale nodo dell'ultima (o della prima) vertebra proseguire
                 if (EndArrowsOn(ed) && HitEndArrow(ed, sp) is var hae && hae != 0) { _hoverArrow = 0; ed.StartExtendPickEnd(hae); return; }
+                // pulsante S / I a metà del tratto dell'interasse: curva dolce / di nuovo dritto
+                foreach (var si in ed.SmoothIcons())
+                {
+                    var d = ToScreen(si.at) - sp;
+                    if (d.X * d.X + d.Y * d.Y <= 13 * 13) { ed.ToggleSmoothAt(si.i); return; }
+                }
                 // clic sulla calamita: segui il bordo dell'altro elemento / sgancia
                 foreach (var fi in ed.FollowIcons())
                 {
@@ -1611,11 +1716,9 @@ public class MapCanvas : Control
                 }
                 // doppio clic sulla linea: nuovo punto (con l'interasse, una nuova vertebra)
                 if (e.ClickCount >= 2 && ed.InsertKeyPoint(w, Tol)) { _dragKey = ed.EditSel; e.Pointer.Capture(this); return; }
-                // interasse: doppio clic dentro l'elemento, fuori dalla linea e dai nodi = quel tratto in curva dolce (o di nuovo dritto)
-                if (e.ClickCount >= 2 && ed.ToggleSmoothInside(w)) return;
                 ed.SelectKeyPoint(-1);
                 // clic fuori dalla linea e dall'elemento (senza trascinare): si torna alla modifica dell'elemento
-                _exitEditFrom = OutsideEdited(ed, w) ? sp : null;
+                _exitEditFrom = null;   // un clic fuori non chiude la modifica: si esce con «Fine modifica»
                 _panLast = sp; e.Pointer.Capture(this);
                 break;
             }
@@ -1711,6 +1814,18 @@ public class MapCanvas : Control
 
         switch (ed.Mode)
         {
+            case Mode.Trace when ed.SideChoosing:
+                {
+                    var hk = HitSideArrow(ed, sp);
+                    if (hk != _hoverSide) { _hoverSide = hk; InvalidateVisual(); }
+                    ed.Snap = null;
+                    Cursor = hk != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+                }
+                break;
+            case Mode.Trace when ed.NearFirst(w, Tol):
+                // poligono: vicino al primo punto la linea si attacca a lui (un clic chiude)
+                ed.Snap = new SnapInfo(ed.TracePts[0], null, -1, 0, true);
+                break;
             case Mode.Trace:
             case Mode.PickSection:
                 ed.Snap = ed.FindSnap(w, Tol);

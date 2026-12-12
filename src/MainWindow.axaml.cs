@@ -85,6 +85,7 @@ public partial class MainWindow : Window
         NewGroupBtn.Click += (_, _) => { _editGroupId = _ed.NewGroup().Id; _groupSig = ""; };
         SaveGroupBtn.Click += (_, _) => { if (_ed.FindGroup(_ed.AssignGroup) is { } sg) _ed.ToggleAssign(sg); Map.Focus(); };
         NewGroupFromSelBtn.Click += (_, _) => { _leftTab = 0; _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; };
+        MergeBtn.Click += (_, _) => { _ed.MergeSel(); Map.Focus(); };
         AddToGroupBtn.Click += (_, _) =>
         {
             var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
@@ -169,6 +170,14 @@ public partial class MainWindow : Window
                 : "Livelli confermati. Premi «Aggiungi» in alto sulla mappa per disegnare un elemento.";
             _ed.NotifyAll();
         };
+        // mappa appena aperta: riepilogo dei livelli riconosciuti
+        LayersFoundOkBtn.Click += (_, _) => { _layersFound = false; ConfirmLayersBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); Map.Focus(); };
+        LayersFoundEditBtn.Click += (_, _) =>
+        {
+            _layersFound = false;
+            _ed.Message = "Modifica ruoli e visibilità dei livelli, poi conferma.";
+            _ed.NotifyAll();
+        };
         EditLayersBtn.Click += (_, _) =>
         {
             if (_ed.Mode != Mode.Idle) { if (_ed.Mode == Mode.Trace) _ed.TraceCancel(); else if (_ed.Mode == Mode.EditLine) _ed.FinishEditLine(); else _ed.CancelDraft(); }
@@ -177,7 +186,7 @@ public partial class MainWindow : Window
             ClosePhotoView();
             _addOpen = false;
             _ed.Selected = null; _ed.SelectedSection = null; _ed.SelectedMarking = null; _ed.SelectedDriveway = null; _ed.SelectedManeuver = null; _ed.ClearPick();
-            _layersConfirmed = false;
+            _layersConfirmed = false; _layersFound = false;
             _ed.Message = "Modifica ruoli e visibilità dei livelli, poi conferma.";
             _ed.NotifyAll();
         };
@@ -274,7 +283,7 @@ public partial class MainWindow : Window
         ConvTwoBtn.Click += (_, _) => _ed.ConvertSelected(Editor.TrackKind.TwoBorders);
         EditSelLine2Btn.Click += (_, _) => { _ed.EditOtherLine = true; _ed.StartEditLine(); _ed.EditOtherLine = false; Map.Focus(); };
         EditDraftLineBtn.Click += (_, _) => { _ed.StartEditLine(); Map.Focus(); };
-        FinishEditBtn.Click += (_, _) => _ed.FinishEditLine();
+        FinishEditBtn.Click += (_, _) => { if (_ed.EditExtend != 0) _ed.FinishExtend(); if (_ed.Mode == Mode.EditLine) _ed.FinishEditLine(); Map.Focus(); };
         CloseEditLineBtn.Click += (_, _) => { if (_ed.Mode == Mode.EditLine) _ed.FinishEditLine(); Map.Focus(); };
         CloseSelBtn.Click += (_, _) =>
         {
@@ -349,6 +358,7 @@ public partial class MainWindow : Window
         BoundsCancelBtn.Click += (_, _) => _ed.CancelDraft();
         SubBorderBtn.Click += (_, _) => ChooseSub(1);
         SubBorderLeftBtn.Click += (_, _) => ChooseSub(5);
+        SubOneBtn.Click += (_, _) => ChooseSub(6);
         SubAxisBtn.Click += (_, _) => ChooseSub(2);
         SubFillBtn.Click += (_, _) => ChooseSub(3);
         SubTwoBtn.Click += (_, _) => ChooseSub(4);
@@ -681,12 +691,14 @@ public partial class MainWindow : Window
     /// <summary>Quella con cui si sta creando l'elemento, e quella dell'ultimo elemento creato (per «ripeti»).</summary>
     Recipe? _pendingRecipe, _lastRecipe;
 
+    static string SubLabel(int sub) => sub switch { 6 => "1 bordo", 5 => "Bordo sinistro", 4 => "Bordo destro e sinistro", 3 => "Riempimento", 2 => "Interasse", _ => "Bordo destro" };
+
     static string RecipeLabel(Recipe r) => Element.TypeLabel(r.Type) + " · " + r.Kind switch
     {
         2 => "Poligono",
         3 => "Poligoni esistenti",
         4 => "Clic sulla mappa",
-        _ => "Tracciato › " + (r.Sub == 5 ? "Bordo sinistro" : r.Sub == 4 ? "Due bordi" : r.Sub == 3 ? "Riempimento" : r.Sub == 2 ? "Interasse" : "Bordo destro")
+        _ => "Tracciato › " + SubLabel(r.Sub)
     };
 
     /// <summary>Ripete l'ultimo elemento: tipo, modalità e sotto-modalità già scelti, il disegno parte subito.</summary>
@@ -704,7 +716,7 @@ public partial class MainWindow : Window
     {
         ElementMode.Polygon => new(e.Type, 2, 0),
         ElementMode.Fill => new(e.Type, 1, e.TwoLines ? 4 : 3),
-        _ => new(e.Type, 1, e.IsBounded ? 3 : e.Centered ? 2 : 1)
+        _ => new(e.Type, 1, e.IsBounded ? 3 : 6)
     };
 
     /// <summary>Scelti tipo e modalità: il disegno parte.</summary>
@@ -716,6 +728,7 @@ public partial class MainWindow : Window
         if (_kind == 2) _ed.StartDrawElement(t, false, polygon: true);
         else if (_sub == 3) _ed.StartBoundedFill(t);
         else if (_sub == 4) _ed.StartTwoLines(t);
+        else if (_sub == 6) _ed.StartDrawElement(t, false, side: 0, chooseSide: true);
         else _ed.StartDrawElement(t, _sub == 2, side: _sub == 5 ? -1 : _sub == 1 ? 1 : 0);
         Map.Focus();
         UpdatePanels();
@@ -802,7 +815,8 @@ public partial class MainWindow : Window
             TopBtns.IsVisible = !Map3D.IsVisible;
             Top3DBtns.IsVisible = Map3D.IsVisible;
             UpdateRotationLabel();
-            LayersCard.IsVisible = hasData;
+            LayersFoundCard.IsVisible = hasData && _layersFound && !_layersConfirmed;
+            LayersCard.IsVisible = hasData && !LayersFoundCard.IsVisible;
             SetActive(LayersCard, hasData && !_layersConfirmed);
             LayersBody.IsVisible = !_layersConfirmed;
             LayersSummary.IsVisible = EditLayersBtn.IsVisible = _layersConfirmed;
@@ -847,11 +861,13 @@ public partial class MainWindow : Window
             CommitBtn.IsEnabled = _typeChosen;
             if (editingLine && _ed.EditEdge is { Anchors: { } ean } eedge)
             {
+                // nel disegno di un tracciato (c'è da quando sono stati messi due punti) il pulsante finisce il tracciato
+                FinishEditText.Text = _ed.DrawSession ? "Fine tracciato" : "Fine modifica";
                 EditLineInfo.Text = $"{ean.Count(a => !a.Auto)} punti chiave · {M(PL.Length(eedge.Points))}"
                     + (_ed.EditExtend > 0 ? " · aggiungi punti alla fine" : _ed.EditExtend < 0 ? " · aggiungi punti all'inizio" : "");
                 EditLineTitle.Text = _ed.DrawSession ? "Disegno tracciato" : _ed.EditIsPolygon ? "Modifica poligono" : _ed.EditEdge2 != null ? "Modifica le due linee" : "Modifica linea";
                 EditLineHelp.Text = _ed.AxisEditElement != null
-                    ? "Trascina un punto o un nodo di bordo per spostare la vertebra (Ctrl: cambia la larghezza) · clic su un punto e Canc per toglierlo · doppio clic sull'interasse: nuova vertebra · doppio clic dentro l'elemento, tra due vertebre: tratto in curva dolce (di nuovo: dritto) · doppio clic su un punto: curva con maniglie. I nodi rossi sono agganciati."
+                    ? "Trascina un punto o un nodo di bordo per spostare la vertebra (Ctrl: cambia la larghezza) · clic su un punto e Canc per toglierlo · doppio clic sull'interasse o su un bordo: nuova vertebra · pulsante «S» a metà di un tratto: curva dolce («I»: di nuovo dritto) · doppio clic su un punto: curva con maniglie. I nodi rossi sono agganciati."
                     : _ed.EditIsPolygon
                     ? "Trascina un punto per spostarlo · Canc per toglierlo · doppio clic sul contorno per inserirne uno · doppio clic su un punto per renderlo curvo (trascina le maniglie) o tornare spigolo."
                     : "Trascina un punto per spostarlo · clic su un punto e Canc per toglierlo · doppio clic sulla linea per inserirne uno nuovo · doppio clic su un punto per renderlo curvo (trascina le maniglie) o tornare spigolo. I punti verdi sono agganciati a un altro elemento e lo seguono.";
@@ -870,6 +886,7 @@ public partial class MainWindow : Window
             if (editGroup) SaveGroupText.Text = $"Salva gruppo «{_ed.FindGroup(_ed.AssignGroup)!.Name}»";
             NewGroupFromSelBtn.IsVisible = AddToGroupBtn.IsVisible = groupSel;
             AddToGroupBtn.IsEnabled = p.Groups.Count > 0;
+            MergeBtn.IsVisible = groupSel && _ed.MergeRing() != null;   // poligoni scelti che si toccano
             // cutter: in «modifica elemento» (elemento selezionato, anche mentre se ne modifica la linea o i variatori)
             // nello stato «disegno tracciato» nessun pulsante di contesto in alto
             CutBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && !_ed.DrawSession && (_ed.Mode == Mode.Cut || _ed.Mode is Mode.Idle or Mode.EditLine or Mode.PickVar && Editor.CanCut(_ed.Selected) && _ed.MultiSel.Count == 0);
@@ -901,7 +918,7 @@ public partial class MainWindow : Window
             if (_ed.Mode == Mode.PlacePoint) { _kind = 4; _typeChosen = true; _chosenType = _ed.PointType; }
             // annullato il disegno (Esc) si torna alla scelta della modalità; il tipo resta
             if (!addBusy && _ed.Mode == Mode.Idle && _drawStarted) { _drawStarted = false; if (_kind == 4) { _kind = 0; _typeChosen = false; } else if (_kind == 2) _kind = 0; else _sub = 0; }
-            if (addBusy && _kind == 1 && _sub == 0) _sub = _ed.DraftTwoLines ? 4 : _ed.DraftMode == ElementMode.Fill || _ed.DraftBounded ? 3 : _ed.DraftCentered ? 2 : 1;
+            if (addBusy && _kind == 1 && _sub == 0) _sub = _ed.DraftTwoLines ? 4 : _ed.DraftMode == ElementMode.Fill || _ed.DraftBounded ? 3 : _ed.DraftChooseSide ? 6 : _ed.DraftCentered ? 2 : 1;
             if (addBusy && !_typeChosen && _ed.Mode != Mode.PlacePoint) { _typeChosen = true; _drawStarted = true; _chosenType = _ed.DraftType; }
             // 1) tipo  2) tracciato o poligono  3) per il tracciato: bordo / interasse / riempimento
             TypeList.IsVisible = _addOpen && !_typeChosen && _ed.Mode == Mode.Idle;
@@ -937,7 +954,7 @@ public partial class MainWindow : Window
             AddSep1.IsVisible = AddCrumbKindBtn.IsVisible = _kind != 0;
             AddCrumbKindBtn.Content = _kind == 4 && _chosenType == ElementType.Intersezione ? "Testate" : _kind == 4 ? "Clic sulla mappa" : _kind == 3 ? "Poligoni esistenti" : _kind == 2 ? "Poligono" : "Tracciato";
             AddSep2.IsVisible = AddCrumbSubBtn.IsVisible = _kind == 1 && _sub > 0;
-            AddCrumbSubBtn.Content = _sub == 5 ? "Bordo sinistro" : _sub == 4 ? "Due bordi" : _sub == 3 ? "Riempimento" : _sub == 2 ? "Interasse" : "Bordo destro";
+            AddCrumbSubBtn.Content = SubLabel(_sub);
 
             // Livelli
             if (_ed.Data is { } d)
@@ -962,6 +979,10 @@ public partial class MainWindow : Window
             // Disegno della linea
             DrawPanel.IsVisible = _ed.Mode == Mode.Trace;
             TracePanel.IsVisible = _ed.Mode == Mode.Trace;
+            // «Fine tracciato» (largo, sotto): solo con almeno due punti; per il poligono «Chiudi poligono» dal terzo
+            int nClicks = _ed.TraceAuto.Count(a => !a);
+            TraceFinishBtn.IsVisible = _ed.Mode == Mode.Trace && !_ed.SideChoosing && nClicks >= (_ed.DraftPolygon && _ed.DrawingElement ? 3 : 2);
+            TraceFinishText.Text = _ed.DrawingElement && _ed.DraftPolygon ? "Chiudi poligono" : _ed.DrawingElement ? "Fine tracciato" : "Fine linea";
             var fh = _ed.FirstPointHost;
             MatchHostBtn.IsVisible = fh != null;
             if (fh is { } fhv) MatchHostBtn.Content = $"Lungo come «{fhv.e.Name}»";
@@ -970,7 +991,7 @@ public partial class MainWindow : Window
             // Nuovo elemento
             bool drafting = _ed.Mode is Mode.PickBase or Mode.PickRange or Mode.SetWidth or Mode.PickOther;   // non PickBounds: ha il suo riquadro
             TypeCombo.IsEnabled = true;   // l'elemento si può cambiare in ogni momento
-            SubBorderBtn.IsEnabled = SubBorderLeftBtn.IsEnabled = SubAxisBtn.IsEnabled = SubFillBtn.IsEnabled = SubTwoBtn.IsEnabled = hasData;
+            SubOneBtn.IsEnabled = SubBorderBtn.IsEnabled = SubBorderLeftBtn.IsEnabled = SubAxisBtn.IsEnabled = SubFillBtn.IsEnabled = SubTwoBtn.IsEnabled = hasData;
             // il tratto si sceglie solo riempiendo tra due elementi; una linea disegnata si usa per intero
             RangePanel.IsVisible = _ed.DraftMode == ElementMode.Fill && _ed.Mode is Mode.PickRange or Mode.PickOther;
             if (RangePanel.IsVisible && _ed.DraftBase is { } db)
@@ -1208,7 +1229,9 @@ public partial class MainWindow : Window
                 // con due bordi: a sinistra «1 bordo sx» (barretta a sinistra), a destra «1 bordo dx» (barretta a destra)
                 ConvOneIcon.RenderTransform = two ? Avalonia.Media.Transformation.TransformOperations.Parse("scale(-1,1)") : null;
                 ConvOneLeftBtn.IsVisible = two;
-                // «Trasforma in»: un bordo / due bordi (con due bordi: 1 bordo sx, 1 bordo dx) e poligono, divisi in parti uguali
+                // con due bordi si passa solo a interasse o a poligono
+                if (two) ConvOneLeftBtn.IsVisible = ConvOneBtn.IsVisible = false;
+                // «Trasforma in»: un bordo / due bordi e poligono, divisi in parti uguali
                 ConvAxisBtn.IsVisible = tk is Editor.TrackKind.OneBorder or Editor.TrackKind.TwoBorders;
                 // fino a tre pulsanti su una riga; quattro su due righe da due (le scritte restano leggibili)
                 {
@@ -1332,6 +1355,33 @@ public partial class MainWindow : Window
         if (paths.Count > 0) await OpenData(paths);
     }
 
+    bool _layersFound;
+
+    /// <summary>Riepilogo dei livelli a cui il programma ha dato un ruolo da solo (edifici, marciapiedi, alberi…).</summary>
+    void ShowLayersFound(GpkgData d)
+    {
+        var groups = new (string label, Func<GpkgLayer, bool> f)[]
+        {
+            ("Muri abitazioni", l => l.Role == (int)LayerRole.Muri),
+            ("Edifici 3D", l => l.Role == (int)LayerRole.Edifici3D),
+            ("Marciapiedi", l => l.Role == (int)LayerRole.Marciapiedi),
+            ("Muretti e recinzioni", l => l.Role == (int)LayerRole.Recinzioni),
+            ("Alberi", l => l.IsTrees && l.Role != (int)LayerRole.Nascosto),
+        };
+        LayersFoundList.Children.Clear();
+        int n = 0;
+        foreach (var (label, f) in groups)
+        {
+            int c = d.Layers.Count(f);
+            if (c == 0) continue;
+            n += c;
+            LayersFoundList.Children.Add(new TextBlock { Text = $"•  {label} ({c})", FontSize = 13.5 });
+        }
+        LayersFoundTitle.Text = n > 0 ? $"Livelli riconosciuti ({n}/{d.Layers.Count})" : $"Nessun livello riconosciuto (0/{d.Layers.Count})";
+        LayersFoundList.IsVisible = n > 0;
+        _layersFound = true;
+    }
+
     public void LoadGpkg(string path)
     {
         ClosePhotoView();
@@ -1342,10 +1392,11 @@ public partial class MainWindow : Window
             LayersList.ItemsSource = null;
             _layersConfirmed = false;
             _addOpen = false;
+            ShowLayersFound(d);
             _ed.SetData(d);
             _projectPath = null; MarkSaved(); ResetHistory();
             RecentFiles.Add(path, "geopackage");
-            _ed.Message = $"GeoPackage aperto: {d.Layers.Count} livelli. Controlla i ruoli e conferma i livelli.";
+            _ed.Message = $"GeoPackage aperto: {d.Layers.Count} livelli.";
             _ed.NotifyAll();
             Map.InvalidateBackground();
             Map.ZoomTo(_ed.Extent());
@@ -1428,7 +1479,7 @@ public partial class MainWindow : Window
             AttachLayers(d);
             LayersList.ItemsSource = null;
             // un progetto salvato ha già i livelli impostati: il riquadro resta chiuso (si riapre con «Modifica»)
-            _layersConfirmed = true;
+            _layersConfirmed = true; _layersFound = false;
             _addOpen = false;
             var proj = ProjectFile.ToProject(dto, d.Origin);
             ProjectFile.LoadPhotos(dto, proj, path, d.Origin);

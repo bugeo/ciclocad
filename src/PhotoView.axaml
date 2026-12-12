@@ -264,7 +264,7 @@
                   <CheckBox x:Name="MarkingsCheck" Content="Segnaletica" IsChecked="True" FontSize="12" />
                   <CheckBox x:Name="BikeSymCheck" Content="Simboli bici" IsChecked="True" FontSize="12" />
                 </StackPanel>
-                <CheckBox x:Name="TreesCheck" Content="Alberi del progetto (alberi e filari disegnati)" IsChecked="True" FontSize="12" ToolTip.Tip="Gli alberi e i filari aggiunti nel progetto, con la chioma e l'altezza scelte. Quelli dei livelli di base sono già nella foto." />
+                <CheckBox x:Name="TreesCheck" Content="Alberi del progetto (alberi e filari disegnati)" IsChecked="True" FontSize="12" ToolTip.Tip="Gli alberi e i filari aggiunti nel progetto, con la chioma e l'altezza scelte. Quelli dei livelli sono già nella foto." />
                 <CheckBox x:Name="UsersCheck" Content="Persone e veicoli (auto, moto, bici, pedoni)" FontSize="12" ToolTip.Tip="Mette nel fotoinserimento gli utenti della strada del progetto, come nella vista 3D: auto, moto e camion sulle corsie, ciclisti sulle piste, pedoni sui marciapiedi, auto in sosta" />
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="False">
                   <TextBlock Classes="k" Text="Pennello (px)" VerticalAlignment="Center" />

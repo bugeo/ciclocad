@@ -1166,6 +1166,10 @@ public class Project
                 }
                 pts.Add(p); prev = p; prevSide = side;
             }
+            // poligono: tratto di chiusura che segue il contorno dell'elemento a cui sono agganciati l'ultimo e il primo punto
+            if (an.Count >= 3 && an[^1] is { Follow: true, Vs: 0 } la && an[0].El == la.El && an[0].Sd == la.Sd && la.El >= 0
+                && Find(la.El) is { Error: null } lel && edge.Owner >= 0 && Find(edge.Owner) is { Mode: ElementMode.Polygon })
+                pts.AddRange(OuterPath(lel, new V2(la.X, la.Y), new V2(an[0].X, an[0].Y), la.Sd));
             // poligono: tratto di chiusura curvo
             if (an.Count >= 3 && (an[^1].Curve || an[0].Curve) && !an[^1].Follow && edge.Owner >= 0 && Find(edge.Owner) is { Mode: ElementMode.Polygon })
                 pts.AddRange(BezierSeg(an[^1], an[0], false));

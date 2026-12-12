@@ -184,6 +184,8 @@ public partial class Editor
             // restano solo le vertebre dei punti disegnati, e il tratto tra loro segue quel bordo (calamita attiva)
             if (origAnchors != null) FollowRuns(nb.Anchors, origAnchors);
             for (int k = 0; k < nb.Anchors.Count; k++) AutoFollow(nb.Anchors, k);   // di regola i tratti agganciati allo stesso bordo lo seguono
+            if (FollowOn) for (int k = 0; k < nb.Anchors.Count; k++) AutoFollowBg(nb.Anchors, k);   // e quelli sulla stessa linea della mappa
+            RefreshBgFollow(nb.Anchors);   // tratti che seguono una linea della mappa (muro, marciapiede…): i suoi vertici
         }
         Project.Regenerate();
         // i punti agganciati: progressiva ricalcolata sulla nuova linea (restano dove sono)
@@ -226,12 +228,23 @@ public partial class Editor
         return res;
     }
 
-    static void FollowRuns(List<EdgeAnchor> vs, List<(V2 p, int El, int Sd, bool Follow, bool Auto)> orig)
+    void FollowRuns(List<EdgeAnchor> vs, List<(V2 p, int El, int Sd, bool Follow, bool Auto)> orig)
     {
-        var keys = orig.Where(o => !o.Auto).ToList();
+        var keyIdx = Enumerable.Range(0, orig.Count).Where(i => !orig[i].Auto).ToList();
+        var keys = keyIdx.Select(i => orig[i]).ToList();
         for (int k = 0; k + 1 < keys.Count; k++)
         {
             var a = keys[k]; var b = keys[k + 1];
+            // «segui il contorno» lungo una linea della mappa: tra i due clic c'erano i vertici aggiunti dal programma;
+            // restano solo le due vertebre dei clic e il tratto segue la linea (calamita), senza nodi in più
+            if (a.El < 0 && b.El < 0 && keyIdx[k + 1] - keyIdx[k] > 1)
+            {
+                int ja = Nearest(vs, a.p), jb = Nearest(vs, b.p);
+                if (ja < 0 || jb <= ja || !BgPair(vs[ja], vs[jb])) continue;
+                if (jb - ja > 1) vs.RemoveRange(ja + 1, jb - ja - 1);
+                vs[ja].Follow = true;
+                continue;
+            }
             if (!a.Follow || a.El < 0 || b.El != a.El || b.Sd != a.Sd) continue;
             int ia = Nearest(vs, a.p), ib = Nearest(vs, b.p);
             if (ia < 0 || ib <= ia) continue;

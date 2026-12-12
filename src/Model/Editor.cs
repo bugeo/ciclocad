@@ -113,9 +113,18 @@ public partial class Editor
 
     public void TraceClick(V2 w, double tol)
     {
+        if (SideChoosing) return;   // si sta scegliendo con le frecce dove mettere l'elemento
         var s = FindSnap(w, tol);
         var p = s?.P ?? w;
         if (TracePts.Count > 0 && V2.Dist(TracePts[^1], p) < 1e-6) return;
+        // poligono: un clic sul primo punto lo chiude (con «Segui il contorno» anche il lato di chiusura segue l'edificio)
+        if (NearFirst(w, tol))
+        {
+            if (FollowOn && TraceSnaps.Count > 0 && TraceSnaps[^1] is { } last && TraceSnaps[0] is { } first)
+                foreach (var v in FollowPath(last, first)) { TracePts.Add(v); TraceSnaps.Add(null); TraceAuto.Add(true); }
+            TraceFinish();
+            return;
+        }
         if (FollowOn && s != null && TraceSnaps.Count > 0 && TraceSnaps[^1] is { } prev)
         {
             foreach (var v in FollowPath(prev, s))
@@ -126,13 +135,28 @@ public partial class Editor
         TracePts.Add(p); TraceSnaps.Add(s); TraceAuto.Add(false);
         // nuovo tracciato: al secondo punto l'elemento c'è già (interasse e vertebre) e si prosegue dall'ultima vertebra
         if (DrawingElement && AutoCommit && !DraftPolygon && !DraftTwoLines && !DraftBounded && DraftType != ElementType.FilareAlberi
-            && TraceAuto.Count(a => !a) == 2) { ContinueAsElement(); return; }
+            && TraceAuto.Count(a => !a) == 2)
+        {
+            // «Disegna 1 bordo»: con il secondo punto si sceglie, con le frecce, se la linea è un bordo o l'interasse
+            if (DraftChooseSide)
+            {
+                SideChoosing = true;
+                Message = "Seleziona il bordo o l'interasse su cui vuoi che l'elemento venga disegnato.";
+                NotifyAll(); return;
+            }
+            ContinueAsElement(); return;
+        }
         NotifyAll();
     }
+
+    /// <summary>Poligono in disegno: il punto è vicino al primo (con un margine largo, per chiuderlo facilmente).</summary>
+    public bool NearFirst(V2 w, double tol) =>
+        Mode == Mode.Trace && DrawingElement && DraftPolygon && TracePts.Count > 0 && TraceAuto.Count(a => !a) >= 3 && V2.Dist(TracePts[0], w) <= tol * 2.5;
 
     public void TraceUndo()
     {
         if (TracePts.Count == 0) return;
+        SideChoosing = false;
         void Pop() { TracePts.RemoveAt(TracePts.Count - 1); TraceSnaps.RemoveAt(TraceSnaps.Count - 1); TraceAuto.RemoveAt(TraceAuto.Count - 1); }
         Pop();
         // rimuove anche i vertici inseriti automaticamente dal "segui facciata"
@@ -142,7 +166,7 @@ public partial class Editor
 
     public void TraceFinish()
     {
-        if (Mode != Mode.Trace) return;
+        if (Mode != Mode.Trace || SideChoosing) return;
         var pts = PL.Dedup(TracePts);
         bool polyLine = (DrawingElement && DraftPolygon) || (Project.FindEdge(TraceEdgeId) is { Owner: >= 0 } oe && Project.Find(oe.Owner) is { Mode: ElementMode.Polygon });
         if (polyLine && pts.Count >= 2 && V2.Dist(pts[0], pts[^1]) < 1e-6) pts.RemoveAt(pts.Count - 1);
@@ -300,7 +324,12 @@ public partial class Editor
         // segue il contorno solo tra due punti consecutivi agganciati allo stesso elemento e lato
         for (int i = 0; i < an.Count; i++)
             if (an[i].Follow && an[i].El < 0 && an[i].Vs != 0) continue;   // calamita su una linea dello sfondo: vedi RefreshBgFollow
-            else if (an[i].Follow && !(i + 1 < an.Count && an[i].El >= 0 && an[i + 1].El == an[i].El && an[i + 1].Sd == an[i].Sd)) an[i].Follow = false;
+            else if (an[i].Follow)
+            {
+                // il tratto verso il punto dopo (per un poligono, dall'ultimo al primo) deve avere i due punti sullo stesso bordo
+                var nx = i + 1 < an.Count ? an[i + 1] : EditIsPolygon && an.Count >= 3 ? an[0] : null;
+                if (!(nx != null && an[i].El >= 0 && nx.El == an[i].El && nx.Sd == an[i].Sd)) an[i].Follow = false;
+            }
         RefreshBgFollow(an);
         var pts = new List<V2>();
         Project.UpdateLinkedEdges();
@@ -506,11 +535,45 @@ public partial class Editor
         return true;
     }
 
+    /// <summary>
+    /// Tracciato su interasse in «Modifica linea»: un pulsante a metà di ogni tratto dell'interasse, «S» se il tratto è dritto
+    /// (lo rende curva dolce), «I» se è in curva (lo rifà dritto). Non sui tratti che seguono un bordo (calamita).
+    /// </summary>
+    public List<(int i, V2 at, bool on)> SmoothIcons()
+    {
+        var res = new List<(int, V2, bool)>();
+        if (DrawSession || Mode != Mode.EditLine || AxisEditElement is not { Guide.Count: >= 2 } e || EditEdge?.Anchors is not { } an) return res;
+        for (int i = 0; i + 1 < an.Count; i++)
+        {
+            if (an[i].Auto || an[i + 1].Auto || an[i].Follow) continue;
+            double s0 = PL.Project(e.Guide, new V2(an[i].X, an[i].Y)).Station, s1 = PL.Project(e.Guide, new V2(an[i + 1].X, an[i + 1].Y)).Station;
+            res.Add((i, PL.PointAt(e.Guide, (s0 + s1) / 2), an[i].SmoothNext));
+        }
+        return res;
+    }
+
+    /// <summary>Clic sul pulsante S/I: il tratto dopo il punto i diventa curva dolce, o torna dritto.</summary>
+    public void ToggleSmoothAt(int i)
+    {
+        if (EditEdge?.Anchors is not { } an || i < 0 || i + 1 >= an.Count) return;
+        var a = an[i];
+        a.SmoothNext = !a.SmoothNext;
+        if (a.SmoothNext) a.Follow = false;
+        ApplyLineEdit();
+        Project.Regenerate();
+        Message = a.SmoothNext ? "Tratto in curva dolce tra le due vertebre (pulsante «I» per rifarlo dritto)." : "Tratto di nuovo dritto (pulsante «S» per la curva dolce).";
+        NotifyAll();
+    }
+
     public bool InsertKeyPoint(V2 w, double tol)
     {
         // sulla linea più vicina al punto
         if (EditEdge2 is { Points.Count: >= 2 } e2 && EditEdge is { Points.Count: >= 2 } e1 && PL.Project(e2.Points, w).Distance < PL.Project(e1.Points, w).Distance)
         { (EditEdgeId, EditEdgeId2) = (EditEdgeId2, EditEdgeId); EditSel = -1; }
+        // tracciato su interasse: un doppio clic su uno dei due bordi mette la vertebra nel punto dell'interasse di fronte
+        if (AxisEditElement is { } ae && EditEdge is { Points.Count: >= 2 } ax && PL.Project(ax.Points, w).Distance > tol
+            && ((ae.Inner.Count >= 2 && PL.Project(ae.Inner, w).Distance <= tol) || (ae.Outer.Count >= 2 && PL.Project(ae.Outer, w).Distance <= tol)))
+            w = PL.Project(ax.Points, w).Point;
         return InsertKeyPoint1(w, tol);
     }
 
@@ -741,6 +804,7 @@ public partial class Editor
 
     public void TraceCancel()
     {
+        SideChoosing = false;
         if (DrawingElement)
         {
             DrawingElement = false;
@@ -974,9 +1038,37 @@ public partial class Editor
         BoundSide = -1; Message = BoundsMessage(); NotifyAll();
     }
 
-    public void StartDrawElement(ElementType t, bool centered, bool polygon = false, int side = 0)
+    /// <summary>«Disegna 1 bordo»: il lato (bordo sinistro, destro o interasse) si sceglie dopo il secondo punto.</summary>
+    public bool DraftChooseSide;
+    /// <summary>Secondo punto messo: si aspetta il clic su una delle tre frecce.</summary>
+    public bool SideChoosing;
+
+    /// <summary>Scelta con le frecce: +1 l'elemento sta a sinistra della linea, 0 metà per parte, −1 a destra.</summary>
+    public void ChooseSide(int k)
+    {
+        if (!SideChoosing) return;
+        SideChoosing = false; DraftChooseSide = false;
+        DraftCentered = k == 0; DraftForcedSide = k;
+        ContinueAsElement();
+    }
+
+    /// <summary>Anteprima dell'elemento per una delle tre scelte (stesso verso di <see cref="ChooseSide"/>).</summary>
+    public List<V2>? SidePreview(int k)
+    {
+        var line = PL.Dedup(TracePts.ToList());
+        if (line.Count < 2) return null;
+        double w = DraftWidth;
+        List<V2> a, b;
+        if (k == 0) { a = PL.OffsetProfile(line, _ => w / 2, 1, Array.Empty<double>(), 5); b = PL.OffsetProfile(line, _ => w / 2, -1, Array.Empty<double>(), 5); }
+        else { a = line; b = PL.OffsetProfile(line, _ => w, k, Array.Empty<double>(), 5); }
+        var poly = new List<V2>(a); poly.AddRange(Enumerable.Reverse(b));
+        return poly;
+    }
+
+    public void StartDrawElement(ElementType t, bool centered, bool polygon = false, int side = 0, bool chooseSide = false)
     {
         DraftForcedSide = centered || polygon ? 0 : side;
+        DraftChooseSide = chooseSide && !centered && !polygon; SideChoosing = false;
         if (Mode == Mode.Trace) TraceCancel();
         CancelDraft(false);
         DraftBounded = false; DraftTwoLines = false; DropTwoFirst();
@@ -988,7 +1080,8 @@ public partial class Editor
         edge.Owner = -2;
         StartTrace(edge.Id);
         DrawingElement = true;
-        Message = (polygon ? $"Disegna il poligono di «{Element.TypeLabel(t)}»: clic su ogni vertice (si aggancia a muri ed elementi), doppio clic o Invio per chiuderlo."
+        Message = (polygon ? $"Disegna il poligono di «{Element.TypeLabel(t)}»: clic su ogni vertice (si aggancia a muri ed elementi), doppio clic, Invio o clic sul primo punto per chiuderlo."
+                  : DraftChooseSide ? $"Disegna una linea di «{Element.TypeLabel(t)}»: clic sul primo e sul secondo punto (si aggancia a muri ed elementi), poi scegli dove sta l'elemento."
                   : (centered ? $"Disegna l'interasse di «{Element.TypeLabel(t)}»" : side < 0 ? $"Disegna il bordo sinistro di «{Element.TypeLabel(t)}»" : side > 0 ? $"Disegna il bordo destro di «{Element.TypeLabel(t)}»" : $"Disegna il bordo di «{Element.TypeLabel(t)}»")
                   + ": clic per ogni punto (si aggancia a muri ed elementi), doppio clic o Invio per finire.");
         NotifyAll();

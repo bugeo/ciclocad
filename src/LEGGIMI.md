@@ -71,7 +71,7 @@ In alto ci sono i menu: **File** (Apri progetto, Apri dati, Ritaglia dati, Salva
 **Modifica** (Annulla, Ripeti),
 **Esporta** (DXF, 3D, CSV, PDF) e **Visualizza** (*Etichette con i nomi degli elementi*
 sulla mappa, attive o no; DXF con o senza contesto, con o senza etichette). Il riquadro con la **cornice verde** è quello su cui agire adesso (stessi colori e stessa
-guida di SpeedVision). A sinistra ci sono le schede **Gruppi (n) · Foto ins. (n) · Sezioni (n) · Elementi (n)** e, in fondo alla colonna, i **Livelli di base** (tra
+guida di SpeedVision). A sinistra ci sono le schede **Gruppi (n) · Foto ins. (n) · Sezioni (n) · Elementi (n)** e, in fondo alla colonna, i **Livelli** (tra
 parentesi quante voci ci sono; si vede un riquadro alla volta). I riquadri per
 aggiungere o modificare un elemento compaiono a destra, sopra la mappa, solo quando servono: la mappa
 resta sempre a tutta larghezza. La scelta del tipo e della modalità di *Aggiungi elemento* si apre al centro; quando si
@@ -92,7 +92,9 @@ e gli strumenti penna e testo.
    recente**: le ultime 5 mappe di base aperte (non i progetti). Ctrl+O apre un progetto, Ctrl+S salva. Sotto il riquadro,
    **CicloCAD è open source** con *Offrimi un caffè*. Aprendo una mappa il primo passo sono i livelli; aprendo un
    progetto salvato i livelli sono già impostati e il loro riquadro resta chiuso (*Modifica* lo riapre).
-2. **Livelli** – per ogni livello, sotto al nome, scegli il ruolo (*Muri abitazioni*, *Marciapiedi*,
+2. **Livelli** – aperta una mappa, al centro compare il riepilogo dei **livelli riconosciuti** dal nome (es. «Livelli
+   riconosciuti (2/10)»: *Muri abitazioni (2)*, *Marciapiedi (1)*…, con muri, edifici 3D, marciapiedi, muretti e alberi).
+   **Prosegui** (verde) li conferma così e si comincia a disegnare; **Modifica** apre a sinistra l'elenco dei livelli. Lì, per ogni livello, sotto al nome, scegli il ruolo (*Muri abitazioni*, *Marciapiedi*,
    *Sfondo*, *Edifici 3D*, *Muretti e recinzioni* o *Nascosto*; il programma lo propone dal nome) e la casella **Visibile**
    per vederlo o no sulla mappa (un livello non visibile conserva il suo ruolo: i muri continuano a
    servire per l'aggancio). Premi **Conferma i livelli**: il riquadro si chiude in una riga di
@@ -121,25 +123,33 @@ e gli strumenti penna e testo.
    doppio senso, manovra mezzo) e **Altro** (fotoinserimento, sezione). ✕ lo chiude; dopo «Salva» si chiude da solo.
    Scelto un elemento della strada o del verde, chiede come crearlo: **Disegna tracciato**,
    **Disegna poligono** o **Seleziona poligoni esistenti** (in cima al riquadro il pulsante **Aggiungi di nuovo:** con tipo
-   e modalità, per esempio «Aggiungi di nuovo: Corsia · Tracciato › Un bordo», ripete l'ultimo elemento creato: stesso
+   e modalità, per esempio «Aggiungi di nuovo: Corsia · Tracciato › 1 bordo», ripete l'ultimo elemento creato: stesso
    tipo, stessa modalità e sotto-modalità, e il disegno parte subito):
    - **Disegna poligono**: il contorno chiuso dell'elemento (un'aiuola, un'isola, una piazzola): clic su ogni vertice,
-     doppio clic o Invio per chiuderlo. **Appena chiuso il poligono si salva** e resta selezionato. Di un poligono
+     doppio clic, Invio o un clic sul primo punto per chiuderlo (avvicinandosi
+     al primo punto la linea si attacca a lui, che si illumina in arancione con la scritta «Clicca per chiudere il poligono»). **Appena chiuso il poligono si salva** e resta selezionato. Di un poligono
      si misurano superficie e perimetro.
    - **Seleziona poligoni esistenti**: clic sui poligoni della mappa (aree libere, non gli edifici) o sugli elementi già
      disegnati da usare; un altro clic li toglie (non servono Ctrl o il doppio clic). Le parti che si toccano diventano un
      solo elemento. Dal primo poligono scelto si accende in alto, verde, **Conferma (n) poligoni selezionati**: premuto, ogni
      gruppo di parti diventa un elemento poligono del tipo scelto, come con *Crea elemento* dalla mappa. Se la scelta non va
      bene (per esempio le parti racchiudono un vuoto) il pulsante resta verde e al clic un avviso spiega il motivo. Esc o ✕ annullano.
-   - **Disegna tracciato**: l'elemento si sviluppa lungo una linea. Compaiono tre pulsanti; un clic su uno di loro
-     vale subito e il disegno parte:
+   - **Disegna tracciato**: l'elemento si sviluppa lungo una linea. Si sceglie tra due pulsanti, e un clic fa partire il
+     disegno: **Disegna 1 bordo** e **Disegna bordo destro e sinistro** (vedi *Due bordi* più avanti).
+     - **Disegna 1 bordo**: clic sul primo e sul secondo punto. Oltre il secondo punto compaiono **tre frecce** con la scritta
+       «Seleziona il bordo o l'interasse su cui vuoi che l'elemento venga disegnato»: la freccia a sinistra mette l'elemento
+       a sinistra della linea (la linea è il suo bordo destro), quella in mezzo metà per parte (la linea è l'interasse),
+       quella a destra a destra (la linea è il bordo sinistro); sinistra e destra nel verso in cui disegni. Passando con il
+       mouse su una freccia si vede l'elemento in anteprima; un clic la sceglie e si prosegue col disegno continuo. Backspace
+       toglie il secondo punto, Esc annulla. *Bordo sinistro*, *Bordo destro* e *Interasse* qui sotto sono le tre scelte.
      - **Disegno continuo**: con qualsiasi tracciato (bordo sinistro, bordo destro o interasse), appena metti il **secondo
        punto** l'elemento è già disegnato per intero, con l'interasse e le vertebre, e si prosegue dall'ultima vertebra. I suoi
        tre nodi (interasse, bordo sinistro, bordo destro) restano sempre attivi, cerchiati in arancione: quello da cui stai
        proseguendo è pieno. Ogni clic sulla mappa aggiunge un punto di quella linea; un clic su un altro dei tre nodi cambia
        la linea da cui prosegui (per esempio parti dal bordo destro e continui dal sinistro). Doppio clic (anche sul punto
-       centrale dell'ultima vertebra), Invio o Esc per finire. Lo stato della finestra
-       è *disegno tracciato* (senza pulsanti di contesto in alto); in *Modifica la linea* è *modifica linea*.
+       centrale dell'ultima vertebra), Invio, Esc o il pulsante verde **Fine tracciato** (in fondo al riquadro) per finire. Lo stato della finestra
+       è *disegno tracciato* (senza pulsanti di contesto in alto; sulla mappa si vedono solo i punti cliccati e i tre nodi
+       dell'ultima vertebra, senza il nome dell'elemento né le calamite); in *Modifica la linea* è *modifica linea*.
      - **Bordo sinistro** / **Bordo destro**: disegni uno dei due bordi dell'elemento (es. un marciapiede lungo i muri,
        una ciclabile lungo un marciapiede). Sinistro e destro sono nel verso in cui disegni: col bordo sinistro l'elemento
        sta alla destra della linea, col bordo destro alla sinistra. **Finito il disegno l'elemento diventa sempre un
@@ -179,12 +189,13 @@ e gli strumenti penna e testo.
        compare la **calamita**, che lo fa seguire di nuovo. Vale anche per le **linee dello sfondo** (muri, marciapiedi,
        recinzioni e gli altri livelli della mappa): se i due nodi dello stesso lato sono fermi sulla stessa linea della
        mappa, tra loro il bordo ne segue il percorso (spigoli compresi), con la stessa calamita per sganciarlo. Le icone
-       si vedono in *Modifica linea* e in *Disegno tracciato*. *Aggiungi a sinistra / a destra* crea un elemento con due sole vertebre, ai capi, che segue tutto il
+       si vedono solo in *Modifica linea*. *Aggiungi a sinistra / a destra* crea un elemento con due sole vertebre, ai capi, che segue tutto il
        bordo dell'elemento di partenza.
-       **Doppio clic**: sull'interasse aggiunge lì un punto, cioè una nuova vertebra. Dentro l'elemento, tra due vertebre
-       ma non sulla linea né sui nodi, rende quel tratto una **curva dolce** che parte nella direzione del tratto prima e
-       arriva in quella del tratto dopo: la giunzione non ha più spigoli, i tratti prima e dopo restano dritti. Un altro
-       doppio clic dentro lo stesso tratto lo rifà dritto.
+       **Doppio clic** sull'interasse o su uno dei due bordi: aggiunge lì un punto, cioè una nuova vertebra.
+       **Pulsante S / I**: in *Modifica linea*, a metà di ogni tratto dell'interasse c'è un tondino con una «S»: un clic
+       rende quel tratto una **curva dolce** che parte nella direzione del tratto prima e arriva in quella del tratto dopo
+       (la giunzione non ha più spigoli, i tratti prima e dopo restano dritti) e il tondino diventa una «I»; un clic sulla
+       «I» lo rifà dritto. Sui tratti che seguono un bordo (calamita) il pulsante non c'è.
 
      **Trasforma in**: nel riquadro dell'elemento (scheda *Disegna*) un tracciato si trasforma da una modalità all'altra:
      da un bordo a due bordi e viceversa, da interasse a un bordo o a due bordi, e da un bordo o da due bordi a
@@ -194,17 +205,16 @@ e gli strumenti penna e testo.
      due bordi il bordo esterno diventa la seconda linea, da modificare a parte; passando a un bordo la larghezza
      diventa costante (la distanza media di prima), e il lato è quello in cui stava l'elemento. Il bordo interno
      resta quello di prima, così gli elementi agganciati non si spostano. Si annulla con Ctrl+Z.
-     Da due bordi i pulsanti sono due: **1 bordo dx** tiene la linea di destra, **1 bordo sx** quella di sinistra
-     (destra e sinistra nel verso della linea); l'altra linea si toglie.
+     Da due bordi si passa solo a **Interasse** o a **Poligono**.
      Nella stessa riga c'è **Poligono** (vedi più avanti). Le scritte dei pulsanti vanno a capo quando non ci stanno.
      I riempimenti fatti con le versioni precedenti si aprono e funzionano come prima, e si trasformano anche loro.
 
-   Il poligono si comincia a disegnare subito; per il tracciato il disegno parte con il clic su Un bordo,
-   Due bordi o Interasse. Il titolo del riquadro mostra il percorso delle scelte, per esempio
-   «Aggiungi › Pista ciclabile › Tracciato › Un bordo»: clic su una voce per tornare a quella scelta. Se annulli il
+   Il poligono si comincia a disegnare subito; per il tracciato il disegno parte con il clic su *Disegna 1 bordo* o
+   *Disegna bordo destro e sinistro*. Il titolo del riquadro mostra il percorso delle scelte, per esempio
+   «Aggiungi › Pista ciclabile › Tracciato › 1 bordo»: clic su una voce per tornare a quella scelta. Se annulli il
    disegno (Esc) torni alla scelta della modalità, con lo stesso tipo. Mentre disegni compaiono
    *Aggancia* e *Segui il contorno*. Durante il disegno: clic per ogni punto,
-   doppio clic o Invio per finire, Backspace per togliere l'ultimo, Esc per annullare.
+   doppio clic, Invio o il pulsante verde **Fine tracciato** (largo, sotto gli altri; compare dal secondo punto) per finire, Backspace per togliere l'ultimo, Esc per annullare.
    Finito il disegno premi **Salva** (o doppio clic, o Invio): l'elemento si salva subito, con la larghezza
    predefinita del tipo e dal lato proposto, e si apre *Elemento selezionato*, dove cambi larghezza, lato
    (*Inverti lato*), linea e tutto il resto. L'elemento a due bordi si salva appena finita la seconda
@@ -212,7 +222,9 @@ e gli strumenti penna e testo.
    - *Aggancia*: il punto si attacca a vertici e lati dei muri, dei marciapiedi esistenti, delle recinzioni e degli
      altri livelli dello sfondo, e degli **elementi già disegnati** (quadrato = vertice, X = lato).
    - *Segui il contorno*: con due clic sullo stesso edificio o elemento, la linea ne segue il profilo
-     (rientranze, sporgenze, spigoli) invece di andare dritta tra i due punti. Per un elemento tutto attorno a un edificio: clic sui vertici e
+     (rientranze, sporgenze, spigoli) invece di andare dritta tra i due punti. Non si aggiungono punti: in un tracciato
+     restano solo le vertebre dei clic e su quel tratto la calamita è attiva (vale anche per muri, marciapiedi e le altre
+     linee della mappa). Per un elemento tutto attorno a un edificio: clic sui vertici e
      di nuovo sul primo.
    - I punti cliccati sul contorno di un elemento restano **agganciati**: se poi quell'elemento si
      allarga, si restringe o si spezza, la linea (o il lato del poligono) lo segue.
@@ -322,7 +334,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   destra (le corsie a destra della linea vanno avanti, quelle a sinistra indietro).
 - **Opzioni → Mista / Separata** (ciclopedonale): percorso misto, oppure separato da una striscia bianca
   continua a metà (sulla mappa, nel 3D, nel fotoinserimento e nel DXF).
-- **Opzioni → Tieni gli alberi dei livelli di base** (aiuola; attiva se non la cambi): gli alberi del GeoPackage che cadono
+- **Opzioni → Tieni gli alberi dei livelli** (aiuola; attiva se non la cambi): gli alberi del GeoPackage che cadono
   dentro l'aiuola restano, sulla mappa, nel 3D (alla quota dell'aiuola), nei fotoinserimenti e nella VR. Spenta, l'aiuola li
   toglie come fanno gli altri elementi del progetto (che sostituiscono ciò che c'è sotto).
 - **Opzioni → Altezza** (marciapiede, aiuola e ciclopedonale): quota del piano sopra la strada, 0,15 m se non indicata.
@@ -363,8 +375,8 @@ numero) e **Info** (estensione, superficie e larghezze).
     disegna l'interasse; partendo da un nodo di bordo si disegna quel bordo (l'interasse si mette a metà larghezza e
     ogni nuova vertebra è agganciata col nodo di quel bordo, all'elemento sotto o fermo sulla mappa). Doppio clic
     (sull'ultimo punto) o Esc smettono di aggiungere;
-  - un **clic fuori** dalla linea e dall'elemento (senza trascinare), Invio o ✕ chiudono la modifica e si torna
-    all'elemento (non c'è più il pulsante *Salva*: le modifiche valgono subito). I punti verdi sono agganciati a un altro elemento.
+  - il pulsante verde **Fine modifica** in fondo al riquadro (o Invio, o ✕) chiude la modifica e si torna all'elemento
+    (le modifiche valgono subito); un clic fuori dalla linea non fa nulla (trascinando si sposta la mappa). I punti verdi sono agganciati a un altro elemento.
   Si usa dall'elemento selezionato e anche in «Aggiungi elemento», dopo aver disegnato la linea e prima
   di premere «Prosegui».
 - **Aggiungi a sinistra / Aggiungi a destra** (in fondo al riquadro, per gli elementi tracciati):
@@ -392,6 +404,10 @@ numero) e **Info** (estensione, superficie e larghezze).
   tracciato) o *Modifica poligono* (per un poligono).
 - **Poligono**: il contorno è chiuso, quindi non ha inizio né fine (niente etichette «inizio»/«fine» né
   pulsanti *Prosegui*).
+- **Calamita nei poligoni**: in *Modifica poligono*, se due punti consecutivi del contorno (anche l'ultimo e il primo) sono
+  agganciati allo stesso bordo di un elemento, a metà del lato c'è la calamita: un clic e il lato **segue il contorno
+  dell'elemento** (spigoli compresi) anche quando quello cambia; la calamita barrata lo riporta dritto. Si aggancia ai bordi
+  degli elementi disegnati come tracciato.
 - **Punti curvi** (tracciati e poligoni): in modifica, **doppio clic su un punto** lo rende **curvo** (curva di Bézier): compaiono due
   maniglie da trascinare per cambiare la curva (sono simmetriche); i punti curvi sono tondi, gli spigoli
   quadrati. I lati del punto curvo non seguono più muri o elementi; gli altri lati restano come sono.
@@ -524,6 +540,9 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
   toglie dalla scelta). In alto, al posto di *Aggiungi elemento* e *Crea elemento*, compaiono:
   - **Crea gruppo**: un nuovo gruppo con gli elementi scelti (il nome si può scrivere subito);
   - **Aggiungi a gruppo ▾**: l'elenco dei gruppi, ciascuno con il suo colore; gli elementi scelti vanno in quello.
+  - **Unisci** (solo se gli elementi scelti sono tutti poligoni e si toccano, anche con fessure fino a 5 cm): diventano
+    un unico poligono. Tipo, nome, gruppo e opzioni sono quelli del primo scelto; gli altri elementi spariscono. Se
+    insieme racchiudono un vuoto il pulsante non compare. Ctrl+Z annulla.
   Un clic semplice o Esc annullano la scelta.
 - Ogni scheda della colonna di sinistra (Gruppi, Foto ins., Sezioni, Elementi) ha un riquadro **Cerca…**
   a sinistra di *+ Nuovo*: filtra l'elenco per nome (per gli elementi anche per tipo).
@@ -776,7 +795,7 @@ Nel fotoinserimento:
    *Maschere*) elimina quella scelta, *Elimina tutte* le toglie. Valgono anche con la deformazione e nell'immagine
    esportata, e si salvano nel file del fotoinserimento.
    **Alberi del progetto** (casella nel riquadro *Resa del progetto*, accesa se non la spegni): gli alberi e i filari
-   disegnati nel progetto, con chioma e altezza scelte; quelli dei livelli di base sono già nella foto e non si ridisegnano.
+   disegnati nel progetto, con chioma e altezza scelte; quelli dei livelli sono già nella foto e non si ridisegnano.
    **Persone e veicoli** (casella nel riquadro *Resa del progetto*): mette sulla foto gli utenti della strada del progetto,
    come nella vista 3D (auto, moto e camion sulle corsie, ciclisti sulle piste, pedoni sui marciapiedi, auto in sosta),
    in prospettiva e coperti dagli edifici e dalle maschere.

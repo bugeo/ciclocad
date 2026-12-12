@@ -403,6 +403,9 @@ public partial class Editor
     public List<(int i, int sd, V2 at, bool on)> FollowIcons()
     {
         var res = new List<(int, int, V2, bool)>();
+        // in «Disegno tracciato» la calamita non si usa: compare solo in «Modifica linea»
+        if (DrawSession) return res;
+        if (AxisEditElement == null && EditIsPolygon) return PlainFollowIcons();
         if (AxisEditElement is not { } e || EditEdge?.Anchors is not { } an) return res;
         var line = new Dictionary<int, List<V2>>();
         for (int i = 0; i + 1 < an.Count; i++)
@@ -419,6 +422,32 @@ public partial class Editor
         return res;
     }
 
+    /// <summary>
+    /// Poligono in modifica: due punti consecutivi (anche l'ultimo e il primo) agganciati allo stesso bordo dello stesso
+    /// elemento possono seguirne il contorno (calamita) o andare dritti (calamita barrata).
+    /// </summary>
+    List<(int i, int sd, V2 at, bool on)> PlainFollowIcons()
+    {
+        var res = new List<(int, int, V2, bool)>();
+        if (EditEdge is not { Anchors: { Count: >= 2 } an } eg) return res;
+        var outline = new List<V2>(eg.Points); if (outline.Count >= 2) outline.Add(outline[0]);
+        for (int i = 0; i < an.Count; i++)
+        {
+            int j = i + 1 < an.Count ? i + 1 : 0;
+            if (j == 0 && an.Count < 3) break;
+            if (!PlainPair(an[i], an[j])) continue;
+            var mid = (new V2(an[i].X, an[i].Y) + new V2(an[j].X, an[j].Y)) * 0.5;
+            // sul contorno disegnato, vicino a metà del tratto
+            var at = outline.Count >= 2 ? PL.Project(outline, mid).Point : mid;
+            res.Add((i, 0, at, an[i].Follow));
+        }
+        return res;
+    }
+
+    bool PlainPair(EdgeAnchor a, EdgeAnchor b) =>
+        !a.Auto && !b.Auto && a.Vs == 0 && b.Vs == 0 && !a.Curve && !b.Curve && a.El >= 0 && a.El == b.El && a.Sd == b.Sd
+        && Project.Find(a.El) is { Error: null };
+
     V2 NodeOnSide(Element e, EdgeAnchor a)
     {
         var (t, m, k) = e.Miter(new V2(a.X, a.Y));
@@ -428,6 +457,16 @@ public partial class Editor
     /// <summary>Clic sulla calamita: il tratto segue il bordo dell'altro elemento; clic sulla calamita barrata: torna dritto.</summary>
     public void ToggleFollowSide(int i)
     {
+        if (AxisEditElement == null && EditIsPolygon && EditEdge?.Anchors is { } pan && i >= 0 && i < pan.Count)
+        {
+            var pa = pan[i];
+            pa.Follow = !pa.Follow;
+            ApplyLineEdit();
+            Message = pa.Follow ? $"Il lato segue il contorno di {Project.Find(pa.El)?.Name} tra i due punti (calamita barrata per sganciarlo)."
+                                : "Lato sganciato: tra i due punti torna dritto.";
+            NotifyAll();
+            return;
+        }
         if (AxisEditElement is not { } e || EditEdge?.Anchors is not { } an || i < 0 || i + 1 >= an.Count) return;
         var a = an[i];
         var kb = KeyStations(e);
@@ -456,10 +495,46 @@ public partial class Editor
     /// <summary>Linea dello sfondo sotto il punto (solo i livelli dei dati, non gli elementi disegnati).</summary>
     SnapInfo? BgSnap(double x, double y) => FindSnap(new V2(x, y), 0.02, true);
 
+    /// <summary>
+    /// Tutte le linee dello sfondo che passano per il punto (uno spigolo può stare su più linee: il muro, il marciapiede,
+    /// la strada…), ciascuna con la posizione del punto su di lei.
+    /// </summary>
+    List<SnapInfo> BgLinesAt(double x, double y)
+    {
+        var res = new List<SnapInfo>();
+        if (Data == null) return res;
+        var w = new V2(x, y); const double tol = 0.02;
+        foreach (var (layer, idx, r) in Data.RingsWithRole(CicloCAD.IO.LayerRole.Muri, CicloCAD.IO.LayerRole.Marciapiedi, CicloCAD.IO.LayerRole.Sfondo, CicloCAD.IO.LayerRole.Edifici3D, CicloCAD.IO.LayerRole.Recinzioni))
+        {
+            if (!r.Box.Contains(w, tol)) continue;
+            var pts = r.Pts; int n = pts.Count, segs = r.Closed ? n : n - 1;
+            double acc = 0; SnapInfo? best = null; double bd = tol;
+            for (int i = 0; i < segs; i++)
+            {
+                var p0 = pts[i]; var p1 = pts[(i + 1) % n]; var ab = p1 - p0; double l2 = V2.Dot(ab, ab), len = Math.Sqrt(l2);
+                double t = l2 > 1e-12 ? Math.Clamp(V2.Dot(w - p0, ab) / l2, 0, 1) : 0;
+                var q = p0 + ab * t; double d = V2.Dist(q, w);
+                if (d <= bd) { bd = d; best = new SnapInfo(q, layer, idx, acc + t * len, t < 1e-6 || t > 1 - 1e-6); }
+                acc += len;
+            }
+            if (best != null) res.Add(best);
+        }
+        return res;
+    }
+
+    /// <summary>Una linea dello sfondo su cui stanno tutti e due i punti (null = nessuna in comune).</summary>
+    (SnapInfo a, SnapInfo b)? BgCommon(EdgeAnchor a, EdgeAnchor b)
+    {
+        var la = BgLinesAt(a.Fx, a.Fy);
+        if (la.Count == 0) return null;
+        var lb = BgLinesAt(b.Fx, b.Fy);
+        foreach (var sa in la) foreach (var sb in lb) if (sa.SameLine(sb)) return (sa, sb);
+        return null;
+    }
+
     /// <summary>Due nodi consecutivi dello stesso lato fermi sulla mappa, sulla stessa linea dello sfondo.</summary>
     bool BgPair(EdgeAnchor a, EdgeAnchor b)
-        => !a.Auto && !b.Auto && a.Vs != 0 && a.Vs == b.Vs && a.El < 0 && b.El < 0
-           && BgSnap(a.Fx, a.Fy) is { Key: null } sa && BgSnap(b.Fx, b.Fy) is { } sb && sa.SameLine(sb);
+        => !a.Auto && !b.Auto && a.Vs != 0 && a.Vs == b.Vs && a.El < 0 && b.El < 0 && BgCommon(a, b) != null;
 
     /// <summary>Di regola il bordo segue la linea dello sfondo se i due nodi vicini stanno sulla stessa linea.</summary>
     void AutoFollowBg(List<EdgeAnchor> an, int i)
@@ -475,8 +550,8 @@ public partial class Editor
         {
             var a = an[i];
             if (!(a.Follow && a.El < 0 && a.Vs != 0)) { a.Bg = null; continue; }
-            if (i + 1 < an.Count && BgPair(a, an[i + 1]) && BgSnap(a.Fx, a.Fy) is { } sa && BgSnap(an[i + 1].Fx, an[i + 1].Fy) is { } sb)
-                a.Bg = FollowPath(sa, sb).SelectMany(v => new[] { v.X, v.Y }).ToList();
+            if (i + 1 < an.Count && BgPair(a, an[i + 1]) && BgCommon(a, an[i + 1]) is { } c)
+                a.Bg = FollowPath(c.a, c.b).SelectMany(v => new[] { v.X, v.Y }).ToList();
             else { a.Follow = false; a.Bg = null; }
         }
     }

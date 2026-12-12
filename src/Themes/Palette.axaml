@@ -23,13 +23,13 @@
     <SolidColorBrush x:Key="TextTertiary" Color="#FF7D8593" />
 
     <!-- Colore primario: verde (pulsanti principali, riquadro del passo da fare, selezioni) -->
-    <Color x:Key="AccentColor">#FF00E676</Color>
+    <Color x:Key="AccentColor">#FF178A43</Color>
     <!-- schede: la scheda attiva e la riga orizzontale sotto le schede hanno sempre lo stesso colore -->
   <SolidColorBrush x:Key="TabActiveBrush" Color="#FF4B5361" />
   <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-    <Color x:Key="SystemAccentColor">#FF00C864</Color>
-    <Color x:Key="SystemAccentColorLight1">#FF00E676</Color>
-    <Color x:Key="SystemAccentColorLight2">#FF3DF08E</Color>
+    <Color x:Key="SystemAccentColor">#FF178A43</Color>
+    <Color x:Key="SystemAccentColorLight1">#FF1E9E50</Color>
+    <Color x:Key="SystemAccentColorLight2">#FF27B25C</Color>
     <Color x:Key="SystemAccentColorLight3">#FF7AF5B0</Color>
     <Color x:Key="SystemAccentColorDark1">#FF00A653</Color>
     <Color x:Key="SystemAccentColorDark2">#FF00803F</Color>

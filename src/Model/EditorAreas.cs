@@ -200,4 +200,48 @@ public partial class Editor
         Message = made.Count > 1 ? $"Creati {made.Count} elementi." : "";
         NotifyAll();
     }
+
+    // ───────────── «Unisci»: più elementi poligono scelti con Maiusc+clic che si toccano diventano uno solo ─────────────
+
+    /// <summary>Contorno unito degli elementi poligono scelti, se si toccano e non racchiudono un vuoto (null = non si possono unire).</summary>
+    public List<V2>? MergeRing()
+    {
+        if (GroupSel.Count < 2 || GroupSel.Any(e => e.Mode != ElementMode.Polygon || e.Error != null || e.Polygon.Count < 3)) return null;
+        var polys = GroupSel.Select(e => ToPoly(e.Polygon)).ToList();
+        if (polys.Any(x => x == null)) return null;
+        try
+        {
+            // le fessure sotto i 5 cm si chiudono, come in «Crea elemento»
+            var u = CascadedPolygonUnion.Union(polys.Cast<NetTopologySuite.Geometries.Geometry>().ToList()).Buffer(0.05).Buffer(-0.05);
+            if (u is not Polygon pg) return null;   // più pezzi: non si toccano
+            if (pg.InteriorRings.Any(h => Math.Abs(NetTopologySuite.Algorithm.Area.OfRing(h.CoordinateSequence)) > 1.0)) return null;
+            return CleanRing(RingOf(pg));
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Unisce gli elementi poligono scelti nel primo: tipo, nome, gruppo e opzioni restano quelli del primo scelto.</summary>
+    public void MergeSel()
+    {
+        if (MergeRing() is not { } ring) return;
+        var keep = GroupSel[0];
+        var gone = GroupSel.Skip(1).ToList();
+        var ids = GroupSel.Select(e => e.Id).ToHashSet();
+        var deps = Project.Elements.Where(x => !ids.Contains(x.Id) && GroupSel.Any(m => Project.DependsOn(x, m.Id))
+                                               && (x.Base.Kind != EdgeKind.Road || x.Other is { Kind: not EdgeKind.Road })).ToList();
+        if (deps.Count > 0)
+        {
+            Message = $"{string.Join(", ", deps.Select(d => d.Name))} {(deps.Count == 1 ? "è riempito" : "sono riempiti")} usando i lati degli elementi scelti: elimina prima {(deps.Count == 1 ? "quell'elemento" : "quegli elementi")}.";
+            NotifyAll(); return;
+        }
+        // gli elementi agganciati ai contorni restano dove sono
+        foreach (var m in GroupSel) FreezeLinksTo(m.Id);
+        foreach (var m in gone) { Project.Elements.Remove(m); Project.Edges.RemoveAll(x => x.Owner == m.Id); }
+        MakePolygon(keep, ring);
+        GroupSel.Clear();
+        Project.Regenerate();
+        Selected = keep;
+        Message = $"{gone.Count + 1} poligoni uniti in {keep.Name}.";
+        NotifyAll();
+    }
 }
