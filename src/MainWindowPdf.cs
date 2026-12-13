@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using CicloCAD.Controls;
@@ -179,7 +179,7 @@ public partial class MainWindow
             var res = PhotoRender.Render(cam, photo, mask, copy, data, new PhotoRenderOptions());
             var comp = res.Composite;
             var f = PhotoInsertFile.Load(Sidecar(r.Path, ".fotoinserimento.json"));
-            var m = f.WarpBase is { Length: 9 } wb ? wb : f.Warp is { Length: 8 } wq ? Homography.RectToQuad(photo.W, photo.H, wq) : Homography.IdentityMatrix();
+            var m = f.WarpBase is { Length: 9 } wb ? wb : Homography.IdentityMatrix();
             if (f.WarpSrc is { Length: 8 } ws && f.WarpDst is { Length: 8 } wd && Homography.QuadToQuad(ws, wd) is { } hp) m = Homography.Mul(hp, m);
             if (m.Zip(Homography.IdentityMatrix()).Any(p => Math.Abs(p.First - p.Second) > 1e-6))
                 comp = PhotoRender.ApplyWarp(res.Raw, photo, mask, m).Composite;

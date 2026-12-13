@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -80,7 +80,7 @@ public static class McpServer
     /// <summary>Risposte a initialize, ping e tools/list quando il programma non è aperto (usato dal ponte).</summary>
     public static JsonNode? HandleOffline(JsonObject msg) => Handle(msg);
 
-    static readonly HashSet<string> OpenTools = new() { "apri_progetto", "apri_geopackage", "apri_ciclozip", "apri_cicloz" };
+    static readonly HashSet<string> OpenTools = new() { "apri_progetto", "apri_geopackage", "apri_ciclozip" };
 
     /// <summary>Come Handle, ma le aperture di file passano dalla finestra del programma (che è asincrona).</summary>
     static async Task<JsonNode?> HandleAsync(JsonNode? msg)
@@ -120,7 +120,7 @@ public static class McpServer
             if (Ed.Data == null) throw new ToolError(Ed.Message);
             return new { aperto = path, sistema_di_riferimento = Ed.Data.Crs, livelli = Layers() };
         }
-        if (name is "apri_ciclozip" or "apri_cicloz")
+        if (name == "apri_ciclozip")
         {
             var info = ProjectPackage.ReadInfo(path);
             var pname = info?.Nome is { Length: > 0 } n ? n : Path.GetFileNameWithoutExtension(path);
@@ -400,7 +400,7 @@ public static class McpServer
                 ["foto_senza_auto"] = Prop("boolean", "Includi le foto ripulite dalle auto (predefinito: sì)")
             }, new[] { "percorso" }),
         Tool("apri_ciclozip", "Apri pacchetto (.ciclozip)",
-            "Estrae un pacchetto .ciclozip (anche il vecchio .cicloz) in una cartella nuova (con il nome del progetto) e apre il progetto che contiene.",
+            "Estrae un pacchetto .ciclozip in una cartella nuova (con il nome del progetto) e apre il progetto che contiene.",
             new JsonObject
             {
                 ["percorso"] = Prop("string", "File .ciclozip"),
@@ -416,6 +416,14 @@ public static class McpServer
                 ["altezza_edifici"] = Prop("number", "Altezza degli edifici senza altezza nei dati (m, predefinita 10)")
             }, new[] { "percorso" })
     );
+
+    /// <summary>Per le prove (--selftest): uno strumento sull'editor proprio del server, con i dati dati.</summary>
+    internal static Editor TestEditor => OwnEd;
+    internal static object TestCall(GpkgData data, string name, JsonObject a)
+    {
+        if (OwnEd.Data != data) OwnEd.SetData(data);
+        return CallTool(name, a);
+    }
 
     static object CallTool(string name, JsonObject a)
     {
@@ -474,6 +482,7 @@ public static class McpServer
                 if (t1 < 0 || t1 > L || t2 < 0 || t2 > L) throw new ToolError($"Le progressive devono stare tra 0 e {L:0.00} m.");
                 if (Math.Abs(t2 - t1) < 0.2) throw new ToolError("Inizio e fine devono distare almeno 20 cm.");
                 e.Variators.Add(new SectionVariator { T1 = t1, T2 = t2, Delta = Math.Round(dv, 3) });
+                Ed.AddVertebraAt(e, t1); Ed.AddVertebraAt(e, t2);   // come nella finestra: una vertebra a ogni capo
                 Ed.Project.Regenerate();
                 return Detail(e);
             }
@@ -481,7 +490,10 @@ public static class McpServer
             {
                 Need(); var e = El(a); int n = (int)Num(a, "numero");
                 if (n < 1 || n > e.Variators.Count) throw new ToolError($"L'elemento ha {e.Variators.Count} variatori.");
-                e.Variators.RemoveAt(n - 1); Ed.Project.Regenerate();
+                var rv = e.Variators[n - 1];
+                e.Variators.RemoveAt(n - 1);
+                foreach (var t in new[] { rv.T1, rv.T2 }) if (!Ed.VarEndUsedElsewhere(e, t, null)) Ed.RemoveVertebraAt(e, t);
+                Ed.Project.Regenerate();
                 return Detail(e);
             }
             case "affianca_elemento":
@@ -517,7 +529,6 @@ public static class McpServer
                 return new { pacchetto = path, contenuto = r };
             }
             case "apri_ciclozip":
-            case "apri_cicloz":
             {
                 var path = Str(a, "percorso");
                 if (!File.Exists(path)) throw new ToolError("Pacchetto non trovato: " + path);
@@ -733,8 +744,9 @@ public static class McpServer
         if (poly && pts.Count < 3) throw new ToolError("Un poligono richiede almeno tre punti.");
         var origin = Ed.Data!.Origin;
         bool snap = OptBool(a, "aggancia") ?? false;
-        bool oldSnap = Ed.SnapOn, oldFollow = Ed.FollowOn;
-        Ed.SnapOn = snap; Ed.FollowOn = snap;
+        bool oldSnap = Ed.SnapOn, oldFollow = Ed.FollowOn, oldAuto = Ed.AutoCommit;
+        // qui la larghezza e il lato si danno prima di salvare: niente salvataggio automatico al secondo punto
+        Ed.SnapOn = snap; Ed.FollowOn = snap; Ed.AutoCommit = false;
         try
         {
             Ed.Mode = Mode.Idle;
@@ -764,7 +776,7 @@ public static class McpServer
             if (OptStr(a, "nome") is { } nm && nm.Trim().Length > 0) e.Name = nm.Trim();
             return new { messaggio = Ed.Message, elemento = Detail(e) };
         }
-        finally { Ed.SnapOn = oldSnap; Ed.FollowOn = oldFollow; }
+        finally { Ed.SnapOn = oldSnap; Ed.FollowOn = oldFollow; Ed.AutoCommit = oldAuto; }
     }
 
     static object Modify(JsonObject a)

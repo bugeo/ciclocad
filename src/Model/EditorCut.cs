@@ -47,7 +47,7 @@ public partial class Editor
         err = null; converted = false;
         Element? other;
         var deps = Dependents(e);
-        if (e.Mode == ElementMode.Offset && !e.IsBounded) other = CutTrack(e, a, w, out err);
+        if (e.Mode == ElementMode.Offset) other = CutTrack(e, a, w, out err);
         else
         {
             if (e.Mode != ElementMode.Polygon)
@@ -232,7 +232,6 @@ public partial class Editor
         // la copia comincia dal taglio: larghezze e variatori si spostano indietro (quelli già passati valgono per intero)
         foreach (var p in c.Profile) p.T -= sg;
         foreach (var v in c.Variators) { v.T1 -= sg; v.T2 -= sg; }
-        foreach (var sw in c.SideSwitches) { sw.From -= sg; sw.To -= sg; }
         // i punti di altre linee agganciati oltre il taglio passano alla copia
         foreach (var ed in Project.Edges)
             foreach (var k in ed.Anchors ?? new())

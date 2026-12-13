@@ -1,9 +1,9 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 
 namespace CicloCAD;
 
 /// <summary>
-/// Windows: .ciclo e .ciclozip (e i vecchi .cicloz) si aprono con CicloCAD con un doppio clic. Le chiavi vanno nel registro dell'utente
+/// Windows: .ciclo e .ciclozip si aprono con CicloCAD con un doppio clic. Le chiavi vanno nel registro dell'utente
 /// (HKCU, senza permessi di amministratore) e puntano all'eseguibile avviato per ultimo. Sul Mac lo dichiara Info.plist.
 /// </summary>
 static class FileAssociations
@@ -22,7 +22,6 @@ static class FileAssociations
             bool changed = false;
             changed |= Set(".ciclo", "CicloCAD.Progetto", "Progetto CicloCAD", exe);
             changed |= Set(".ciclozip", "CicloCAD.Pacchetto", "Progetto CicloCAD da condividere", exe);
-            changed |= Set(".cicloz", "CicloCAD.Pacchetto", "Progetto CicloCAD da condividere", exe);   // pacchetti vecchi
             if (changed) SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); // le icone si aggiornano subito
         }
         catch { }

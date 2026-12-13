@@ -52,10 +52,10 @@ public class EdgeAnchor
     public List<double>? Bg { get; set; }
     /// <summary>Su quale contorno dell'elemento sta il punto: 1 = bordo esterno (Outer), -1 = l'altro lato (Inner).</summary>
     public int Sd { get; set; } = 1;
+    /// <summary>I due punti stanno sullo stesso contorno dello stesso elemento.</summary>
+    public bool SameHost(EdgeAnchor o) => El >= 0 && El == o.El && Sd == o.Sd;
     /// <summary>Vertice aggiunto da «segui il contorno» (lungo un muro): non è un punto chiave, si ricalcola.</summary>
     public bool Auto { get; set; }
-    /// <summary>Capo di un cambio di lato: Id·2 = inizio del raccordo, Id·2+1 = fine (0 = nessuno). Spostando il punto si sposta il raccordo.</summary>
-    public int Sw { get; set; }
     /// <summary>Punto in curva (Bézier): i lati che vi arrivano si curvano secondo la maniglia (Hx, Hy), simmetrica.</summary>
     public bool Curve { get; set; }
     /// <summary>Maniglia della curva: verso il punto successivo è P + H, verso il precedente P − H (metri).</summary>
@@ -110,15 +110,6 @@ public class SectionVariator
         if (Math.Abs(d) < 1e-9) return (T2 >= T1 ? t >= T2 : t <= T2) ? 1 : 0;
         return Math.Clamp((t - T1) / d, 0, 1);
     }
-}
-
-/// <summary>Cambio di lato lungo la linea: tra From e To l'elemento passa gradualmente dall'altra parte della linea
-/// (la linea che seguiva il bordo destro della strada passa a seguire il sinistro, o viceversa).</summary>
-public class SideSwitch
-{
-    public int Id { get; set; }
-    public double From { get; set; }
-    public double To { get; set; }
 }
 
 /// <summary>Fotoinserimento del progetto: la foto (punti, fotocamera e maschera stanno nei file accanto alla foto).</summary>
@@ -345,8 +336,6 @@ public class Element
         c.Id = id;
         c.Profile = Profile.Select(p => new WidthPoint { T = p.T, W = p.W }).ToList();
         c.Variators = Variators.Select(v => new SectionVariator { T1 = v.T1, T2 = v.T2, Delta = v.Delta, DivDelta = v.DivDelta }).ToList();
-        c.SideSwitches = SideSwitches.Select(w => new SideSwitch { Id = w.Id, From = w.From, To = w.To }).ToList();
-        c.LeftBounds = new(LeftBounds); c.RightBounds = new(RightBounds);
         c.Legs = Legs.Select(l => new JunctionLeg { El = l.El, End = l.End, X = l.X, Y = l.Y }).ToList();
         c.Inner = new(); c.Guide = new(); c.Outer = new(); c.Polygon = new(); c.Metrics = new();
         c.LabelCache = null; c.LabelKey = null; c._divCache = null;
@@ -557,15 +546,8 @@ public class Element
     public double Smooth { get; set; } = 0;
     public List<WidthPoint> Profile { get; set; } = new();
     public EdgeRef? Other { get; set; }
-    /// <summary>
-    /// Riempimento dall'interasse: bordi a cui si allinea l'elemento a sinistra e a destra della linea. Ogni lato si allarga
-    /// fino al bordo più vicino tra quelli scelti (dove non ne trova, metà larghezza).
-    /// </summary>
-    public List<EdgeRef> LeftBounds { get; set; } = new();
-    public List<EdgeRef> RightBounds { get; set; } = new();
     /// <summary>«Due bordi»: l'elemento sta tra due linee disegnate per lui (Base = linea a destra, Other = linea a sinistra).</summary>
     public bool TwoLines { get; set; }
-    public bool IsBounded => Mode == ElementMode.Offset && Centered && (LeftBounds.Count > 0 || RightBounds.Count > 0);
 
     // Geometria calcolata
     public List<V2> Inner = new();
@@ -582,36 +564,17 @@ public class Element
     /// <summary>Progressive in cui la larghezza cambia andamento (punti del profilo e capi dei variatori).</summary>
     public IEnumerable<double> WidthBreaks => Profile.Select(x => x.T).Concat(Variators.SelectMany(v => new[] { v.T1, v.T2 }));
 
-    /// <summary>Cambi di lato lungo la linea (solo corsie e carreggiate a tracciato su un bordo).</summary>
-    public List<SideSwitch> SideSwitches { get; set; } = new();
-    public bool CanSwitchSide => Mode == ElementMode.Offset && !Centered && Type is ElementType.Corsia or ElementType.Carreggiata or ElementType.CorsiaDoppia;
-    public bool HasSideSwitches => CanSwitchSide && SideSwitches.Count > 0;
-
-    /// <summary>Lato dell'elemento alla progressiva t: +1 a sinistra della linea, −1 a destra; nei raccordi passa per gradi dall'uno all'altro.</summary>
-    public double SideAt(double t)
-    {
-        double v = Side;
-        if (!HasSideSwitches) return v;
-        foreach (var w in SideSwitches.OrderBy(x => Math.Min(x.From, x.To)))
-        {
-            double a = Math.Min(w.From, w.To), b = Math.Max(Math.Max(w.From, w.To), a + 0.01);
-            if (t <= a) return v;
-            if (t < b) return v * (1 - 2 * (t - a) / (b - a));
-            v = -v;
-        }
-        return v;
-    }
     /// <summary>Distanze (con segno, + a sinistra della linea) dei due lati dell'elemento alla progressiva t.</summary>
-    public double LoAt(double t, double? w = null) => (SideAt(t) - 1) / 2 * (w ?? WidthAt(t));
-    public double HiAt(double t, double? w = null) => (SideAt(t) + 1) / 2 * (w ?? WidthAt(t));
+    public double LoAt(double t, double? w = null) => (Side - 1) / 2.0 * (w ?? WidthAt(t));
+    public double HiAt(double t, double? w = null) => (Side + 1) / 2.0 * (w ?? WidthAt(t));
     /// <summary>Lato «Outer» (bordo esterno) e lato «Inner» (sulla linea) alla progressiva t, come distanze con segno dalla guida.</summary>
     public double OuterOffset(double t, double? w = null) => Centered ? WidthAt(t) / 2 : Side > 0 ? HiAt(t, w) : LoAt(t, w);
     public double InnerOffset(double t, double? w = null) => Centered ? -WidthAt(t) / 2 : Side > 0 ? LoAt(t, w) : HiAt(t, w);
     /// <summary>Lato che sta sulla linea alla progressiva t (0 dove l'elemento le è appoggiato) e lato opposto.</summary>
     public (double anchor, double far) BandAt(double t, double? w = null)
     {
-        double v = SideAt(t), lo = LoAt(t, w), hi = HiAt(t, w);
-        return v >= 0 ? (lo, hi) : (hi, lo);
+        double lo = LoAt(t, w), hi = HiAt(t, w);
+        return Side >= 0 ? (lo, hi) : (hi, lo);
     }
 
     /// <summary>Interasse: progressiva sulla guida del punto p, direzione della vertebra (bisettrice delle normali) e allungamento sullo spigolo.</summary>
@@ -667,19 +630,6 @@ public class Element
         }
         if (Mode == ElementMode.Polygon || Guide.Count < 2) return new();
         if (Centered) return new List<V2>(Guide);
-        if (HasSideSwitches && Inner.Count >= 2 && Outer.Count >= 2)
-        {
-            double Li = PL.Length(Inner);
-            var mid = new List<V2>();
-            for (double t = 0; ; t += 1.0)
-            {
-                bool last = t >= Li; if (last) t = Li;
-                var p = PL.PointAt(Inner, t);
-                mid.Add((p + PL.Project(Outer, p).Point) * 0.5);
-                if (last) break;
-            }
-            return PL.Simplify(PL.Dedup(mid), 0.03);
-        }
         return PL.OffsetProfile(Guide, t => WidthAt(t) / 2, Side, WidthBreaks, 5);
     }
 
@@ -773,12 +723,6 @@ public class Project
     /// <summary>Linee di riferimento: quelle disegnate per ogni elemento (bordo o interasse) e i bordi strada dei progetti precedenti.</summary>
     public List<RoadEdge> Edges { get; } = new();
 
-    /// <summary>I due bordi strada del vecchio flusso (prove automatiche e progetti precedenti).</summary>
-    public void EnsureLegacyEdges()
-    {
-        if (FindEdge(0) == null) Edges.Add(new RoadEdge { Id = 0, Name = "Bordo sinistro" });
-        if (FindEdge(1) == null) Edges.Add(new RoadEdge { Id = 1, Name = "Bordo destro" });
-    }
     public List<Element> Elements { get; } = new();
     public int NextId { get; set; } = 1;
     /// <summary>Rotazione della vista sulla mappa (gradi, antioraria): si salva nel progetto.</summary>
@@ -835,8 +779,7 @@ public class Project
 
     /// <summary>Elementi agganciati direttamente a un bordo strada.</summary>
     public List<Element> UsersOfEdge(int id) => Elements.Where(e =>
-        (e.Base.Kind == EdgeKind.Road && e.Base.Id == id) || (e.Other is { Kind: EdgeKind.Road } o && o.Id == id)
-        || e.LeftBounds.Concat(e.RightBounds).Any(b => b.Kind == EdgeKind.Road && b.Id == id)).ToList();
+        (e.Base.Kind == EdgeKind.Road && e.Base.Id == id) || (e.Other is { Kind: EdgeKind.Road } o && o.Id == id)).ToList();
 
     public List<V2>? GetEdge(EdgeRef r)
     {
@@ -865,8 +808,7 @@ public class Project
 
     public bool DependsOn(Element e, int id) =>
         (e.Base.Kind != EdgeKind.Road && e.Base.Id == id) ||
-        (e.Other is { } o && o.Kind != EdgeKind.Road && o.Id == id) ||
-        e.LeftBounds.Concat(e.RightBounds).Any(b => b.Kind != EdgeKind.Road && b.Id == id);
+        (e.Other is { } o && o.Kind != EdgeKind.Road && o.Id == id);
 
     public string NewName(ElementType t)
     {
@@ -946,7 +888,7 @@ public class Project
     public bool ElementDependsOnEdge(Element e, int edgeId, int depth = 0)
     {
         if (depth > 50) return true;
-        foreach (var r in new[] { (EdgeRef?)e.Base, e.Other }.Concat(e.LeftBounds.Select(x => (EdgeRef?)x)).Concat(e.RightBounds.Select(x => (EdgeRef?)x)))
+        foreach (var r in new[] { (EdgeRef?)e.Base, e.Other })
         {
             if (r is not { } rr) continue;
             if (rr.Kind == EdgeKind.Road)
@@ -1149,6 +1091,11 @@ public class Project
                         if (ax.Count > 2) pts.AddRange(ax.Skip(1).Take(ax.Count - 2));
                     }
                 }
+                else if (i > 0 && an[i - 1] is { Follow: true, Vs: 0, El: < 0, Bg: { } pbg } && a.Vs == 0 && a.El < 0)
+                {
+                    // poligono: lato che segue una linea dello sfondo
+                    for (int k = 0; k + 1 < pbg.Count; k += 2) pts.Add(new V2(pbg[k], pbg[k + 1]));
+                }
                 else if (i > 0 && an[i - 1] is { Follow: true, Vs: 0 } pa && pa.El == a.El && a.Vs == 0 && el is { Error: null } && prev is { } pp)
                     pts.AddRange(OuterPath(el, pp, p, a.Sd));
                 else if (i > 0 && prev is { } pp2)
@@ -1167,9 +1114,12 @@ public class Project
                 pts.Add(p); prev = p; prevSide = side;
             }
             // poligono: tratto di chiusura che segue il contorno dell'elemento a cui sono agganciati l'ultimo e il primo punto
-            if (an.Count >= 3 && an[^1] is { Follow: true, Vs: 0 } la && an[0].El == la.El && an[0].Sd == la.Sd && la.El >= 0
+            if (an.Count >= 3 && an[^1] is { Follow: true, Vs: 0 } la && la.SameHost(an[0])
                 && Find(la.El) is { Error: null } lel && edge.Owner >= 0 && Find(edge.Owner) is { Mode: ElementMode.Polygon })
                 pts.AddRange(OuterPath(lel, new V2(la.X, la.Y), new V2(an[0].X, an[0].Y), la.Sd));
+            else if (an.Count >= 3 && an[^1] is { Follow: true, Vs: 0, El: < 0, Bg: { } cbg } && an[0] is { Vs: 0, El: < 0 }
+                && edge.Owner >= 0 && Find(edge.Owner) is { Mode: ElementMode.Polygon })
+                for (int k = 0; k + 1 < cbg.Count; k += 2) pts.Add(new V2(cbg[k], cbg[k + 1]));
             // poligono: tratto di chiusura curvo
             if (an.Count >= 3 && (an[^1].Curve || an[0].Curve) && !an[^1].Follow && edge.Owner >= 0 && Find(edge.Owner) is { Mode: ElementMode.Polygon })
                 pts.AddRange(BezierSeg(an[^1], an[0], false));
@@ -1278,14 +1228,6 @@ public class Project
         {
             // interasse: metà larghezza da ciascun lato; Inner = lato sinistro, Outer = lato destro
             var guide = PL.Simplify(b, e.Smooth);
-            if (e.IsBounded)
-            {
-                var (bl, br) = BoundedSides(e, guide);
-                if (bl.Count < 2 || br.Count < 2) { e.Error = "Non trovo i bordi a cui allinearsi"; return; }
-                e.Inner = bl; e.Guide = guide; e.Outer = br;
-            }
-            else
-            {
             double maxLoop = Math.Max(5, 2 * e.MaxProfileWidth);
             if (e.Profile.Count > 0)
             {
@@ -1295,42 +1237,10 @@ public class Project
             }
             else
             {
-            var left = PL.OffsetProfile(guide, t => e.WidthAt(t) / 2, 1, e.WidthBreaks, maxLoop);
-            var right = PL.OffsetProfile(guide, t => e.WidthAt(t) / 2, -1, e.WidthBreaks, maxLoop);
-            e.Inner = left; e.Guide = guide; e.Outer = right;
+                var left = PL.OffsetProfile(guide, t => e.WidthAt(t) / 2, 1, e.WidthBreaks, maxLoop);
+                var right = PL.OffsetProfile(guide, t => e.WidthAt(t) / 2, -1, e.WidthBreaks, maxLoop);
+                e.Inner = left; e.Guide = guide; e.Outer = right;
             }
-            }
-        }
-        else if (e.Mode == ElementMode.Offset && e.HasSideSwitches)
-        {
-            // cambio di lato: fuori dai raccordi i due lati sono paralleli alla linea (da una parte o dall'altra); nei raccordi
-            // si collegano con tratti dritti, così il raccordo non si attorciglia anche se la linea fa angoli stretti
-            var guide = PL.Simplify(b, e.Smooth);
-            double Lg = PL.Length(guide), maxLoop = Math.Max(5, 4 * e.MaxProfileWidth);
-            var cuts = e.SideSwitches.Select(w => (a: Math.Clamp(Math.Min(w.From, w.To), 0, Lg), b: Math.Clamp(Math.Max(w.From, w.To), 0, Lg)))
-                .OrderBy(x => x.a).ToList();
-            var lo = new List<V2>(); var hi = new List<V2>();
-            double from = 0;
-            foreach (var c in cuts.Append((a: Lg, b: Lg)))
-            {
-                double to = Math.Max(from, c.a);
-                if (to - from >= 0.05)
-                {
-                    var part = PL.Dedup(PL.Sub(guide, from, to));
-                    if (part.Count >= 2)
-                    {
-                        double f0 = from;
-                        var brk = e.WidthBreaks.Where(t => t > f0 && t < to).Select(t => t - f0);
-                        lo.AddRange(PL.OffsetProfile(part, t => e.LoAt(f0 + Math.Min(t, to - f0 - 1e-6) + 1e-6), 1, brk, maxLoop));
-                        hi.AddRange(PL.OffsetProfile(part, t => e.HiAt(f0 + Math.Min(t, to - f0 - 1e-6) + 1e-6), 1, brk, maxLoop));
-                    }
-                }
-                from = Math.Max(from, c.b);
-            }
-            lo = PL.Despike(PL.Dedup(lo)); hi = PL.Despike(PL.Dedup(hi));
-            if (lo.Count < 2 || hi.Count < 2) { e.Error = "I cambi di lato coprono tutto l'elemento"; return; }
-            e.Guide = guide;
-            if (e.Side > 0) { e.Inner = lo; e.Outer = hi; } else { e.Inner = hi; e.Outer = lo; }
         }
         else if (e.Mode == ElementMode.Offset)
         {
@@ -1368,69 +1278,6 @@ public class Project
         for (int i = e.Outer.Count - 1; i >= 0; i--) poly.Add(e.Outer[i]);
         e.Polygon = PL.Dedup(poly);
         ComputeMetrics(e);
-    }
-
-    /// <summary>
-    /// Lati di un riempimento dall'interasse: lungo la linea, ogni 25 cm, si cerca in perpendicolare il bordo scelto più
-    /// vicino a sinistra e a destra (entro 60 m). Dove non c'è, quel lato sta a metà larghezza; un salto improvviso
-    /// (bordo che finisce) prende la misura dei punti vicini.
-    /// </summary>
-    (List<V2> left, List<V2> right) BoundedSides(Element e, List<V2> g)
-    {
-        var L = e.LeftBounds.Select(GetEdge).Where(x => x is { Count: >= 2 }).Cast<List<V2>>().ToList();
-        var R = e.RightBounds.Select(GetEdge).Where(x => x is { Count: >= 2 }).Cast<List<V2>>().ToList();
-        const double Max = 60, Step = 0.25;
-        double half = Math.Max(0.1, e.Width / 2);
-        double? Hit(List<List<V2>> lines, V2 p, V2 d)
-        {
-            double best = double.MaxValue;
-            foreach (var line in lines)
-                for (int i = 0; i + 1 < line.Count; i++)
-                {
-                    var a = line[i]; var b = line[i + 1]; var s = b - a;
-                    double den = d.X * s.Y - d.Y * s.X;
-                    if (Math.Abs(den) < 1e-12) continue;
-                    var w = a - p;
-                    double t = (w.X * s.Y - w.Y * s.X) / den, u = (w.X * d.Y - w.Y * d.X) / den;
-                    if (t > 0.02 && t < Max && u >= -1e-9 && u <= 1 + 1e-9 && t < best) best = t;
-                }
-            return best < double.MaxValue ? best : null;
-        }
-        // campioni lungo la guida, con i vertici (normale = bisettrice)
-        var samples = new List<(V2 p, V2 n)>();
-        for (int i = 0; i + 1 < g.Count; i++)
-        {
-            var a = g[i]; var b = g[i + 1]; double len = V2.Dist(a, b);
-            if (len < 1e-9) continue;
-            var n = (b - a).Norm().LeftNormal;
-            if (i > 0)
-            {
-                var n0 = (g[i] - g[i - 1]).Norm().LeftNormal; var bis = (n0 + n).Norm();
-                samples.Add((a, bis.Len > 0.5 ? bis : n));
-            }
-            else samples.Add((a, n));
-            int k = Math.Max(1, (int)Math.Ceiling(len / Step));
-            for (int j = 1; j < k; j++) samples.Add((a + (b - a) * (j / (double)k), n));
-        }
-        samples.Add((g[^1], (g[^1] - g[^2]).Norm().LeftNormal));
-        double[] dl = samples.Select(x => L.Count == 0 ? half : Hit(L, x.p, x.n) ?? double.NaN).ToArray();
-        double[] dr = samples.Select(x => R.Count == 0 ? half : Hit(R, x.p, x.n * -1) ?? double.NaN).ToArray();
-        void Fill(double[] d)
-        {
-            // dove non c'è il bordo: la misura dei campioni vicini (o metà larghezza se manca del tutto)
-            int first = Array.FindIndex(d, x => !double.IsNaN(x));
-            if (first < 0) { for (int i = 0; i < d.Length; i++) d[i] = half; return; }
-            for (int i = 0; i < first; i++) d[i] = d[first];
-            for (int i = first + 1; i < d.Length; i++) if (double.IsNaN(d[i])) d[i] = d[i - 1];
-        }
-        Fill(dl); Fill(dr);
-        var left = new List<V2>(); var right = new List<V2>();
-        for (int i = 0; i < samples.Count; i++)
-        {
-            left.Add(samples[i].p + samples[i].n * dl[i]);
-            right.Add(samples[i].p - samples[i].n * dr[i]);
-        }
-        return (PL.Simplify(PL.Dedup(left), 0.01), PL.Simplify(PL.Dedup(right), 0.01));
     }
 
     public static Polygon? ToNts(List<V2> ring)

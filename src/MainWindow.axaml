@@ -414,16 +414,16 @@
       <StackPanel x:Name="StartCard" HorizontalAlignment="Center" VerticalAlignment="Center" Width="460" Spacing="12">
       <Border Classes="card active" Background="#FF262B33" Padding="26,22" BoxShadow="0 8 30 0 #40000000">
         <StackPanel Spacing="12">
-          <!-- pagina 1: crea un progetto nuovo o apri uno salvato -->
+          <!-- pagina 1: apri un progetto salvato (a sinistra) o creane uno nuovo (a destra) -->
           <StackPanel x:Name="StartMainPage" Spacing="12">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-              <Button x:Name="NewProjBtn" Classes="wide primary" Padding="12,13" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+              <Button x:Name="NewProjBtn" Grid.Column="1" Classes="wide primary" Padding="12,13" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
                 <StackPanel Spacing="5" VerticalAlignment="Center">
                   <PathIcon Data="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z" Width="22" Height="22" HorizontalAlignment="Center" />
                   <TextBlock Text="Crea nuovo progetto" FontSize="13.5" HorizontalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <Button x:Name="OpenProjBtn" Grid.Column="1" Classes="wide primary" Padding="12,13" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+              <Button x:Name="OpenProjBtn" Classes="wide primary" Padding="12,13" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
                 <StackPanel Spacing="3" VerticalAlignment="Center">
                   <PathIcon Data="{StaticResource IconFolderOpen}" Width="22" Height="22" HorizontalAlignment="Center" Margin="0,0,0,2" />
                   <TextBlock Text="Apri progetto" FontSize="13.5" HorizontalAlignment="Center" />
@@ -614,39 +614,11 @@
                         <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni una linea; al secondo punto scegli se è il bordo sinistro, il destro o l'interasse" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
                       </Grid>
                     </Button>
-                    <Button VerticalAlignment="Stretch" x:Name="SubBorderLeftBtn" IsVisible="False" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
-                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
-                        <PathIcon Foreground="White" Data="{StaticResource IconModeBorder}" Width="18" Height="18" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Column="1" Text="Bordo sinistro" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni il bordo sinistro (nel verso in cui disegni): l'elemento sta alla sua destra" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
-                      </Grid>
-                    </Button>
-                    <Button VerticalAlignment="Stretch" x:Name="SubBorderBtn" IsVisible="False" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
-                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
-                        <PathIcon Foreground="White" Data="{StaticResource IconModeBorder}" Width="18" Height="18" VerticalAlignment="Center" RenderTransform="scale(-1,1)" />
-                        <TextBlock Foreground="White" Grid.Column="1" Text="Bordo destro" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni il bordo destro: l'elemento sta alla sua sinistra" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
-                      </Grid>
-                    </Button>
                     <Button VerticalAlignment="Stretch" x:Name="SubTwoBtn" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
                       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
                         <PathIcon Foreground="White" Data="{StaticResource IconModeTwo}" Width="18" Height="18" VerticalAlignment="Center" />
                         <TextBlock Foreground="White" Grid.Column="1" Text="Disegna bordo destro e sinistro" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
                         <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni la linea a destra, poi quella a sinistra: l'elemento sta in mezzo" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
-                      </Grid>
-                    </Button>
-                    <Button VerticalAlignment="Stretch" x:Name="SubAxisBtn" IsVisible="False" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
-                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
-                        <PathIcon Foreground="White" Data="{StaticResource IconModeAxis}" Width="18" Height="18" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Column="1" Text="Interasse" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni la linea di mezzo: metà per parte, es. carreggiata" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
-                      </Grid>
-                    </Button>
-                    <Button VerticalAlignment="Stretch" x:Name="SubFillBtn" IsVisible="False" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
-                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
-                        <PathIcon Foreground="White" Data="{StaticResource IconModeFill}" Width="18" Height="18" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Column="1" Text="Riempimento" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni l'interasse, poi scegli i bordi a destra e a sinistra a cui allinearsi" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
                       </Grid>
                     </Button>
                   </StackPanel>
@@ -678,19 +650,6 @@
                     </StackPanel>
                   </StackPanel>
 
-                  <StackPanel x:Name="RangePanel" Spacing="6" IsVisible="False">
-                    <TextBlock x:Name="RangeInfo" Classes="note" />
-                    <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
-                      <TextBlock Classes="k" Text="Da" VerticalAlignment="Center" />
-                      <NumericUpDown x:Name="RangeFrom" Grid.Column="1" Increment="1" FormatString="0.00" Minimum="0" FontSize="12" />
-                      <TextBlock Grid.Column="2" Classes="k" Text="A" VerticalAlignment="Center" />
-                      <NumericUpDown x:Name="RangeTo" Grid.Column="3" Increment="1" FormatString="0.00" Minimum="0" FontSize="12" />
-                    </Grid>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                      <Button x:Name="WholeEdgeBtn" Content="Tutto" />
-                      <Button x:Name="ConfirmRangeBtn" Content="Conferma tratto" Classes="accent" />
-                    </StackPanel>
-                  </StackPanel>
 
                   <!-- il tipo di elemento si sceglie alla fine, prima di «Prosegui» -->
                   <Grid x:Name="TypeRow" ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="False">
@@ -709,18 +668,7 @@
                     </Grid>
                   </StackPanel>
 
-                  <TextBlock x:Name="OtherInfo" Classes="note" IsVisible="False" />
 
-                  <!-- riempimento: bordi a destra, poi a sinistra -->
-                  <StackPanel x:Name="BoundsPanel" Spacing="8" IsVisible="False">
-                    <TextBlock x:Name="BoundsStep" Classes="sectionTitle" />
-                    <TextBlock x:Name="BoundsInfo" Classes="note" TextWrapping="Wrap" />
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
-                      <Button VerticalAlignment="Stretch" x:Name="BoundsBackBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="‹ Indietro" />
-                      <Button VerticalAlignment="Stretch" x:Name="BoundsCancelBtn" Grid.Column="1" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="✕ Annulla" />
-                      <Button VerticalAlignment="Stretch" x:Name="BoundsNextBtn" Grid.Column="2" Classes="wide accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Avanti ›" />
-                    </Grid>
-                  </StackPanel>
 
                   <StackPanel x:Name="CommitPanel" Spacing="8" IsVisible="False">
                     <Grid x:Name="DraftBtnRow" ColumnDefinitions="*,*,*" ColumnSpacing="6">
@@ -782,7 +730,6 @@
                       <TextBlock x:Name="AttachText" Classes="note" IsVisible="False" />
                       <TextBlock x:Name="SelError" Classes="note" Foreground="{StaticResource ErrorBrush}" IsVisible="False" />
 
-                      <TextBlock x:Name="SelBoundsNote" Classes="note" TextWrapping="Wrap" IsVisible="False" />
                       <StackPanel x:Name="SelWidthPanel" Spacing="6">
                         <DockPanel>
                           <Button x:Name="MinWidthBtn" DockPanel.Dock="Right" Classes="link" FontSize="11.5" Padding="0" VerticalAlignment="Center" ToolTip.Tip="Larghezza minima suggerita: clic per impostarla" />
@@ -826,21 +773,6 @@
                           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                             <TextBlock Text="⇄" FontSize="14" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Center" Text="Inverti inizio e fine" VerticalAlignment="Center" />
-                          </Grid>
-                        </Button>
-                      </Grid>
-                      <Grid x:Name="AnchorRow" ColumnDefinitions="*,*" ColumnSpacing="6">
-                        <Button x:Name="InvertAnchorBtn" Classes="wide" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                            <TextBlock Text="⇅" FontSize="14" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="Inverti bordo di aggancio" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
-                          </Grid>
-                        </Button>
-                        <Button x:Name="AddSwitchBtn" Grid.Column="1" Classes="wide" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                ToolTip.Tip="Clic sulla linea dove cambiare: il tracciato si divide in tre. Il primo pezzo resta com'è, l'ultimo resta dov'è ma si aggancia all'altro lato, quello in mezzo diventa un'intersezione che li unisce.">
-                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                            <TextBlock Text="⇄" FontSize="14" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="Taglia e inverti bordo di aggancio" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" />
                           </Grid>
                         </Button>
                       </Grid>
@@ -1002,11 +934,6 @@
                           </StackPanel>
                         </Border>
                       </StackPanel>
-                      <!-- cambio di lato: la corsia passa dall'altra parte della sua linea (da un bordo della strada all'altro) -->
-                      <StackPanel x:Name="SwitchPanel" Spacing="5" IsVisible="False">
-                        <TextBlock Classes="k" Text="Cambio del lato di aggancio" Margin="0,8,0,0" />
-                        <StackPanel x:Name="SwitchList" Spacing="4" />
-                      </StackPanel>
                     </StackPanel>
                   </ContentPage>
                   <ContentPage Header="Info">
@@ -1151,8 +1078,7 @@
             <Button x:Name="View3DBtn" MinHeight="36" MinWidth="46" VerticalContentAlignment="Center" Content="3D" FontWeight="SemiBold" Classes="mapbtn" ToolTip.Tip="Vista 3D della mappa" />
             <Button x:Name="VrBtn" MinHeight="36" MinWidth="46" VerticalContentAlignment="Center" Content="VR" FontWeight="SemiBold" Classes="mapbtn" ToolTip.Tip="Visore VR (Meta Quest): il progetto nel browser del visore, via Wi-Fi" />
             <Button x:Name="ZoomBtn" MinHeight="36" VerticalContentAlignment="Center" Content="⤢  Adatta vista" Classes="mapbtn" />
-            <Button x:Name="RotPlusBtn" MinHeight="36" VerticalContentAlignment="Center" Content="⟲ +5°" Classes="mapbtn" ToolTip.Tip="Ruota il disegno di 5° in senso antiorario" />
-            <Button x:Name="RotMinusBtn" MinHeight="36" VerticalContentAlignment="Center" Content="⟳ −5°" Classes="mapbtn" ToolTip.Tip="Ruota il disegno di 5° in senso orario" />
+            <ToggleButton x:Name="RotateBtn" MinHeight="36" Padding="12,7" Classes="maptool" Content="⟲  Ruota" FontSize="13" VerticalContentAlignment="Center" ToolTip.Tip="Al centro della mappa compaiono un perno e un'asticella: trascina la pallina «N» per ruotare il disegno" />
             <Button x:Name="RotResetBtn" MinHeight="36" VerticalContentAlignment="Center" Classes="mapbtn" IsVisible="False" ToolTip.Tip="Torna con il nord in alto" />
           </StackPanel>
           <Border Width="6" />

@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="using:CicloCAD.Controls"
         xmlns:io="using:CicloCAD.IO"
@@ -27,7 +27,7 @@
       <DockPanel>
         <TextBlock x:Name="CoordText" DockPanel.Dock="Right" FontFeatures="+tnum" Foreground="{StaticResource TextSecondary}" FontSize="12" />
         <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource TextPrimary}"
-                   Text="Aggiungi uno o più file, scegli i livelli da tenere e disegna l'area di interesse." />
+                   Text="Aggiungi uno o più file, scegli i livelli da tenere e premi «Disegna ritaglio»." />
       </DockPanel>
     </Border>
 
@@ -69,19 +69,12 @@
     </Border>
 
     <!-- Area e salvataggio -->
-    <Border DockPanel.Dock="Right" Width="330" Classes="panel" BorderThickness="1,0,0,0">
+    <Border x:Name="RightPanel" DockPanel.Dock="Right" Width="330" Classes="panel" BorderThickness="1,0,0,0" IsVisible="False">
       <ScrollViewer>
         <StackPanel>
           <Border Classes="section">
             <StackPanel Spacing="8">
               <TextBlock Classes="step" Text="2 · AREA DI INTERESSE" />
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <ToggleButton x:Name="ToolPan" Content="Sposta" FontSize="12" IsChecked="True" />
-                <ToggleButton x:Name="ToolRect" Content="Rettangolo" FontSize="12" />
-                <ToggleButton x:Name="ToolPoly" Content="Poligono" FontSize="12" />
-              </StackPanel>
-              <TextBlock x:Name="ToolHint" Classes="note" Text="Trascina per spostare la mappa, rotella per lo zoom." />
-              <Button x:Name="UseExtentBtn" Classes="wide" Content="Usa l'estensione del livello selezionato" FontSize="12" />
               <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
                 <TextBlock Classes="k" Text="E min" VerticalAlignment="Center" />
                 <TextBox x:Name="XMinBox" Grid.Column="1" FontSize="12" FontFeatures="+tnum" />
@@ -94,7 +87,7 @@
               </Grid>
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Button x:Name="ApplyCoordsBtn" Content="Applica coordinate" FontSize="12" />
-                <Button x:Name="ClearAreaBtn" Content="Cancella area" FontSize="12" />
+                <Button x:Name="ClearAreaBtn" Content="Cancella ritaglio" FontSize="12" />
               </StackPanel>
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <TextBlock Classes="k" Text="Margine attorno all'area (m)" VerticalAlignment="Center" />
@@ -128,6 +121,25 @@
       </ScrollViewer>
     </Border>
 
-    <c:ClipCanvas x:Name="Map" />
+    <Grid>
+      <c:ClipCanvas x:Name="Map" />
+      <!-- in alto al centro: si comincia dal ritaglio; il riquadro di destra compare quando il ritaglio è disegnato -->
+      <Button x:Name="DrawClipBtn" Classes="primary" Content="Disegna ritaglio" Padding="16,9" FontSize="13.5"
+              HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0" />
+      <Border x:Name="ClipKindCard" Classes="card active" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Width="360" Background="#FF262B33" Padding="24,20" BoxShadow="0 8 30 0 #40000000">
+        <StackPanel Spacing="12">
+          <DockPanel>
+            <Button x:Name="ClipKindCloseBtn" DockPanel.Dock="Right" Classes="transparent" Content="✕" Padding="8,2" VerticalAlignment="Center" />
+            <TextBlock Text="Disegna ritaglio" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+          </DockPanel>
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Button x:Name="ClipRectBtn" Classes="wide primary" Padding="12,10" HorizontalContentAlignment="Center" Content="Rettangolo" />
+            <Button x:Name="ClipPolyBtn" Grid.Column="1" Classes="wide primary" Padding="12,10" HorizontalContentAlignment="Center" Content="Poligono" />
+          </Grid>
+          <Button x:Name="UseExtentBtn" Classes="wide" HorizontalContentAlignment="Center" Content="Usa l'estensione del livello selezionato" FontSize="12" />
+        </StackPanel>
+      </Border>
+    </Grid>
   </DockPanel>
 </Window>

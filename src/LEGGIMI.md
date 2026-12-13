@@ -53,9 +53,11 @@ partendo da un GeoPackage con i muri delle abitazioni, ed esportare il progetto 
      Il programma propone i livelli utili (per il DBGT: `EDIFC_CR_EDF_IS` edifici, `EDI_MIN_CR_EDF_IS`
      edifici minori, `AC_PED` marciapiedi, `AC_VEI` carreggiate, `AC_CIC` ciclabili, `EL_STR` assi,
      `AR_STR`, `SV_STR`, `EL_DIV` cancellate, recinzioni e muretti, `MU_DIV_MU_DIV_SUP` muri divisori, e per il 3D `UN_VOL` con le altezze degli edifici e `ALBERO`). *Cerca* filtra l'elenco per nome.
-   - **Area**: *Rettangolo* (trascina), *Poligono* (clic sui vertici, doppio clic per chiudere),
-     coordinate E/N scritte a mano, oppure *Usa l'estensione del livello selezionato* (es. lo
-     shapefile della zona di progetto). *Margine* allarga l'area di qualche metro.
+   - **Area**: all'inizio si vedono solo i livelli e la mappa. Il pulsante verde in alto **Disegna ritaglio** fa scegliere
+     *Rettangolo* (trascina), *Poligono* (clic sui vertici, doppio clic o Invio per chiudere) oppure *Usa l'estensione del
+     livello selezionato* (es. lo shapefile della zona di progetto); Esc annulla. Finito il ritaglio compare a destra il
+     riquadro con le coordinate E/N (si possono correggere a mano), il *Margine* (allarga l'area di qualche metro), *Cancella
+     ritaglio* e le opzioni di salvataggio. *Ridisegna ritaglio* ne disegna un altro al posto di quello.
    - Accanto a ogni livello compare quanti elementi cadono nell'area.
    - **Salva**: in modo predefinito strade, marciapiedi e assi vengono tagliati sul bordo dell'area,
      mentre gli edifici restano interi (servono completi per ricalcare i muri). In alternativa si può
@@ -82,8 +84,9 @@ mappa, centrate, le istruzioni del comando in corso; a destra le coordinate del 
 dei livelli i riquadri dei livelli con un ruolo attivo (muri, marciapiedi, edifici 3D) sono più chiari di quelli di sfondo. Sulla mappa: **+ Aggiungi** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
 e gli strumenti penna e testo.
 
-1. **Avvio** – al centro della mappa due pulsanti: **Crea nuovo progetto** e **Apri progetto** (un `.ciclo`, oppure un
-   pacchetto `.ciclozip`, che si estrae da solo in una cartella con il suo nome accanto al pacchetto e si apre). Sotto,
+1. **Avvio** – al centro della mappa due pulsanti: a sinistra **Apri progetto** (un `.ciclo`, oppure un
+   pacchetto `.ciclozip`, che si estrae da solo in una cartella con il suo nome accanto al pacchetto e si apre), a destra
+   **Crea nuovo progetto**. Sotto,
    **Progetti recenti**: gli ultimi 5 progetti `.ciclo` aperti (più quelli fissati con la **puntina**, che restano in alto;
    un secondo clic la toglie). Un file spostato o cancellato viene tolto dall'elenco.
    **Crea nuovo progetto** porta alla pagina *Nuovo progetto* (con *Indietro* per tornare): **Importa mappa di base**
@@ -159,8 +162,7 @@ e gli strumenti penna e testo.
        disegnato non si sposta. Il bordo di riferimento fa anche da «lato marciapiede» per gli stalli dei parcheggi, la
        sosta bus, la striscia delle corsie ciclabili e il cordolo. Anche *Aggiungi a sinistra / a destra* crea un tracciato su interasse, agganciato al
        contorno dell'elemento di partenza. Aprendo un progetto fatto prima, i suoi tracciati a un
-       bordo diventano da soli tracciati su interasse (possono spostarsi di qualche centimetro; i vecchi cambi di lato
-       si perdono).
+       bordo diventano da soli tracciati su interasse (possono spostarsi di qualche centimetro).
      - **Due bordi** (`| ▢ |`): l'elemento sta tra due linee che disegni tu: prima la **linea di demarcazione a destra**, poi
        quella **a sinistra** (ciascuna con clic per ogni punto, doppio clic o Invio per finire; possono agganciarsi agli
        elementi già disegnati, con *Aggancia* e *Segui il contorno*, oppure essere libere). Finita la seconda linea
@@ -207,7 +209,6 @@ e gli strumenti penna e testo.
      resta quello di prima, così gli elementi agganciati non si spostano. Si annulla con Ctrl+Z.
      Da due bordi si passa solo a **Interasse** o a **Poligono**.
      Nella stessa riga c'è **Poligono** (vedi più avanti). Le scritte dei pulsanti vanno a capo quando non ci stanno.
-     I riempimenti fatti con le versioni precedenti si aprono e funzionano come prima, e si trasformano anche loro.
 
    Il poligono si comincia a disegnare subito; per il tracciato il disegno parte con il clic su *Disegna 1 bordo* o
    *Disegna bordo destro e sinistro*. Il titolo del riquadro mostra il percorso delle scelte, per esempio
@@ -305,7 +306,7 @@ e gli strumenti penna e testo.
 ## Modificare un elemento
 
 Clicca l'elemento sulla mappa o nell'elenco a sinistra. Si apre il riquadro dell'elemento: il titolo dice come è
-disegnato (*Poligono*, oppure *Tracciato › Bordo*, *› Interasse*, *› Riempimento*); sotto al nome c'è la tendina del
+disegnato (*Poligono*, oppure *Tracciato › Interasse*, *› Due bordi*); sotto al nome c'è la tendina del
 **tipo** (con il colore di ogni tipo), poi quattro schede: **Disegna** (larghezza, linea, elementi affiancati, elimina), **Opzioni** (le
 caratteristiche proprie del tipo: strisce di mezzeria per carreggiate e corsie, linee degli stalli per i
 parcheggi, altezza per marciapiedi e aiuole), **Variatori (n)** (i variatori di sezione, con il loro
@@ -343,14 +344,17 @@ numero) e **Info** (estensione, superficie e larghezze).
 - **Variatori di sezione** (elementi tracciati: carreggiata, ciclabile, corsia, marciapiede…): per far
   cambiare la larghezza in un tratto. *Aggiungi variatore di sezione*, poi clic sull'elemento dove inizia
   il cambio e dove finisce: tra i due punti la larghezza varia gradualmente e oltre la fine resta quella
-  nuova. Nell'elenco ogni variatore mostra la larghezza prima e dopo (es. «V1 6,00 → 7,00 m»): **+** e **−**
+  nuova. Nei tracciati su interasse all'inizio e alla fine del variatore si crea una **vertebra**: il lato agganciato a un
+  altro elemento (o a una linea della mappa) resta sul suo bordo e si sposta solo l'altro lato. Le due vertebre si spostano
+  con i pallini del variatore e se ne vanno quando lo elimini; i variatori dei progetti fatti prima le ricevono all'apertura. Nell'elenco ogni variatore mostra la larghezza prima e dopo (es. «V1 6,00 → 7,00 m»): **+** e **−**
   allargano o restringono il tratto in uscita di 10 cm alla volta (non sotto 10 cm), il cestino lo
   elimina. Negli elementi con le strisce (carreggiata, corsie…) sotto c'è **Linee di mezzeria da qui** con **−** e
   **+**: da quel variatore in avanti ci sono una linea in più o in meno. Nel tratto del variatore le linee che restano si
   spostano per gradi; quelle in più cominciano alla fine del tratto, quelle in meno finiscono al suo inizio.
   Per spostare l'inizio o la fine, trascina sulla mappa i pallini sul variatore (bianco = inizio,
   arancione = fine). Più variatori si sommano: per esempio un allargamento a metà via e poi un restringimento più
-  avanti. Sulla mappa il tratto di passaggio è evidenziato in arancione. La fine può stare anche prima
+  avanti. Sulla mappa il tratto di passaggio è evidenziato in arancione; in navigazione (nessun comando in corso) si vedono i
+  tratti con un variatore di tutti i tracciati, senza scritte né maniglie. La fine può stare anche prima
   dell'inizio: in quel caso il cambio vale verso l'inizio della linea.
 - **Spezzare il bordo esterno**: doppio clic sul bordo esterno (linea blu) in un punto. Compare un
   quadratino: trascinalo per cambiare la larghezza in quel punto (la larghezza varia linearmente tra
@@ -389,7 +393,7 @@ numero) e **Info** (estensione, superficie e larghezze).
 - **Tratto**: *Da/A* sulla linea di aggancio (solo per gli elementi riempiti tra due elementi e per
   i progetti precedenti).
 - *Inverti lato* (solo per gli elementi disegnati dal bordo).
-- **Inverti inizio e fine** (tutti gli elementi tracciati: bordo, interasse e riempimento): scambia l'inizio e la fine
+- **Inverti inizio e fine** (tutti gli elementi tracciati): scambia l'inizio e la fine
   della linea. L'elemento resta dov'è; cambiano il verso (le etichette «inizio» e «fine», destra e sinistra per
   *Aggiungi a sinistra / a destra*) e quello del senso unico. Larghezze, variatori di sezione ed elementi agganciati
   seguono. Se la linea è stata disegnata per l'elemento si inverte la linea stessa; se è condivisa con altri elementi
@@ -407,7 +411,8 @@ numero) e **Info** (estensione, superficie e larghezze).
 - **Calamita nei poligoni**: in *Modifica poligono*, se due punti consecutivi del contorno (anche l'ultimo e il primo) sono
   agganciati allo stesso bordo di un elemento, a metà del lato c'è la calamita: un clic e il lato **segue il contorno
   dell'elemento** (spigoli compresi) anche quando quello cambia; la calamita barrata lo riporta dritto. Si aggancia ai bordi
-  degli elementi disegnati come tracciato.
+  degli elementi disegnati come tracciato e, come nei tracciati, alle **linee della mappa** (muri, marciapiedi, recinzioni,
+  livelli di sfondo): con *Segui il contorno* acceso, due clic sulla stessa linea fanno seguire il lato senza aggiungere punti.
 - **Punti curvi** (tracciati e poligoni): in modifica, **doppio clic su un punto** lo rende **curvo** (curva di Bézier): compaiono due
   maniglie da trascinare per cambiare la curva (sono simmetriche); i punti curvi sono tondi, gli spigoli
   quadrati. I lati del punto curvo non seguono più muri o elementi; gli altri lati restano come sono.
@@ -430,7 +435,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   subito). Un **tracciato resta un
   tracciato**: i due pezzi usano i due tratti della linea, con larghezze e variatori al loro posto. Gli elementi disegnati
   lungo il suo bordo (per esempio una pista lungo il marciapiede) passano al pezzo su cui stanno, o seguono tutti e due se
-  li attraversano. Un **poligono** diventa due poligoni. Un riempimento diventa prima un poligono, poi si taglia. Se la
+  li attraversano. Un **poligono** diventa due poligoni. Se la
   linea non attraversa l'elemento, la barra in basso lo dice e si rifanno i due punti. Esc, o di nuovo il pulsante,
   annulla; Ctrl+Z annulla il taglio. Alberi, rotatorie e intersezioni non si tagliano.
 - *Elimina elemento* (o tasto Canc): con l'elemento se ne va anche la sua linea. Un elemento usato
@@ -900,8 +905,10 @@ nascosti. Come per i gruppi nascosti, gli elementi filtrati non entrano nemmeno 
 Etichette e fotoinserimenti si accendono anche dal menu *Visualizza*. Quando si apre una sezione i pulsanti salgono sopra
 il suo riquadro.
 
-**Rotazione**: in basso a destra sulla mappa, accanto ad *Adatta vista*, i pulsanti **⟲ +5°** (antiorario) e **⟳ −5°** (orario) ruotano
-il disegno sullo schermo, per esempio per avere la via in orizzontale. Quando il disegno è ruotato compare
+**Rotazione**: in basso a destra sulla mappa, accanto ad *Adatta vista*, il pulsante **Ruota** fa comparire al centro della
+mappa un perno fisso e un'asticella con la pallina **N** (il nord del disegno): trascinando la pallina il disegno gira
+attorno al centro, per esempio per avere la via in orizzontale (vicino al nord in alto si aggancia lì). Accanto al perno si
+legge l'angolo; un altro clic su *Ruota*, o Esc, toglie l'asticella. Quando il disegno è ruotato compare
 un terzo pulsante con l'angolo (es. «+30° · N ↑»): premilo per tornare con il nord in alto. La rotazione
 cambia solo la vista (coordinate, DXF, 3D ed esportazioni non cambiano) e si salva nel progetto.
 
@@ -910,7 +917,7 @@ con le altezze dei dati e le facciate (finestre, persiane, vetrine e portoni, le
 rialzati con i cordoli, segnaletica e alberi. Si guarda e basta: per disegnare e modificare si torna al 2D (pulsante **2D**, oppure *Aggiungi elemento*).
 - **trascina** con il tasto sinistro per ruotare attorno al centro e inclinare la vista;
 - **trascina** con il tasto destro o centrale per spostarti; **rotella** per avvicinarti o allontanarti;
-- *Adatta vista* inquadra il progetto, **⟲ +5°** e **⟳ −5°** ruotano la vista.
+- *Adatta vista* inquadra il progetto.
 
 **Immagine fotorealistica**: in alto, con la vista 3D aperta, il pulsante **Immagine fotorealistica** calcola un'immagine
 dell'inquadratura di quel momento (stessi edifici nascosti, facciate e persone e veicoli come sono accesi) con un motore a
@@ -967,8 +974,10 @@ disegnati sono sempre nitidi.
   Se il file è in gradi (EPSG:4326) viene proiettato in metri locali e il DXF non è georiferito.
 - Ritaglio da riga di comando (prova): `CicloCAD --clip-test uscita.gpkg dbgt.gpkg zona.shp`
   (usa l'estensione dello shapefile come area).
-- Prova automatica senza interfaccia:
-  `CicloCAD --selftest samples/esempio_via.gpkg cartella_output` (crea un DXF, un CSV e un progetto).
+- Prove automatiche senza interfaccia: `CicloCAD --selftest [risultati.txt]` disegna tracciati (un bordo con le tre
+  frecce, interasse con vertebre e curve, calamita, affiancati, due bordi), poligoni (chiusura, unione, calamita), salva e
+  riapre, taglia ed esporta il DXF, e scrive una riga di misure per passo. Confrontando il file prima e dopo una modifica
+  al codice si vede subito se qualcosa è cambiato.
 - Versione per Mac da sorgente: `dotnet publish -c Release -r osx-arm64 --self-contained true -o pub`
   (oppure `osx-x64`), poi `python3 packaging/make_mac_app.py pub CicloCAD-mac.zip` crea l'app.
 - `samples/make_sample_gpkg.py` e `samples/make_sample_curve.py` rigenerano i GeoPackage di esempio
@@ -1149,7 +1158,7 @@ centinaio di KB).
 | `Origin` | origine locale (Est, Nord) |
 | `LayerRoles`, `HiddenLayers` | ruolo di ogni livello (per nome) e livelli nascosti |
 | `Edges` | le linee disegnate (bordi, interassi, contorni dei poligoni), in coordinate assolute; per ogni punto anche l'aggancio a un altro elemento (`El`, `S`) e l'eventuale curva di Bézier (`Curve`, `Hx`, `Hy`) |
-| `Elements` | gli elementi: nome, tipo, modalità (`Offset` = tracciato, `Fill` = riempimento, `Polygon` = poligono), linea di riferimento, tratto (`Start`/`End`), lato, larghezza, profilo delle larghezze, variatori di sezione, strisce, stalli, altezza, gruppo |
+| `Elements` | gli elementi: nome, tipo, modalità (`Offset` = tracciato, `Fill` = due bordi, `Polygon` = poligono), linea di riferimento, tratto (`Start`/`End`), lato, larghezza, profilo delle larghezze, variatori di sezione, strisce, stalli, altezza, gruppo |
 | `Groups` | gruppi: nome, colore, visibilità |
 | `Sections` | sezioni stradali: punti A e B, verso |
 | `Photos` | fotoinserimenti: percorso della foto, anche relativo alla cartella del progetto |
@@ -1171,7 +1180,7 @@ Per riaprire un progetto su un altro computer servono **sia il `.ciclo` sia il `
 disegno, il GeoPackage la cartografia su cui è disegnato. Senza il GeoPackage mancherebbero gli edifici, i ruoli
 dei livelli e l'origine delle coordinate. Se ci sono fotoinserimenti servono anche le foto con i loro file.
 
-Il modo più semplice è un **pacchetto `.ciclozip`**, un unico file con tutto il progetto (i pacchetti creati con le versioni precedenti, con l'estensione `.cicloz`, si aprono ancora):
+Il modo più semplice è un **pacchetto `.ciclozip`**, un unico file con tutto il progetto:
 
 1. *File → Condividi progetto (.ciclozip)…*: la finestra mostra che cosa entra nel pacchetto e quanto pesa. Il
    progetto e il GeoPackage ci sono sempre, intero e senza ritagli. Si possono togliere i **fotoinserimenti** o
@@ -1225,8 +1234,12 @@ Nel repository il codice sta nella cartella `src` e il sito web nella cartella `
 |---|---|
 | `Geometry/Geo.cs` | polilinee: progressive, tratti, proiezione, offset a larghezza variabile, pulizia cappi |
 | `Model/Project.cs` | bordi, elementi parametrici, rigenerazione, misure |
-| `Model/Editor.cs` | logica di interazione (tracciamento, aggancio, scelta tratto, modifica) |
-| `Controls/MapCanvas.cs` | vista planimetrica e mouse |
+| `Model/Editor.cs` | logica di interazione: stato, aggancio, nuovo elemento, selezione |
+| `Model/EditorTrace.cs`, `Model/EditorEditLine.cs` | tracciatura delle linee; *Modifica la linea* (punti chiave, vertebre, curve, calamita) |
+| `Model/EditorAxisSides.cs` | interasse: nodi dei bordi, calamita sui bordi degli elementi e sulle linee dello sfondo |
+| `Model/EditorVariators.cs` | variatori di sezione e sezioni trasversali |
+| `Controls/MapCanvas.cs`, `Controls/MapCanvasInput.cs`, `Controls/MapCanvasNotes.cs` | vista planimetrica: disegno, mouse, note |
+| `Regression.cs` | prove automatiche (`--selftest`) |
 | `Controls/View3D.cs` | vista 3D della mappa (edifici che si nascondono davanti al progetto) |
 | `Controls/View3DUsers.cs` | persone e veicoli nella vista 3D |
 | `Model/CrossSection.cs`, `Controls/SectionView.cs` | sezioni stradali: calcolo e disegno (figure in scala) |
@@ -1256,4 +1269,5 @@ Nel repository il codice sta nella cartella `src` e il sito web nella cartella `
 | `IO/CarRemoval.cs` | rimozione delle auto: rilevamento (YOLOX), sagome (SAM), appoggio a terra e confronto con il progetto, ricostruzione (LaMa) con ONNX Runtime |
 | `IO/ModelDownloader.cs`, `ModelDownloadWindow.axaml` | download dei modelli per «Rimuovi auto» la prima volta che servono |
 | `MainWindow.axaml` | interfaccia |
+| `MainWindowFiles.cs`, `MainWindowGroups.cs`, `MainWindowSections.cs`, `MainWindowPhotos.cs`, `MainWindowNotes.cs`, `MainWindowHistory.cs` | finestra principale divisa per argomento: file, gruppi, sezioni, fotoinserimenti, note, annulla/ripeti |
 | `MainWindowPdf.cs`, `ExportPdfWindow.axaml` | esportazione PDF (planimetrie dei gruppi, sezioni, fotoinserimenti) |

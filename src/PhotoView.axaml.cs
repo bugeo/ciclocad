@@ -267,7 +267,7 @@ public partial class PhotoView : UserControl
             Photo.Result = null; _cam = null;
             Photo.LayerBmp = Photo.BaseBmp = Photo.FrontBmp = null;
             Photo.ClearWarp();
-            Photo.WarpBase = _file.WarpBase is { Length: 9 } wb ? wb : _file.Warp is { Length: 8 } wq ? Homography.RectToQuad(_photo.W, _photo.H, wq) : null;
+            Photo.WarpBase = _file.WarpBase is { Length: 9 } wb ? wb : null;
             if (_file.WarpSrc is { Length: 8 } ws && _file.WarpDst is { Length: 8 } wd) { Photo.PolySrc = ws; Photo.PolyDst = wd; }
             Photo.MaskPolys = (_file.Masks ?? new()).Where(m => m.Length >= 6).Select(m => Enumerable.Range(0, m.Length / 2).Select(k => new Point(m[2 * k], m[2 * k + 1])).ToList()).ToList();
             Photo.MaskSel = -1; Photo.MaskDraft.Clear();
@@ -793,7 +793,7 @@ public partial class PhotoView : UserControl
             return;
         _solveCts?.Cancel();
         _file.Pairs.Clear(); _sel = null; _cam = null;
-        Photo.ClearWarp(); _file.Warp = _file.WarpBase = _file.WarpSrc = _file.WarpDst = null; Photo.LayerBmp = Photo.BaseBmp = Photo.FrontBmp = null;
+        Photo.ClearWarp(); _file.WarpBase = _file.WarpSrc = _file.WarpDst = null; Photo.LayerBmp = Photo.BaseBmp = Photo.FrontBmp = null;
         _guideActive = false; _pendingPhoto = null; Photo.Pending = null; PickMap.AwaitingPick = false; UpdateGuide();
         Photo.Result = null;
         SetMode(PhotoMode.Points);
@@ -849,7 +849,6 @@ public partial class PhotoView : UserControl
     /// <summary>La deformazione (parte fissata e poligono) si salva con il fotoinserimento.</summary>
     void StoreWarp()
     {
-        _file.Warp = null;
         _file.WarpBase = Photo.WarpBase;
         _file.WarpSrc = Photo.PolySrc; _file.WarpDst = Photo.PolyDst;
         if (!Photo.HasWarp && Photo.PolySrc == null) _file.WarpBase = null;

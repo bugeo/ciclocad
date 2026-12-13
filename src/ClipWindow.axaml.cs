@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -50,9 +50,11 @@ public partial class ClipWindow : Window
         SuggestBtn.Click += (_, _) => { ApplySuggestions(); RefreshList(); };
         NoneBtn.Click += (_, _) => { foreach (var l in _all) { l.Include = false; l.Show = false; } RefreshList(); };
 
-        ToolPan.Click += (_, _) => SetTool(AreaTool.Pan);
-        ToolRect.Click += (_, _) => SetTool(AreaTool.Rect);
-        ToolPoly.Click += (_, _) => SetTool(AreaTool.Poly);
+        DrawClipBtn.Click += (_, _) => { if (ClipKindCard.IsVisible || Map.Tool != AreaTool.Pan) CancelDrawing(); else ClipKindCard.IsVisible = true; };
+        ClipKindCloseBtn.Click += (_, _) => CancelDrawing();
+        ClipRectBtn.Click += (_, _) => StartDrawing(AreaTool.Rect);
+        ClipPolyBtn.Click += (_, _) => StartDrawing(AreaTool.Poly);
+        KeyDown += (_, e) => { if (e.Key == Key.Escape && (ClipKindCard.IsVisible || Map.Tool != AreaTool.Pan)) { CancelDrawing(); e.Handled = true; } };
         UseExtentBtn.Click += (_, _) => UseSelectedExtent();
         ApplyCoordsBtn.Click += (_, _) => ApplyCoords();
         ClearAreaBtn.Click += (_, _) => Map.ClearArea();
@@ -239,22 +241,38 @@ public partial class ClipWindow : Window
 
     // ───────────── area ─────────────
 
-    void SetTool(AreaTool t)
+    /// <summary>«Disegna ritaglio» → rettangolo o poligono: il ritaglio di prima si toglie e si disegna quello nuovo.</summary>
+    void StartDrawing(AreaTool t)
     {
+        ClipKindCard.IsVisible = false;
+        Map.ClearArea();
         Map.Tool = t;
-        ToolPan.IsChecked = t == AreaTool.Pan; ToolRect.IsChecked = t == AreaTool.Rect; ToolPoly.IsChecked = t == AreaTool.Poly;
-        ToolHint.Text = t switch
-        {
-            AreaTool.Rect => "Trascina sulla mappa per disegnare il rettangolo. Tasto destro: sposta la mappa.",
-            AreaTool.Poly => "Clic per aggiungere i vertici, doppio clic o Invio per chiudere, Backspace per togliere l'ultimo. Tasto destro: sposta la mappa.",
-            _ => "Trascina per spostare la mappa, rotella per lo zoom."
-        };
+        DrawClipBtn.Content = "Annulla ritaglio";
+        Status(t == AreaTool.Rect
+            ? "Trascina sulla mappa per disegnare il rettangolo. Tasto destro: sposta la mappa. Esc annulla."
+            : "Clic per aggiungere i vertici, doppio clic o Invio per chiudere, Backspace per togliere l'ultimo. Tasto destro: sposta la mappa. Esc annulla.");
+        Map.Focus();
+    }
+
+    void CancelDrawing()
+    {
+        ClipKindCard.IsVisible = false;
+        if (Map.Tool != AreaTool.Pan && !Map.AreaClosed) Map.ClearArea();
+        EndDrawing();
+        Status("Premi «Disegna ritaglio» per scegliere l'area da tenere.");
+    }
+
+    void EndDrawing()
+    {
+        Map.Tool = AreaTool.Pan;
+        DrawClipBtn.Content = Map.AreaClosed ? "Ridisegna ritaglio" : "Disegna ritaglio";
         Map.Focus();
     }
 
     void UseSelectedExtent()
     {
-        if (LayersList.SelectedItem is not SourceLayer l) { Status("Seleziona un livello nell'elenco (clic sul nome), poi premi di nuovo il pulsante."); return; }
+        ClipKindCard.IsVisible = false;
+        if (LayersList.SelectedItem is not SourceLayer l) { Status("Seleziona un livello nell'elenco (clic sul nome), poi «Disegna ritaglio» → «Usa l'estensione del livello selezionato»."); return; }
         if (l.Extent.IsEmpty) { Status($"L'estensione di {l.Name} non è nota: spunta «Tieni» per calcolarla."); return; }
         var e = l.Extent;
         Map.SetRect(new V2(e.MinX, e.MinY) - _origin, new V2(e.MaxX, e.MaxY) - _origin);
@@ -275,6 +293,11 @@ public partial class ClipWindow : Window
 
     void OnAreaChanged()
     {
+        // il riquadro con le opzioni di salvataggio compare quando il ritaglio è disegnato (e sparisce se lo si cancella)
+        bool done = Map.AreaClosed && Map.Area.Count >= 3;
+        RightPanel.IsVisible = done;
+        if (done && Map.Tool != AreaTool.Pan) { EndDrawing(); Status("Ritaglio disegnato: scegli come salvarlo nel riquadro a destra."); }
+        else if (!done && Map.Tool == AreaTool.Pan) DrawClipBtn.Content = "Disegna ritaglio";
         if (Map.Area.Count >= 3)
         {
             var b = Shift(BBox.Of(Map.Area), _origin);

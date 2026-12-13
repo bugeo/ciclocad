@@ -39,12 +39,8 @@ internal static class Program
             W("terra_2", CicloCAD.IO.TextureFactory.FacadeGround(CicloCAD.IO.TextureFactory.Palettes[2], 2));
             return 0;
         }
-        if (args.Length > 0 && args[0] == "--export3d-test") return SelfTest.RunExport3D(args.Skip(1).ToArray());
         if (args.Length > 0 && args[0] == "--clip-test") return SelfTest.RunClip(args.Skip(1).ToArray());
-        if (args.Length > 0 && args[0] == "--selftest-disegno") return SelfTest.RunDraw(args.Skip(1).ToArray());
-        if (args.Length > 0 && args[0] == "--selftest-anello") return SelfTest.RunRing(args.Skip(1).ToArray());
-        if (args.Length > 0 && args[0] == "--selftest-curve") return SelfTest.RunCurve(args.Skip(1).ToArray());
-        if (args.Length > 0 && args[0] == "--selftest") return SelfTest.Run(args.Skip(1).ToArray());
+        if (args.Length > 0 && args[0] == "--selftest") return Regression.Run(args.Skip(1).ToArray());
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         return 0;
     }

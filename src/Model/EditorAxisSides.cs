@@ -15,7 +15,7 @@ public partial class Editor
     /// <summary>Elemento a interasse di cui si sta modificando la linea (con i nodi sui bordi), o null.</summary>
     public Element? AxisEditElement =>
         Mode == Mode.EditLine && EditEdgeId2 < 0 && EditEdge is { Owner: >= 0 } ed && Project.Find(ed.Owner) is
-            { Mode: ElementMode.Offset, Centered: true, IsBounded: false, Error: null } e && e.Guide.Count >= 2 && e.SideSwitches.Count == 0 ? e : null;
+            { Mode: ElementMode.Offset, Centered: true, Error: null } e && e.Guide.Count >= 2 ? e : null;
 
     /// <summary>Per ogni punto chiave: i nodi sul bordo sinistro e su quello destro.</summary>
     public List<(int i, V2 left, V2 right)> AxisSideNodes() => AxisVertebrae().Select(v => (v.i, v.left, v.right)).ToList();
@@ -113,7 +113,7 @@ public partial class Editor
         for (int it = 0; it < 4; it++)
         {
             var kb = KeyStations(e);
-            an[sel.i] = new EdgeAnchor { X = axis.X, Y = axis.Y, Curve = old.Curve, Hx = old.Hx, Hy = old.Hy, Sw = old.Sw, SmoothNext = old.SmoothNext, Follow = old.Follow };
+            an[sel.i] = new EdgeAnchor { X = axis.X, Y = axis.Y, Curve = old.Curve, Hx = old.Hx, Hy = old.Hy, SmoothNext = old.SmoothNext, Follow = old.Follow };
             ApplyLineEdit();
             var ka = KeyStations(e);
             RemapProfile(e, kb, ka);
@@ -137,10 +137,10 @@ public partial class Editor
             // aggancio: il bordo spostato se si aggancia a un elemento; altrimenti resta quello del bordo fermo, se c'era
             var cur = an[sel.i];
             if (SideHost(b, sel.sd, e) is { } hn) { cur.El = hn.El; cur.S = hn.S; cur.Sd = hn.Sd; cur.Vs = sel.sd; }
-            else if (sn != null) { cur.El = -1; cur.Vs = sel.sd; cur.Fx = b.X; cur.Fy = b.Y; AutoFollowBg(an, sel.i); }   // agganciato a una linea della mappa
+            else if (sn != null) { cur.El = -1; cur.Vs = sel.sd; cur.Fx = b.X; cur.Fy = b.Y; if (FollowOn) AutoFollowBg(an, sel.i); }   // agganciato a una linea della mappa
             else if (_axisStartLink is { } sl && sl.Vs == -sel.sd && (sl.El >= 0 || sl.Fixed))
             { cur.El = sl.El; cur.S = sl.S; cur.Sd = sl.Sd; cur.Vs = sl.Vs; cur.Fx = sl.Fx; cur.Fy = sl.Fy; }
-            if (cur.El >= 0) AutoFollow(an, sel.i);
+            if (cur.El >= 0 && FollowOn) AutoFollow(an, sel.i);
             AttachKeep(e);
         }
         Project.Regenerate();
@@ -176,7 +176,7 @@ public partial class Editor
             if (it > 0 && V2.Dist(target, axis) < 0.002) break;
             axis = target;
             var kb = KeyStations(e);
-            an[sel.i] = new EdgeAnchor { X = axis.X, Y = axis.Y, Curve = old.Curve, Hx = old.Hx, Hy = old.Hy, Sw = old.Sw, SmoothNext = old.SmoothNext, Follow = old.Follow };
+            an[sel.i] = new EdgeAnchor { X = axis.X, Y = axis.Y, Curve = old.Curve, Hx = old.Hx, Hy = old.Hy, SmoothNext = old.SmoothNext, Follow = old.Follow };
             ApplyLineEdit();
             RemapProfile(e, kb, KeyStations(e));
             Project.Regenerate();
@@ -187,7 +187,7 @@ public partial class Editor
             if (SideHost(b, sel.sd, e) is { } h)
             {
                 var cur = an[sel.i]; cur.El = h.El; cur.S = h.S; cur.Sd = h.Sd; cur.Vs = sel.sd;
-                AutoFollow(an, sel.i);
+                if (FollowOn) AutoFollow(an, sel.i);
                 AttachKeep(e); Project.Regenerate();
                 msg = $"Il nodo {(sel.sd > 0 ? "sinistro" : "destro")} è agganciato a {Project.Find(h.El)?.Name}: ora è il nodo di aggancio di questa vertebra.";
             }
@@ -195,35 +195,13 @@ public partial class Editor
             {
                 // agganciato a una linea della mappa (muro, marciapiede…): il nodo resta lì anche cambiando la larghezza
                 var cur = an[sel.i]; cur.El = -1; cur.Vs = sel.sd; cur.Fx = b.X; cur.Fy = b.Y;
-                AutoFollowBg(an, sel.i);
+                if (FollowOn) AutoFollowBg(an, sel.i);
                 AttachKeep(e); Project.Regenerate();
                 msg = $"Il nodo {(sel.sd > 0 ? "sinistro" : "destro")} è agganciato alla mappa: ora è il nodo di aggancio di questa vertebra.";
             }
         }
         Message = msg;
         if (final) { AxisSideSel = null; NotifyAll(); } else NotifyRedraw();
-    }
-
-    /// <summary>
-    /// Interasse disegnato da un bordo: «Inverti bordo di aggancio». L'elemento resta dov'è; il bordo di riferimento passa
-    /// dall'altra parte e le vertebre agganciate col nodo di quel lato si agganciano al nodo opposto, fermo dov'è.
-    /// </summary>
-    void InvertAxisRef(Element e)
-    {
-        if (e.RefSide == 0 || OwnEdge(e.Base, e)?.Anchors is not { } an) return;
-        int rs = e.RefSide;
-        foreach (var a in an)
-        {
-            if (a.Auto || a.Vs != rs) continue;
-            var (t, m, k) = e.Miter(new V2(a.X, a.Y));
-            var g = PL.PointAt(e.Guide, t);
-            var other = g - m * (rs * e.WidthAt(t) / 2 * k);
-            a.Vs = -rs; a.El = -1; a.Fx = other.X; a.Fy = other.Y;
-        }
-        e.RefSide = -rs;
-        Project.Regenerate();
-        Message = $"{e.Name}: il bordo di riferimento ora è quello {(e.RefSide > 0 ? "sinistro" : "destro")}; l'elemento non si è spostato.";
-        NotifyAll();
     }
 
     // ───────────── «Prosegui tracciato»: dal punto dell'interasse o da un nodo di bordo della prima o dell'ultima vertebra ─────────────
@@ -318,7 +296,8 @@ public partial class Editor
         if (SideHost(b, sd, e) is { } h) { na.El = h.El; na.S = h.S; na.Sd = h.Sd; }
         else { na.El = -1; na.Fx = b.X; na.Fy = b.Y; }
         if (EditExtend > 0) { an.Add(na); EditSel = an.Count - 1; } else { an.Insert(0, na); EditSel = 0; }
-        if (na.El >= 0) AutoFollow(an, EditSel); else if (bsn != null) AutoFollowBg(an, EditSel);
+        // «Segui il contorno» spento: il bordo va dritto (la calamita si può sempre attivare dopo, in «Modifica linea»)
+        if (FollowOn) { if (na.El >= 0) AutoFollow(an, EditSel); else if (bsn != null) AutoFollowBg(an, EditSel); }
         ApplyLineEdit();
         if (keysBefore != null) KeepProfileAfterExtend(e, keysBefore);
         Project.Regenerate();
@@ -378,22 +357,6 @@ public partial class Editor
         return true;
     }
 
-    /// <summary>Doppio clic dentro l'elemento a interasse (non sulla linea): il tratto tra le due vertebre lì accanto va in curva dolce, o torna dritto.</summary>
-    public bool ToggleSmoothInside(V2 w)
-    {
-        if (AxisEditElement is not { Polygon.Count: >= 3 } e || !InPoly(e.Polygon, w)) return false;
-        return ToggleSmoothSegment(w, double.MaxValue);
-    }
-
-    static bool InPoly(List<V2> poly, V2 p)
-    {
-        bool inside = false;
-        for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
-            if ((poly[i].Y > p.Y) != (poly[j].Y > p.Y) && p.X < (poly[j].X - poly[i].X) * (p.Y - poly[i].Y) / (poly[j].Y - poly[i].Y) + poly[i].X)
-                inside = !inside;
-        return inside;
-    }
-
     // ───────────── «Segui» (calamita): il bordo segue quello dell'elemento a cui i suoi due nodi sono agganciati ─────────────
 
     /// <summary>
@@ -435,7 +398,7 @@ public partial class Editor
         {
             int j = i + 1 < an.Count ? i + 1 : 0;
             if (j == 0 && an.Count < 3) break;
-            if (!PlainPair(an[i], an[j])) continue;
+            if (!PlainPair(an[i], an[j]) && !PlainBgPair(an[i], an[j])) continue;
             var mid = (new V2(an[i].X, an[i].Y) + new V2(an[j].X, an[j].Y)) * 0.5;
             // sul contorno disegnato, vicino a metà del tratto
             var at = outline.Count >= 2 ? PL.Project(outline, mid).Point : mid;
@@ -445,7 +408,7 @@ public partial class Editor
     }
 
     bool PlainPair(EdgeAnchor a, EdgeAnchor b) =>
-        !a.Auto && !b.Auto && a.Vs == 0 && b.Vs == 0 && !a.Curve && !b.Curve && a.El >= 0 && a.El == b.El && a.Sd == b.Sd
+        !a.Auto && !b.Auto && a.Vs == 0 && b.Vs == 0 && !a.Curve && !b.Curve && a.SameHost(b)
         && Project.Find(a.El) is { Error: null };
 
     V2 NodeOnSide(Element e, EdgeAnchor a)
@@ -462,7 +425,7 @@ public partial class Editor
             var pa = pan[i];
             pa.Follow = !pa.Follow;
             ApplyLineEdit();
-            Message = pa.Follow ? $"Il lato segue il contorno di {Project.Find(pa.El)?.Name} tra i due punti (calamita barrata per sganciarlo)."
+            Message = pa.Follow ? $"Il lato segue {(pa.El < 0 ? "la linea della mappa" : "il contorno di " + Project.Find(pa.El)?.Name)} tra i due punti (calamita barrata per sganciarlo)."
                                 : "Lato sganciato: tra i due punti torna dritto.";
             NotifyAll();
             return;
@@ -485,15 +448,12 @@ public partial class Editor
     /// </summary>
     internal static void AutoFollow(List<EdgeAnchor> an, int i)
     {
-        static bool Pair(EdgeAnchor a, EdgeAnchor b) => !a.Auto && !b.Auto && a.Vs != 0 && a.Vs == b.Vs && a.El >= 0 && a.El == b.El && a.Sd == b.Sd;
+        static bool Pair(EdgeAnchor a, EdgeAnchor b) => !a.Auto && !b.Auto && a.Vs != 0 && a.Vs == b.Vs && a.SameHost(b);
         if (i > 0 && Pair(an[i - 1], an[i])) { an[i - 1].Follow = true; an[i - 1].SmoothNext = false; }
         if (i + 1 < an.Count && Pair(an[i], an[i + 1])) { an[i].Follow = true; an[i].SmoothNext = false; }
     }
 
     // ───────────── calamita sulle linee dello sfondo (muri, marciapiedi, recinzioni… dei dati) ─────────────
-
-    /// <summary>Linea dello sfondo sotto il punto (solo i livelli dei dati, non gli elementi disegnati).</summary>
-    SnapInfo? BgSnap(double x, double y) => FindSnap(new V2(x, y), 0.02, true);
 
     /// <summary>
     /// Tutte le linee dello sfondo che passano per il punto (uno spigolo può stare su più linee: il muro, il marciapiede,
@@ -522,21 +482,41 @@ public partial class Editor
         return res;
     }
 
-    /// <summary>Una linea dello sfondo su cui stanno tutti e due i punti (null = nessuna in comune).</summary>
+    /// <summary>
+    /// Una linea dello sfondo su cui stanno tutti e due i punti (null = nessuna in comune). Se sono più d'una, quella con il
+    /// percorso più corto tra i due; un percorso molto più lungo della distanza in linea d'aria (la linea fa un giro o una
+    /// punta, come il contorno di un'area stradale) non conta: lì il bordo resta dritto.
+    /// </summary>
     (SnapInfo a, SnapInfo b)? BgCommon(EdgeAnchor a, EdgeAnchor b)
+        => a.Vs != 0 ? BgCommon(new V2(a.Fx, a.Fy), new V2(b.Fx, b.Fy)) : BgCommon(new V2(a.X, a.Y), new V2(b.X, b.Y));
+
+    (SnapInfo a, SnapInfo b)? BgCommon(V2 pa, V2 pb)
     {
-        var la = BgLinesAt(a.Fx, a.Fy);
+        var la = BgLinesAt(pa.X, pa.Y);
         if (la.Count == 0) return null;
-        var lb = BgLinesAt(b.Fx, b.Fy);
-        foreach (var sa in la) foreach (var sb in lb) if (sa.SameLine(sb)) return (sa, sb);
-        return null;
+        var lb = BgLinesAt(pb.X, pb.Y);
+        (SnapInfo, SnapInfo)? best = null; double bl = double.MaxValue;
+        foreach (var sa in la)
+            foreach (var sb in lb)
+            {
+                if (!sa.SameLine(sb)) continue;
+                var path = new List<V2> { sa.P }; path.AddRange(FollowPath(sa, sb)); path.Add(sb.P);
+                double len = PL.Length(path);
+                if (len < bl) { bl = len; best = (sa, sb); }
+            }
+        double chord = V2.Dist(pa, pb);
+        return best != null && bl <= 1.5 * chord + 2 ? best : null;
     }
 
     /// <summary>Due nodi consecutivi dello stesso lato fermi sulla mappa, sulla stessa linea dello sfondo.</summary>
-    bool BgPair(EdgeAnchor a, EdgeAnchor b)
+    internal bool BgPair(EdgeAnchor a, EdgeAnchor b)
         => !a.Auto && !b.Auto && a.Vs != 0 && a.Vs == b.Vs && a.El < 0 && b.El < 0 && BgCommon(a, b) != null;
 
     /// <summary>Di regola il bordo segue la linea dello sfondo se i due nodi vicini stanno sulla stessa linea.</summary>
+    /// <summary>Poligono: due punti consecutivi fermi sulla mappa, sulla stessa linea dello sfondo.</summary>
+    internal bool PlainBgPair(EdgeAnchor a, EdgeAnchor b)
+        => !a.Auto && !b.Auto && a.Vs == 0 && b.Vs == 0 && !a.Curve && !b.Curve && a.El < 0 && b.El < 0 && BgCommon(a, b) != null;
+
     void AutoFollowBg(List<EdgeAnchor> an, int i)
     {
         if (i > 0 && BgPair(an[i - 1], an[i])) { an[i - 1].Follow = true; an[i - 1].SmoothNext = false; }
@@ -544,13 +524,16 @@ public partial class Editor
     }
 
     /// <summary>Ricalcola i vertici della linea dello sfondo per ogni tratto con la calamita; senza più la coppia, si sgancia.</summary>
-    void RefreshBgFollow(List<EdgeAnchor> an)
+    /// <summary>Per un poligono vale anche il tratto di chiusura (dall'ultimo punto al primo).</summary>
+    void RefreshBgFollow(List<EdgeAnchor> an, bool polygon = false)
     {
         for (int i = 0; i < an.Count; i++)
         {
             var a = an[i];
-            if (!(a.Follow && a.El < 0 && a.Vs != 0)) { a.Bg = null; continue; }
-            if (i + 1 < an.Count && BgPair(a, an[i + 1]) && BgCommon(a, an[i + 1]) is { } c)
+            if (!(a.Follow && a.El < 0)) { a.Bg = null; continue; }
+            var b = i + 1 < an.Count ? an[i + 1] : polygon && an.Count >= 3 ? an[0] : null;
+            bool pair = b != null && (a.Vs != 0 ? BgPair(a, b) : PlainBgPair(a, b));
+            if (pair && BgCommon(a, b!) is { } c)
                 a.Bg = FollowPath(c.a, c.b).SelectMany(v => new[] { v.X, v.Y }).ToList();
             else { a.Follow = false; a.Bg = null; }
         }

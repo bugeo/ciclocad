@@ -270,8 +270,6 @@ public partial class Editor
         double Lg = PL.Length(e.Guide);
         var oldInner = e.Inner; var oldOuter = e.Outer;
         var own = e.Mode == ElementMode.Offset && e.Base.Kind == EdgeKind.Road && Project.FindEdge(e.Base.Id) is { Points.Count: >= 2 } ed0 && ed0.Owner == e.Id ? ed0 : null;
-        // riempimento dall'interasse: invertendo la linea destra e sinistra si scambiano
-        if (e.IsBounded) (e.LeftBounds, e.RightBounds) = (e.RightBounds, e.LeftBounds);
 
         if (own != null)
         {
@@ -306,10 +304,8 @@ public partial class Editor
         if (e.Mode == ElementMode.Offset)
         {
             // l'elemento resta dallo stesso lato
-            // con un numero dispari di cambi di lato l'elemento alla nuova partenza sta già dall'altra parte
-            if (!e.Centered && (!e.HasSideSwitches || e.SideSwitches.Count % 2 == 0)) e.Side = -e.Side;
+            if (!e.Centered) e.Side = -e.Side;
             if (e.Centered) e.RefSide = -e.RefSide;   // il bordo di riferimento resta lo stesso, ma ora sta dall'altra parte della linea
-            foreach (var sw in e.SideSwitches) (sw.From, sw.To) = (Lg - sw.To, Lg - sw.From);
             // larghezze lungo la linea
             foreach (var w in e.Profile) w.T = Lg - w.T;
             e.Profile.Reverse();
@@ -336,11 +332,6 @@ public partial class Editor
             }
             if (swapSides && o.Other is { } ot && ot.Kind != EdgeKind.Road && ot.Id == e.Id)
                 o.Other = new EdgeRef(ot.Kind == EdgeKind.Inner ? EdgeKind.Outer : EdgeKind.Inner, e.Id);
-            if (swapSides)
-            {
-                EdgeRef Sw(EdgeRef r) => r.Kind != EdgeKind.Road && r.Id == e.Id ? new EdgeRef(r.Kind == EdgeKind.Inner ? EdgeKind.Outer : EdgeKind.Inner, e.Id) : r;
-                o.LeftBounds = o.LeftBounds.Select(Sw).ToList(); o.RightBounds = o.RightBounds.Select(Sw).ToList();
-            }
         }
         // intersezioni agganciate alle sue testate: l'inizio ora è la fine e viceversa
         foreach (var j in Project.Elements.Where(x => x.IsJunction))

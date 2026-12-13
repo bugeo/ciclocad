@@ -1,4 +1,4 @@
-﻿using System.IO.Compression;
+using System.IO.Compression;
 using System.Text.Json;
 using CicloCAD.Model;
 
@@ -20,9 +20,7 @@ public class PackageOptions
 public static class ProjectPackage
 {
     public const string Ext = ".ciclozip";
-    /// <summary>Estensione usata fino a dicembre 2026: i pacchetti vecchi si aprono ancora.</summary>
-    public const string OldExt = ".cicloz";
-    public static bool IsPackage(string path) => path.EndsWith(Ext, StringComparison.OrdinalIgnoreCase) || path.EndsWith(OldExt, StringComparison.OrdinalIgnoreCase);
+    public static bool IsPackage(string path) => path.EndsWith(Ext, StringComparison.OrdinalIgnoreCase);
     public const int FormatVersion = 1;
     const string InfoName = "info.json";
     static readonly string[] PhotoSidecars = { ".fotoinserimento.json", ".maschera.png", ".senza_auto.png" };

@@ -99,7 +99,6 @@ public class PhotoCanvas : Control
     Point? _panLast;
     bool _painting;
     Point _mouse;
-    bool _fitted;
 
     static readonly CultureInfo Ci = CultureInfo.GetCultureInfo("it-IT");
     static IBrush B(string hex, byte a = 255) { var c = Color.Parse(hex); return new ImmutableSolidColorBrush(Color.FromArgb(a, c.R, c.G, c.B)); }
@@ -138,7 +137,6 @@ public class PhotoCanvas : Control
         // tutta la foto nello spazio disponibile, allineata in alto (e al centro in orizzontale)
         _s = Math.Min(Bounds.Width / Photo.PixelSize.Width, Bounds.Height / Photo.PixelSize.Height);
         _ox = (Bounds.Width - Photo.PixelSize.Width * _s) / 2; _oy = _centerV ? (Bounds.Height - Photo.PixelSize.Height * _s) / 2 : 0;
-        _fitted = true;
         InvalidateVisual();
     }
 

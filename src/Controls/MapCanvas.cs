@@ -11,7 +11,7 @@ using CicloCAD.Model;
 namespace CicloCAD.Controls;
 
 /// <summary>Vista planimetrica: disegno e interazione col mouse.</summary>
-public class MapCanvas : Control
+public partial class MapCanvas : Control
 {
     Editor? _ed;
     public Editor? Editor
@@ -61,100 +61,6 @@ public class MapCanvas : Control
     /// <summary>Icone dei fotoinserimenti sulla mappa (menu Visualizza).</summary>
     public bool ShowPhotoIcons { get => _showPhotoIcons; set { _showPhotoIcons = value; InvalidateVisual(); } }
     /// <summary>Etichette con il nome degli elementi sulla mappa (menu Visualizza).</summary>
-    // ───────────── note: penna e testo ─────────────
-
-    public enum NoteTool { None, Pen, Text, Eraser }
-    NoteTool _tool;
-    /// <summary>Strumento delle note attivo (penna, testo, gomma) o nessuno.</summary>
-    public NoteTool Tool { get => _tool; set { _tool = value; _stroke = null; Cursor = value == NoteTool.None ? Cursor.Default : new Cursor(value == NoteTool.Text ? StandardCursorType.Ibeam : StandardCursorType.Cross); InvalidateVisual(); } }
-    public string NoteColor = "#E53935";
-    public double PenSize = 4;
-    public double TextSize = 16;
-    /// <summary>Disegno per la stampa (PDF): fondo bianco, niente selezioni, maniglie, note e scala.</summary>
-    public bool Print;
-    /// <summary>In stampa: sezioni e fotoinserimenti da mostrare (null = tutti).</summary>
-    public HashSet<CrossSection>? PrintSections;
-    public HashSet<PhotoInsertRef>? PrintPhotos;
-    bool _showGroups = true;
-    /// <summary>Bordi colorati degli elementi dei gruppi (pulsante «Gruppi» in alto). Nella modifica di un gruppo si vedono sempre.</summary>
-    public bool ShowGroups { get => _showGroups; set { _showGroups = value; InvalidateVisual(); } }
-    bool _showNotes = true;
-    public bool ShowNotes { get => _showNotes; set { _showNotes = value; InvalidateVisual(); } }
-    List<V2>? _stroke;
-    /// <summary>Clic con lo strumento testo: dove scrivere (mondo, schermo) ed eventuale nota esistente da modificare.</summary>
-    public event Action<V2, Point, Annotation?>? TextRequested;
-
-    Annotation? HitNote(Point sp)
-    {
-        var ed = _ed; if (ed == null) return null;
-        for (int k = ed.Project.Annotations.Count - 1; k >= 0; k--)
-        {
-            var a = ed.Project.Annotations[k];
-            if (a.IsText)
-            {
-                if (a.Pts.Count == 0) continue;
-                var ft = NoteText(a);
-                var p = ToScreen(a.Pts[0]);
-                if (new Rect(p.X - 4, p.Y - 4, ft.Width + 8, ft.Height + 8).Contains(sp)) return a;
-            }
-            else
-                for (int i = 0; i + 1 < a.Pts.Count; i++)
-                {
-                    var p1 = ToScreen(a.Pts[i]); var p2 = ToScreen(a.Pts[i + 1]);
-                    var d = p2 - p1; double L2 = d.X * d.X + d.Y * d.Y;
-                    double t = L2 < 1e-9 ? 0 : Math.Clamp(((sp.X - p1.X) * d.X + (sp.Y - p1.Y) * d.Y) / L2, 0, 1);
-                    var q = p1 + d * t;
-                    if (Math.Sqrt((sp.X - q.X) * (sp.X - q.X) + (sp.Y - q.Y) * (sp.Y - q.Y)) < a.Size / 2 + 5) return a;
-                }
-        }
-        return null;
-    }
-
-    static FormattedText NoteText(Annotation a) =>
-        new(a.Text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold), a.Size, new SolidColorBrush(Color.Parse(a.Color)));
-
-    void DrawNotes(DrawingContext ctx)
-    {
-        var ed = _ed; if (ed == null || !_showNotes) return;
-        void Stroke(List<V2> pts, string col, double size)
-        {
-            if (pts.Count == 0) return;
-            var pen = new Pen(new SolidColorBrush(Color.Parse(col)), size, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-            if (pts.Count == 1) { var p = ToScreen(pts[0]); ctx.DrawEllipse(pen.Brush, null, p, size / 2, size / 2); return; }
-            ctx.DrawGeometry(null, pen, ScreenLine(pts));
-        }
-        var halo = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255));
-        foreach (var a in ed.Project.Annotations)
-        {
-            if (!a.IsText) { Stroke(a.Pts, a.Color, a.Size); continue; }
-            if (a.Pts.Count == 0 || string.IsNullOrEmpty(a.Text)) continue;
-            var ft = NoteText(a); var p = ToScreen(a.Pts[0]);
-            ctx.FillRectangle(halo, new Rect(p.X - 3, p.Y - 1, ft.Width + 6, ft.Height + 2), 3);
-            ctx.DrawText(ft, p);
-        }
-        if (_stroke != null) Stroke(_stroke, NoteColor, PenSize);
-    }
-
-    /// <summary>Clic con uno strumento delle note; true se il clic è stato usato.</summary>
-    bool NotePressed(PointerPressedEventArgs e, Point sp, V2 w)
-    {
-        var ed = _ed; if (ed == null || _tool == NoteTool.None || ed.Mode != Mode.Idle) return false;
-        switch (_tool)
-        {
-            case NoteTool.Pen:
-                _stroke = new List<V2> { w }; e.Pointer.Capture(this); InvalidateVisual(); return true;
-            case NoteTool.Text:
-                var hit = HitNote(sp);
-                if (hit is { IsText: true }) TextRequested?.Invoke(hit.Pts[0], ToScreen(hit.Pts[0]), hit);
-                else TextRequested?.Invoke(w, sp, null);
-                return true;
-            case NoteTool.Eraser:
-                if (HitNote(sp) is { } er) { ed.Project.Annotations.Remove(er); ed.NotifyAll(); }
-                return true;
-        }
-        return false;
-    }
 
     /// <summary>Linee delle sezioni sulla mappa (spento: si vede solo quella aperta).</summary>
     public bool ShowSections { get => _showSections; set { _showSections = value; InvalidateVisual(); } }
@@ -528,7 +434,6 @@ public class MapCanvas : Control
         }
     }
 
-    static readonly IBrush BoundRight = B("#EF6C00"), BoundLeft = B("#7E57C2");
 
     /// <summary>Etichetta piccola su fondo colorato, alla posizione in coordinate del progetto.</summary>
     void DrawLabel(DrawingContext ctx, V2 w, string text, IBrush bg)
@@ -897,39 +802,11 @@ public class MapCanvas : Control
             }
 
             if (!Print) {
-            // Bordo sotto il puntatore
-            if (ed.Mode is Mode.PickBase or Mode.PickOther or Mode.PickBounds || (ed.Mode == Mode.PickRange && ed.RangeFixed))
-                if (ed.HoverEdge is { } he && ed.Project.GetEdge(he) is { } hl)
-                    ctx.DrawGeometry(null, P(Hover, 5), Line(hl));
-            // riempimento: bordi scelti a destra (arancio) e a sinistra (viola), con le etichette
-            if (ed.Mode == Mode.PickBounds)
-            {
-                // da che parte è la destra della linea disegnata
-                if (ed.DraftBase is { } dbb && ed.Project.GetEdge(dbb) is { Count: >= 2 } gl)
-                {
-                    double gL = PL.Length(gl); var gm = PL.PointAt(gl, gL / 2); var gn = PL.TangentAt(gl, gL / 2).LeftNormal;
-                    double off = 70 / _s;
-                    DrawLabel(ctx, gm - gn * off, ed.BoundSide < 0 ? "▶ destra" : "destra", BoundRight);
-                    DrawLabel(ctx, gm + gn * off, ed.BoundSide > 0 ? "▶ sinistra" : "sinistra", BoundLeft);
-                }
-                foreach (var (list, br, lab) in new[] { (ed.DraftRight, BoundRight, "destra"), (ed.DraftLeft, BoundLeft, "sinistra") })
-                    foreach (var bref in list)
-                        if (ed.Project.GetEdge(bref) is { } bl2)
-                        {
-                            ctx.DrawGeometry(null, P(br, 4, null, PenLineCap.Round), Line(bl2));
-                            var mid = PL.PointAt(bl2, PL.Length(bl2) * (lab == "destra" ? 0.3 : 0.7));
-                            DrawLabel(ctx, mid, lab, br);
-                        }
-            }
-
             // Tratto evidenziato
-            if (ed.Mode is Mode.PickRange or Mode.SetWidth or Mode.PickOther && ed.DraftBase is { } db && !IsDrawnLine(ed, db) && ed.Project.GetEdge(db) is { } bl)
+            if (ed.Mode == Mode.SetWidth && ed.DraftBase is { } db && !IsDrawnLine(ed, db) && ed.Project.GetEdge(db) is { } bl)
             {
                 ctx.DrawGeometry(null, P(Hover, 2), Line(bl));
-                var sub = PL.Sub(bl, ed.DraftStart, ed.DraftEnd);
-                ctx.DrawGeometry(null, P(Range, ed.Mode == Mode.PickRange ? 8 : 3, null, PenLineCap.Flat), Line(sub));
-                if (ed.Mode == Mode.PickOther && ed.DraftOther is { } dor && ed.Project.GetEdge(dor) is { } ol)
-                    ctx.DrawGeometry(null, P(Hover, 4), Line(ol));
+                ctx.DrawGeometry(null, P(Range, 3, null, PenLineCap.Flat), Line(PL.Sub(bl, ed.DraftStart, ed.DraftEnd)));
             }
 
             foreach (var ms in ed.MultiSel.Concat(ed.GroupSel))
@@ -1080,13 +957,6 @@ public class MapCanvas : Control
             }
             if (an.Count > 0 && !closedEdit)
             {
-                // «inizio» e «fine» fuori dalla linea, oltre i suoi capi: non coprono i nodi delle vertebre
-                Point Beyond(V2 p, V2 q, string txt)
-                {
-                    var sp0 = ToScreen(p); var d = sp0 - ToScreen(q); double len = Math.Sqrt(d.X * d.X + d.Y * d.Y);
-                    var u = len < 1e-6 ? new Vector(0, -1) : d / len;
-                    return sp0 + u * (EndArrowsOn(ed) ? 58 : 22) + new Vector(-txt.Length * 3.2, -8);
-                }
                 // frecce ai capi: «clicca per proseguire»
                 if (EndArrowsOn(ed))
                     foreach (var (end, b0, tip) in EndArrows(ed))
@@ -1160,7 +1030,7 @@ public class MapCanvas : Control
             }
         }
 
-        if (ed.Mode is Mode.PickRange or Mode.SetWidth or Mode.PickOther && ed.DraftBase is { } db2 && !IsDrawnLine(ed, db2) && ed.Project.GetEdge(db2) is { } bl3)
+        if (ed.Mode == Mode.SetWidth && ed.DraftBase is { } db2 && !IsDrawnLine(ed, db2) && ed.Project.GetEdge(db2) is { } bl3)
         {
             var a = ToScreen(PL.PointAt(bl3, ed.DraftStart));
             var b = ToScreen(PL.PointAt(bl3, ed.DraftEnd));
@@ -1169,6 +1039,12 @@ public class MapCanvas : Control
             Label(ctx, b + new Vector(8, 6), $"{ed.DraftEnd:0.00} m  ·  tratto {Math.Abs(ed.DraftEnd - ed.DraftStart):0.00} m", TextBrush);
         }
 
+        // variatori di sezione: quelli dell'elemento selezionato con etichette e maniglie; in navigazione si vedono anche
+        // i tratti di tutti gli altri tracciati (solo la fascia arancione e le due linee)
+        if (!Print && ed.Mode == Mode.Idle)
+            foreach (var ov in ed.Project.Shown)
+                if (ov is { Mode: ElementMode.Offset, Error: null, Variators.Count: > 0 } && ov.Guide.Count >= 2 && !ReferenceEquals(ov, ed.Selected))
+                    DrawVariators(ctx, ed, ov, true);
         if (ed.Selected is { Mode: ElementMode.Offset, Error: null } sv && sv.Guide.Count >= 2)
             DrawVariators(ctx, ed, sv);
 
@@ -1185,6 +1061,7 @@ public class MapCanvas : Control
         }
 
         DrawScaleBar(ctx);
+        DrawRotateTool(ctx);
     }
 
     StreamGeometry ScreenLine(IReadOnlyList<V2> pts)
@@ -1467,7 +1344,7 @@ public class MapCanvas : Control
         if (barred) ctx.DrawLine(new Pen(Brushes.Black, 1.8, lineCap: PenLineCap.Round), c + new Vector(-7, 7), c + new Vector(7, -7));
     }
     static readonly IBrush SwitchFill = new SolidColorBrush(Color.Parse("#99FF8F00"));
-    void DrawVariators(DrawingContext ctx, Editor ed, Element e)
+    void DrawVariators(DrawingContext ctx, Editor ed, Element e, bool light = false)
     {
         var pen = new Pen(VarBrush, 2.4);
         var dash = new Pen(VarBrush, 1.6, new DashStyle(new double[] { 3, 2 }, 0));
@@ -1490,6 +1367,7 @@ public class MapCanvas : Control
             var v = e.Variators[i];
             Band(v.T1, v.T2);
             Cross(v.T1, dash); Cross(v.T2, pen);
+            if (light) continue;
             var (_, b2) = ed.CrossLine(e, v.T2);
             var (wb, wa) = ed.VariatorWidths(e, i);
             Label(ctx, ToScreen(b2) + new Vector(8, -8), $"V{i + 1}  {wb:0.00} → {wa:0.00} m", VarBrush, i == ed.VarSel);
@@ -1501,25 +1379,7 @@ public class MapCanvas : Control
                     ctx.DrawEllipse(end ? VarBrush : Brushes.White, new Pen(VarBrush, 2), hp, on ? 6.5 : 5.5, on ? 6.5 : 5.5);
                 }
         }
-        // cambi di lato: il raccordo tra i due trattini, con «⇄» e le progressive
-        var swPen = new Pen(SwitchBrush, 1.8, new DashStyle(new double[] { 3, 2 }, 0));
-        for (int i = 0; i < e.SideSwitches.Count && e.HasSideSwitches; i++)
-        {
-            var sw = e.SideSwitches[i];
-            Cross(sw.From, swPen); Cross(sw.To, swPen);
-            var (_, fb) = ed.CrossLine(e, (sw.From + sw.To) / 2);
-            Label(ctx, ToScreen(fb) + new Vector(8, -8), $"⇄ cambio lato {i + 1}", SwitchBrush);
-        }
-        if (ed.Mode == Mode.PickSwitch && ed.Mouse is { } ms && ed.StationOnSelected(ms) is { } tms)
-        {
-            // tratto del taglio ben evidente: fascia arancio piena con il bordo, linee di taglio spesse
-            var (sa, sb) = ed.SwitchSpan(e, tms);
-            Band(sa, sb, SwitchFill, new Pen(SwitchBrush, 2.5));
-            var cut = new Pen(SwitchBrush, 4);
-            Cross(sa, cut); Cross(sb, cut);
-            Label(ctx, ToScreen(ed.CrossLine(e, tms).b) + new Vector(8, -8), $"⇄ taglio {sa:0.00}–{sb:0.00} m", SwitchBrush, true);
-        }
-        if (ed.Mode == Mode.PickVar && ed.Mouse is { } m && ed.StationOnSelected(m) is { } tm)
+        if (!light && ed.Mode == Mode.PickVar && ed.Mouse is { } m && ed.StationOnSelected(m) is { } tm)
         {
             if (ed.VarStart is { } t1)
             {
@@ -1586,370 +1446,5 @@ public class MapCanvas : Control
         ctx.DrawLine(pen, o + new Vector(px, -5), o + new Vector(px, 3));
         var ft = Text(len >= 1 ? $"{len:0} m" : $"{len:0.##} m", 11, TextBrush);
         ctx.DrawText(ft, o + new Vector(px + 6, -ft.Height / 2 - 1));
-    }
-
-    // ───────────── input ─────────────
-
-    RoadMarking? _dragMark; V2? _markLast; bool _markMoved;
-    Maneuver? _dragMan; V2? _manLast; bool _manMoved; int _dragManV = -1; bool _manVMoved;
-    int _dragPoint = -1; bool _pointMoved;
-    Editor.FeatureHit? _hoverFeature;
-    Driveway? _dragDrive; V2? _driveLast; bool _driveMoved; int _dragPost = -1; bool _postMoved;
-    int _dragCross = -1; bool _crossMoved;
-
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
-    {
-        base.OnPointerPressed(e);
-        Focus();
-        var ed = _ed; if (ed == null) return;
-        var pt = e.GetCurrentPoint(this);
-        var sp = pt.Position; var w = ToWorld(sp);
-        _lastScreen = sp;
-
-        if (pt.Properties.IsRightButtonPressed && e.ClickCount == 2)
-        {
-            var up = ToWorld(new Point(sp.X, sp.Y - 50)) - w;
-            StreetViewRequested?.Invoke(w, Math.Atan2(up.X, up.Y) * 180 / Math.PI);
-            e.Handled = true; return;
-        }
-        if (pt.Properties.IsMiddleButtonPressed || pt.Properties.IsRightButtonPressed)
-        {
-            _panLast = sp; e.Pointer.Capture(this); return;
-        }
-        if (!pt.Properties.IsLeftButtonPressed) return;
-        if (NotePressed(e, sp, w)) return;
-
-        switch (ed.Mode)
-        {
-            case Mode.Trace:
-                if (ed.SideChoosing)
-                {
-                    if (HitSideArrow(ed, sp) is int sk) { _hoverSide = null; ed.ChooseSide(sk); }
-                    else { _panLast = sp; e.Pointer.Capture(this); }   // fuori dalle frecce si può spostare la mappa
-                    break;
-                }
-                if (e.ClickCount >= 2) ed.TraceFinish();
-                else ed.TraceClick(w, Tol);
-                break;
-            case Mode.PickBounds:
-                ed.BoundsClick(w, Tol);
-                break;
-            case Mode.PickBase:
-            case Mode.PickRange:
-            case Mode.PickOther:
-                ed.ClickPick(w, Tol);
-                if (ed.Mode == Mode.PickBase) { _panLast = sp; e.Pointer.Capture(this); }
-                break;
-            case Mode.SetWidth:
-                _panLast = sp; e.Pointer.Capture(this);
-                break;
-            case Mode.PickVar:
-                ed.ClickVar(w);
-                break;
-            case Mode.PickSwitch:
-                ed.ClickSideSwitch(w);
-                break;
-            case Mode.PickSection:
-                ed.ClickSection(w, Tol);
-                break;
-            case Mode.PlaceManeuver:
-                ed.ManeuverClick(ed.SnapOn && ed.FindSnap(w, Tol) is { } msn2 ? msn2.P : w, e.ClickCount >= 2);
-                break;
-            case Mode.HideFeatures:
-                ed.ToggleFeatureAt(w, Tol);
-                InvalidateBackground();
-                break;
-            case Mode.PlacePoint when ed.PickingJunction:
-                ed.JunctionClick(w, Tol, e.ClickCount >= 2);
-                break;
-            case Mode.Cut:
-                ed.CutClick(ed.SnapOn && ed.FindSnap(w, Tol) is { } ctsn ? ctsn.P : w);
-                break;
-            case Mode.PlacePoint:
-                ed.PointClick(ed.SnapOn && ed.FindSnap(w, Tol) is { } ptsn ? ptsn.P : w);
-                break;
-            case Mode.PlaceDriveway:
-                ed.DrivewayClick(ed.SnapOn && ed.FindSnap(w, Tol) is { } dsn ? dsn.P : w);
-                break;
-            case Mode.PlaceMarking:
-                ed.MarkingClick(ed.SnapOn && ed.FindSnap(w, Tol) is { } msn ? msn.P : w, e.ClickCount >= 2);
-                break;
-            case Mode.EditLine:
-            {
-                // freccia a un capo: si sceglie da quale nodo dell'ultima (o della prima) vertebra proseguire
-                if (EndArrowsOn(ed) && HitEndArrow(ed, sp) is var hae && hae != 0) { _hoverArrow = 0; ed.StartExtendPickEnd(hae); return; }
-                // pulsante S / I a metà del tratto dell'interasse: curva dolce / di nuovo dritto
-                foreach (var si in ed.SmoothIcons())
-                {
-                    var d = ToScreen(si.at) - sp;
-                    if (d.X * d.X + d.Y * d.Y <= 13 * 13) { ed.ToggleSmoothAt(si.i); return; }
-                }
-                // clic sulla calamita: segui il bordo dell'altro elemento / sgancia
-                foreach (var fi in ed.FollowIcons())
-                {
-                    var d = ToScreen(fi.at) - sp;
-                    if (d.X * d.X + d.Y * d.Y <= 13 * 13) { ed.ToggleFollowSide(fi.i); return; }
-                }
-                // proseguimento: ogni clic aggiunge un punto, un clic su un nodo della vertebra di testa cambia la linea da cui
-                // si prosegue; il doppio clic (anche sul nodo centrale) finisce, senza rendere curvo il punto
-                if (ed.EditExtend != 0)
-                {
-                    if (e.ClickCount >= 2) ed.FinishExtend();
-                    else if (!ed.SwitchExtendNode(w, Tol)) ed.ExtendClick(w, Tol);
-                    return;
-                }
-                if (ed.HitCurveHandle(w, Tol) is { } hh) { _dragHandle = hh; e.Pointer.Capture(this); return; }
-                // nodo di bordo della vertebra: trascinato sposta tutta la vertebra; con Ctrl (⌘) ne cambia la larghezza
-                if (ed.ExtendPicking) { ed.PickExtendFrom(w, Tol); return; }
-                if (ed.EditExtend == 0 && ed.HitAxisSide(w, Tol) is { } hs)
-                {
-                    bool widthMode = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-                    ed.StartAxisSide(hs.i, hs.sd, widthMode); _dragAxisSide = true; e.Pointer.Capture(this); return;
-                }
-                int kp = ed.HitKeyPoint(w, Tol);
-                if (kp >= 0 && e.ClickCount >= 2) { ed.ToggleCurve(kp); return; }
-                if (kp >= 0)
-                {
-                    ed.SelectKeyPoint(kp);
-                    _dragKey = kp; e.Pointer.Capture(this);
-                    return;
-                }
-                // doppio clic sulla linea: nuovo punto (con l'interasse, una nuova vertebra)
-                if (e.ClickCount >= 2 && ed.InsertKeyPoint(w, Tol)) { _dragKey = ed.EditSel; e.Pointer.Capture(this); return; }
-                ed.SelectKeyPoint(-1);
-                // clic fuori dalla linea e dall'elemento (senza trascinare): si torna alla modifica dell'elemento
-                _exitEditFrom = null;   // un clic fuori non chiude la modifica: si esce con «Fine modifica»
-                _panLast = sp; e.Pointer.Capture(this);
-                break;
-            }
-            case Mode.Idle:
-                if (ed.PickType != null) { ed.PickAt(w, true); return; }   // scelta dei poligoni per «Aggiungi elemento»
-                if (ed.AssignGroup != 0) { ed.AssignAt(w); return; }   // aggiunta di elementi a un blocco
-                if (HitPhoto(sp) is { } ph) { PhotoClicked?.Invoke(ph); return; }
-                if (ed.HitCrossVertex(w, 7 / _s) is var cv and >= 0)
-                {
-                    if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)) { ed.RemoveCrossVertex(cv); return; }
-                    _dragCross = cv; e.Pointer.Capture(this); return;
-                }
-                if (e.ClickCount >= 2 && ed.InsertCrossVertex(w, 7 / _s) is var nv and >= 0) { _dragCross = nv; e.Pointer.Capture(this); return; }
-                if (ed.HitManeuverVertex(w, 7 / _s) is var mv and >= 0)
-                {
-                    if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)) { ed.RemoveManeuverVertex(mv); return; }
-                    _dragManV = mv; e.Pointer.Capture(this); return;
-                }
-                if (e.ClickCount >= 2 && ed.InsertManeuverVertex(w, 6 / _s) is var mn and >= 0) { _dragManV = mn; e.Pointer.Capture(this); return; }
-                if (ed.HitManeuver(w, 5 / _s) is { } hman) { ed.SelectManeuver(hman); _dragMan = hman; _manLast = w; _manMoved = false; e.Pointer.Capture(this); return; }
-                if (ed.HitDrivewayHandle(w, 8 / _s) is var dp and >= 0) { _dragPost = dp; e.Pointer.Capture(this); return; }
-                if (ed.HitPointHandle(w, 7 / _s) is var pth and >= 0) { _dragPoint = pth; _pointMoved = false; e.Pointer.Capture(this); return; }
-                if (ed.HitDriveway(w, 4 / _s) is { } hd) { ed.SelectDriveway(hd); _dragDrive = hd; _driveLast = w; _driveMoved = false; e.Pointer.Capture(this); return; }
-                if (ed.HitMarking(w, 2 / _s) is { } hm) { ed.SelectMarking(hm); _dragMark = hm; _markLast = w; _markMoved = false; e.Pointer.Capture(this); return; }
-                if (ed.HitSectionEnd(w, Tol) is var se and >= 0) { _dragSecEnd = se; e.Pointer.Capture(this); return; }
-                if ((ShowSections ? ed.HitSection(w, Tol) : null) is { } sec) { ed.SelectSection(sec); return; }
-                if (ed.HitVarHandle(w, Tol) is { } vh) { _dragVar = vh; ed.VarSel = vh.i; e.Pointer.Capture(this); ed.NotifyRedraw(); return; }
-                int cp = ed.HitCp(w, Tol);
-                if (cp >= 0)
-                {
-                    if (e.KeyModifiers.HasFlag(KeyModifiers.Control)) { ed.RemoveCp(cp); return; }
-                    ed.DragCp = cp; _dragging = true; e.Pointer.Capture(this); ed.NotifyRedraw();
-                    return;
-                }
-                if (e.ClickCount >= 2 && ed.TryAddCp(w, Tol)) { _dragging = true; e.Pointer.Capture(this); return; }
-                // Maiusc o Ctrl (⌘) + clic: sugli elementi disegnati si scelgono per i gruppi («Crea gruppo», «Aggiungi a gruppo»),
-                // sui poligoni della mappa (aree senza elementi) si scelgono le aree per «Crea elemento»
-                if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
-                {
-                    if (ed.ElementAt(w) != null) ed.ToggleGroupSel(w); else ed.PickAt(w, true);
-                    return;
-                }
-                if (e.ClickCount >= 2)
-                {
-                    // doppio clic su un elemento: modifica della sua linea o del suo contorno; altrove: scelta di un'area
-                    if (ed.ElementAt(w) is { } hit) { ed.Select(hit); if (ed.EditableLine() != null) ed.StartEditLine(); return; }
-                    ed.PickAt(w, false); return;
-                }
-                // con un elemento selezionato il trascinamento sposta la mappa; un clic (senza trascinare) sceglie ciò che c'è sotto
-                if (ed.Selected != null) { _selectFrom = (sp, w); _panLast = sp; e.Pointer.Capture(this); break; }
-                ed.SelectAt(w);
-                if (ed.Selected == null) { _panLast = sp; e.Pointer.Capture(this); }
-                break;
-        }
-    }
-
-    protected override void OnPointerMoved(PointerEventArgs e)
-    {
-        base.OnPointerMoved(e);
-        var ed = _ed; if (ed == null) return;
-        var sp = e.GetPosition(this);
-        var w = ToWorld(sp);
-        ed.Mouse = w;
-        PointerWorldMoved?.Invoke(w);
-
-        if (_stroke != null)
-        {
-            if (V2.Dist(_stroke[^1], w) * _s > 2) { _stroke.Add(w); InvalidateVisual(); }
-            return;
-        }
-        if (_panLast is { } last)
-        {
-            var d = sp - last;
-            double rx = d.X / _s, ry = -d.Y / _s, c = Cos, sn = Sin;
-            _cx -= rx * c + ry * sn; _cy -= -rx * sn + ry * c;
-            _panLast = sp;
-            InvalidateVisual();
-            return;
-        }
-        if (_dragging) { ed.MoveCp(w); return; }
-        if (_dragCross >= 0) { _crossMoved = true; ed.MoveCrossVertex(_dragCross, ed.SnapOn && ed.FindSnap(w, Tol) is { } cs ? cs.P : w, false); InvalidateVisual(); return; }
-        if (_dragManV >= 0) { _manVMoved = true; ed.MoveManeuverVertex(_dragManV, ed.SnapOn && ed.FindSnap(w, Tol) is { } mps ? mps.P : w, false); InvalidateVisual(); return; }
-        if (_dragMan is { } dm2 && _manLast is { } ml2) { ed.MoveManeuver(dm2, w - ml2, false); _manLast = w; _manMoved = true; InvalidateVisual(); return; }
-        if (_dragPoint >= 0) { _pointMoved = true; ed.MovePointHandle(_dragPoint, _dragPoint == 0 && ed.SnapOn && ed.FindSnap(w, Tol) is { } pps0 ? pps0.P : w, false); InvalidateVisual(); return; }
-        if (_dragPost >= 0) { _postMoved = true; ed.MoveDrivewayHandle(_dragPost, _dragPost <= 1 && ed.SnapOn && ed.FindSnap(w, Tol) is { } ps ? ps.P : w, false); InvalidateVisual(); return; }
-        if (_dragDrive is { } dd && _driveLast is { } dl0) { ed.MoveDriveway(dd, w - dl0, false); _driveLast = w; _driveMoved = true; InvalidateVisual(); return; }
-        if (_dragMark is { } dm && _markLast is { } ml) { ed.MoveMarking(dm, w - ml, false); _markLast = w; _markMoved = true; InvalidateVisual(); return; }
-        if (_dragVar is { } dv) { ed.MoveVarHandle(dv.i, dv.end, w, false); InvalidateVisual(); return; }
-        if (_dragSecEnd >= 0) { ed.MoveSectionEnd(_dragSecEnd, w, Tol, false); InvalidateVisual(); return; }
-        if (_dragAxisSide) { ed.MoveAxisSide(w, Tol, false); InvalidateVisual(); return; }
-        if (_dragKey >= 0) { _keyMoved = true; ed.MoveKeyPoint(_dragKey, w, Tol, false); InvalidateVisual(); return; }
-        if (_dragHandle is { } dh) { ed.MoveCurveHandle(dh.i, dh.sign, w, false); InvalidateVisual(); return; }
-
-        switch (ed.Mode)
-        {
-            case Mode.Trace when ed.SideChoosing:
-                {
-                    var hk = HitSideArrow(ed, sp);
-                    if (hk != _hoverSide) { _hoverSide = hk; InvalidateVisual(); }
-                    ed.Snap = null;
-                    Cursor = hk != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
-                }
-                break;
-            case Mode.Trace when ed.NearFirst(w, Tol):
-                // poligono: vicino al primo punto la linea si attacca a lui (un clic chiude)
-                ed.Snap = new SnapInfo(ed.TracePts[0], null, -1, 0, true);
-                break;
-            case Mode.Trace:
-            case Mode.PickSection:
-                ed.Snap = ed.FindSnap(w, Tol);
-                break;
-            case Mode.PlaceManeuver:
-            case Mode.PlaceDriveway:
-            case Mode.HideFeatures:
-                Cursor = new Cursor(StandardCursorType.Hand);
-                _hoverFeature = ed.FeatureAt(w, Tol);
-                InvalidateVisual();
-                break;
-            case Mode.Cut:
-                Cursor = new Cursor(StandardCursorType.Cross);
-                ed.Snap = ed.SnapOn ? ed.FindSnap(w, Tol) : null;
-                InvalidateVisual();
-                break;
-            case Mode.PlacePoint when ed.PickingJunction:
-                Cursor = new Cursor(StandardCursorType.Hand);
-                ed.Snap = null;
-                ed.JunctionHoverAt(w, Tol);
-                break;
-            case Mode.PlacePoint:
-                Cursor = new Cursor(StandardCursorType.Cross);
-                ed.Snap = ed.SnapOn ? ed.FindSnap(w, Tol) : null;
-                break;
-            case Mode.PlaceMarking:
-                Cursor = new Cursor(StandardCursorType.Cross);
-                ed.Snap = ed.PlacingKind == MarkingKind.Pedonale && ed.SnapOn ? ed.FindSnap(w, Tol) : null;
-                break;
-            case Mode.EditLine:
-                {
-                    int ha = EndArrowsOn(ed) ? HitEndArrow(ed, sp) : 0;
-                    if (ha != _hoverArrow) { _hoverArrow = ha; InvalidateVisual(); }
-                    if (ha != 0) { Cursor = new Cursor(StandardCursorType.Hand); break; }
-                }
-                if (ed.ExtendPicking) { Cursor = new Cursor(StandardCursorType.Hand); break; }
-                ed.Snap = ed.EditExtend != 0 ? ed.FindSnap(w, Tol) : null;
-                Cursor = ed.HitKeyPoint(w, Tol) >= 0 || ed.EditExtend == 0 && ed.HitAxisSide(w, Tol) != null ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
-                break;
-            case Mode.PickBase:
-            case Mode.PickOther:
-            case Mode.PickBounds:
-                ed.HoverEdge = ed.NearestEdge(w, Tol, ed.Mode is Mode.PickOther or Mode.PickBounds ? ed.DraftBase : null)?.r;
-                break;
-            case Mode.PickRange:
-                if (!ed.RangeFixed) ed.HoverRange(w);
-                else ed.HoverEdge = ed.NearestEdge(w, Tol)?.r;
-                break;
-            case Mode.Idle:
-                Cursor = HitPhoto(sp) != null || (ShowSections ? ed.HitSection(w, Tol) : null) != null ? new Cursor(StandardCursorType.Hand)
-                    : ed.HitPointHandle(w, 7 / _s) >= 0 || ed.HitCrossVertex(w, 7 / _s) >= 0 || ed.HitMarking(w, 2 / _s) != null || ed.HitDrivewayHandle(w, 8 / _s) >= 0 || ed.HitManeuverVertex(w, 7 / _s) >= 0 || ed.HitManeuver(w, 5 / _s) != null || ed.HitDriveway(w, 4 / _s) != null ? new Cursor(StandardCursorType.SizeAll) : ed.HitSectionEnd(w, Tol) >= 0 || ed.HitVarHandle(w, Tol) != null || ed.HitCp(w, Tol) >= 0 ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
-                break;
-        }
-        InvalidateVisual();
-    }
-
-    protected override void OnPointerReleased(PointerReleasedEventArgs e)
-    {
-        base.OnPointerReleased(e);
-        _panLast = null;
-        if (_exitEditFrom is { } xf && _ed is { Mode: Mode.EditLine } ex)
-        {
-            var d = e.GetPosition(this) - xf;
-            if (Math.Abs(d.X) + Math.Abs(d.Y) < 5) ex.FinishEditLine();
-        }
-        _exitEditFrom = null;
-        if (_selectFrom is { } sf && _ed is { Mode: Mode.Idle } es)
-        {
-            var d = e.GetPosition(this) - sf.sp;
-            if (Math.Abs(d.X) + Math.Abs(d.Y) < 5) es.SelectAt(sf.w);
-        }
-        _selectFrom = null;
-        if (_stroke != null && _ed != null)
-        {
-            var st = _stroke; _stroke = null;
-            _ed.Project.Annotations.Add(new Annotation { Pts = PL.Simplify(st, 0.5 / _s), Color = NoteColor, Size = PenSize });
-            _ed.NotifyAll();
-        }
-        if (_dragging && _ed != null) { _ed.DragCp = -1; _ed.NotifyAll(); }
-        if (_dragMark != null && _ed != null && _markMoved) _ed.MoveMarking(_dragMark, new V2(0, 0), true);
-        _dragMark = null; _markLast = null; _markMoved = false;
-        if (_dragDrive != null && _ed != null && _driveMoved) _ed.MoveDriveway(_dragDrive, new V2(0, 0), true);
-        _dragDrive = null; _driveLast = null; _driveMoved = false;
-        if (_dragMan != null && _ed != null && _manMoved) _ed.MoveManeuver(_dragMan, new V2(0, 0), true);
-        _dragMan = null; _manLast = null; _manMoved = false;
-        if (_dragManV >= 0 && _ed != null) { if (_manVMoved) _ed.MoveManeuverVertex(_dragManV, _ed.SnapOn && _ed.FindSnap(ToWorld(e.GetPosition(this)), Tol) is { } mvs ? mvs.P : ToWorld(e.GetPosition(this)), true); else _ed.NotifyAll(); }
-        _dragManV = -1; _manVMoved = false;
-        if (_dragPoint >= 0 && _ed != null) { if (_pointMoved) _ed.MovePointHandle(_dragPoint, ToWorld(e.GetPosition(this)) is var pw && _dragPoint == 0 && _ed.SnapOn && _ed.FindSnap(pw, Tol) is { } pps1 ? pps1.P : pw, true); else _ed.NotifyAll(); }
-        _dragPoint = -1; _pointMoved = false;
-        if (_dragPost >= 0 && _ed != null) { if (_postMoved) _ed.MoveDrivewayHandle(_dragPost, _dragPost <= 1 && _ed.SnapOn && _ed.FindSnap(ToWorld(e.GetPosition(this)), Tol) is { } pps ? pps.P : ToWorld(e.GetPosition(this)), true); else _ed.NotifyAll(); }
-        _dragPost = -1; _postMoved = false;
-        if (_dragCross >= 0 && _ed != null) { if (_crossMoved) _ed.MoveCrossVertex(_dragCross, _ed.SnapOn && _ed.FindSnap(ToWorld(e.GetPosition(this)), Tol) is { } cs ? cs.P : ToWorld(e.GetPosition(this)), true); else _ed.NotifyAll(); }
-        _dragCross = -1; _crossMoved = false;
-        _dragging = false;
-        if (_dragVar is { } dv && _ed != null) _ed.MoveVarHandle(dv.i, dv.end, ToWorld(e.GetPosition(this)), true);
-        _dragVar = null;
-        if (_dragSecEnd >= 0 && _ed != null) _ed.MoveSectionEnd(_dragSecEnd, ToWorld(e.GetPosition(this)), Tol, true);
-        _dragSecEnd = -1;
-        if (_dragKey >= 0 && _ed != null && _keyMoved) _ed.MoveKeyPoint(_dragKey, ToWorld(e.GetPosition(this)), Tol, true);
-        _dragKey = -1; _keyMoved = false;
-        if (_dragAxisSide && _ed != null) { if (_ed.AxisSideSel != null) _ed.MoveAxisSide(ToWorld(e.GetPosition(this)), Tol, true); _ed.AxisSideSel = null; }
-        _dragAxisSide = false;
-        if (_dragHandle is { } dh && _ed != null) _ed.MoveCurveHandle(dh.i, dh.sign, ToWorld(e.GetPosition(this)), true);
-        _dragHandle = null;
-        e.Pointer.Capture(null);
-    }
-
-    protected override void OnPointerExited(PointerEventArgs e)
-    {
-        base.OnPointerExited(e);
-        if (_ed != null) { _ed.Mouse = null; _ed.Snap = null; }
-        PointerWorldMoved?.Invoke(null);
-        InvalidateVisual();
-    }
-
-    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
-    {
-        base.OnPointerWheelChanged(e);
-        var sp = e.GetPosition(this);
-        var before = ToWorld(sp);
-        _s = Math.Clamp(_s * Math.Pow(1.2, e.Delta.Y), 0.01, 2000);
-        var after = ToWorld(sp);
-        _cx += before.X - after.X; _cy += before.Y - after.Y;
-        InvalidateVisual();
-        e.Handled = true;
     }
 }

@@ -39,9 +39,6 @@ public static class ProjectFile
         public DrivewayVehicle Vehicle { get; set; }
         public bool In { get; set; } = true;
         public bool Out { get; set; } = true;
-        /// <summary>Formato vecchio (apertura tra due stipiti): si converte in una T all'apertura.</summary>
-        public double[]? A { get; set; }
-        public double[]? B { get; set; }
     }
     public class ManeuverDto
     {
@@ -131,15 +128,10 @@ public static class ProjectFile
         public List<double[]> Profile { get; set; } = new();
         /// <summary>Variatori di sezione: [inizio, fine, variazione] in metri.</summary>
         public List<double[]>? Variators { get; set; }
-        /// <summary>Cambi di lato lungo la linea: [da, a] in metri.</summary>
-        public List<double[]>? SideSwitches { get; set; }
         public EdgeKind? OtherKind { get; set; }
         public int? OtherId { get; set; }
-        /// <summary>Riempimento dall'interasse: bordi a sinistra e a destra, come «tipo:id» (es. «Outer:3»).</summary>
-        public List<string>? LeftBounds { get; set; }
         /// <summary>«Due bordi»: tra la linea Base (destra) e la linea Other (sinistra).</summary>
         public bool? TwoLines { get; set; }
-        public List<string>? RightBounds { get; set; }
         public bool Centered { get; set; }
         public int RefSide { get; set; }
         public int Dividers { get; set; } = -1;
@@ -216,7 +208,7 @@ public static class ProjectFile
             {
                 Id = e.Id, Name = e.Name,
                 Points = e.Points.Select(v => new[] { v.X + o.X, v.Y + o.Y }).ToList(),
-                Anchors = e.Anchors?.Select(a => new EdgeAnchor { X = a.X + o.X, Y = a.Y + o.Y, El = a.El, S = a.S, Follow = a.Follow, Sd = a.Sd, Auto = a.Auto, Curve = a.Curve, Hx = a.Hx, Hy = a.Hy, Sw = a.Sw, Vs = a.Vs, Fx = a.Vs != 0 && a.El < 0 ? a.Fx + o.X : 0, Fy = a.Vs != 0 && a.El < 0 ? a.Fy + o.Y : 0, SmoothNext = a.SmoothNext, Bg = a.Bg?.Select((v, j) => v + (j % 2 == 0 ? o.X : o.Y)).ToList() }).ToList(),
+                Anchors = e.Anchors?.Select(a => new EdgeAnchor { X = a.X + o.X, Y = a.Y + o.Y, El = a.El, S = a.S, Follow = a.Follow, Sd = a.Sd, Auto = a.Auto, Curve = a.Curve, Hx = a.Hx, Hy = a.Hy, Vs = a.Vs, Fx = a.Vs != 0 && a.El < 0 ? a.Fx + o.X : 0, Fy = a.Vs != 0 && a.El < 0 ? a.Fy + o.Y : 0, SmoothNext = a.SmoothNext, Bg = a.Bg?.Select((v, j) => v + (j % 2 == 0 ? o.X : o.Y)).ToList() }).ToList(),
                 Owner = e.Owner
             }).ToList(),
             Elements = p.Elements.Select(e => new ElementDto
@@ -227,11 +219,8 @@ public static class ProjectFile
                 Side = e.Side, Width = e.Width, Smooth = e.Smooth, ToEnd = e.ToEnd,
                 Profile = e.Profile.Select(w => new[] { w.T, w.W }).ToList(),
                 Variators = e.Variators.Count == 0 ? null : e.Variators.Select(v => v.DivDelta != 0 ? new[] { v.T1, v.T2, v.Delta, v.DivDelta } : new[] { v.T1, v.T2, v.Delta }).ToList(),
-                SideSwitches = e.SideSwitches.Count == 0 ? null : e.SideSwitches.Select(w => new[] { w.From, w.To, w.Id }).ToList(),
                 OtherKind = e.Other?.Kind, OtherId = e.Other?.Id, Centered = e.Centered, RefSide = e.RefSide,
                 TwoLines = e.TwoLines ? true : null,
-                LeftBounds = e.LeftBounds.Count == 0 ? null : e.LeftBounds.Select(b => $"{b.Kind}:{b.Id}").ToList(),
-                RightBounds = e.RightBounds.Count == 0 ? null : e.RightBounds.Select(b => $"{b.Kind}:{b.Id}").ToList(),
                 Dividers = e.Dividers, DividerStyle = e.DividerStyle,
                 StallLines = e.IsParking ? e.StallLines : null,
                 StallLength = e.IsParking ? e.StallLength : null,
@@ -309,18 +298,6 @@ public static class ProjectFile
     public static Dto Read(string path) =>
         JsonSerializer.Deserialize<Dto>(File.ReadAllText(path), Opts) ?? throw new InvalidDataException("File di progetto non valido");
 
-    /// <summary>Riempie il progetto dal DTO, convertendo in coordinate locali rispetto a origin.</summary>
-    static List<EdgeRef> ParseRefs(List<string>? l)
-    {
-        var res = new List<EdgeRef>();
-        foreach (var x in l ?? new())
-        {
-            var parts = x.Split(':');
-            if (parts.Length == 2 && Enum.TryParse<EdgeKind>(parts[0], out var k) && int.TryParse(parts[1], out var id)) res.Add(new EdgeRef(k, id));
-        }
-        return res;
-    }
-
     public static Project ToProject(Dto dto, V2 origin)
     {
         var p = new Project { NextId = Math.Max(1, dto.NextId), ViewRotation = dto.ViewRotation };
@@ -330,7 +307,7 @@ public static class ProjectFile
             if (target == null) { target = new RoadEdge { Id = e.Id }; p.Edges.Add(target); }
             target.Name = e.Name;
             target.Points = e.Points.Select(a => new V2(a[0] - origin.X, a[1] - origin.Y)).ToList();
-            target.Anchors = e.Anchors?.Select(a => new EdgeAnchor { X = a.X - origin.X, Y = a.Y - origin.Y, El = a.El, S = a.S, Follow = a.Follow, Sd = a.Sd == 0 ? 1 : a.Sd, Auto = a.Auto, Curve = a.Curve, Hx = a.Hx, Hy = a.Hy, Sw = a.Sw, Vs = a.Vs, Fx = a.Vs != 0 && a.El < 0 ? a.Fx - origin.X : 0, Fy = a.Vs != 0 && a.El < 0 ? a.Fy - origin.Y : 0, SmoothNext = a.SmoothNext, Bg = a.Bg?.Select((v, j) => v - (j % 2 == 0 ? origin.X : origin.Y)).ToList() }).ToList();
+            target.Anchors = e.Anchors?.Select(a => new EdgeAnchor { X = a.X - origin.X, Y = a.Y - origin.Y, El = a.El, S = a.S, Follow = a.Follow, Sd = a.Sd == 0 ? 1 : a.Sd, Auto = a.Auto, Curve = a.Curve, Hx = a.Hx, Hy = a.Hy, Vs = a.Vs, Fx = a.Vs != 0 && a.El < 0 ? a.Fx - origin.X : 0, Fy = a.Vs != 0 && a.El < 0 ? a.Fy - origin.Y : 0, SmoothNext = a.SmoothNext, Bg = a.Bg?.Select((v, j) => v - (j % 2 == 0 ? origin.X : origin.Y)).ToList() }).ToList();
             target.Owner = e.Owner;
         }
         foreach (var d in dto.Elements)
@@ -342,9 +319,8 @@ public static class ProjectFile
                 Side = d.Side == 0 ? 1 : d.Side, Width = d.Width, Smooth = d.Smooth, ToEnd = d.ToEnd,
                 Profile = d.Profile.Select(a => new WidthPoint { T = a[0], W = a[1] }).ToList(),
                 Variators = d.Variators?.Where(a => a.Length >= 3).Select(a => new SectionVariator { T1 = a[0], T2 = a[1], Delta = a[2], DivDelta = a.Length >= 4 ? (int)a[3] : 0 }).ToList() ?? new(),
-                SideSwitches = d.SideSwitches?.Where(a => a.Length >= 2).Select(a => new SideSwitch { From = a[0], To = a[1], Id = a.Length >= 3 ? (int)a[2] : 0 }).ToList() ?? new(),
                 Other = d.OtherKind is { } k && d.OtherId is { } id ? new EdgeRef(k, id) : null,
-                LeftBounds = ParseRefs(d.LeftBounds), RightBounds = ParseRefs(d.RightBounds), TwoLines = d.TwoLines == true,
+                TwoLines = d.TwoLines == true,
                 Centered = d.Centered, RefSide = d.RefSide, Dividers = d.Dividers, DividerStyle = d.DividerStyle,
                 StallLines = d.StallLines ?? true, StallLength = d.StallLength is > 0 ? d.StallLength.Value : 5.0, StallColor = d.StallColor ?? StallColor.Blu, StallWidth = d.StallWidth ?? 2.5, StallAngle = d.StallAngle ?? 45, TreeHeight = d.TreeHeight ?? 8, KeepTrees = d.KeepTrees ?? true, TreeSpacing = d.TreeSpacing ?? 8, InnerRadius = d.InnerRadius ?? 7,
                 Height = d.Height is >= 0 ? d.Height.Value : 0.15,
@@ -389,12 +365,6 @@ public static class ProjectFile
                     double a = ld.Angle * Math.PI / 180;
                     d.Lanes.Add(new DrivewayLane { J = L(ld.J), Dir = new V2(Math.Cos(a), Math.Sin(a)), Back = ld.Back > 0 ? ld.Back : 12, Ahead = ld.Ahead > 0 ? ld.Ahead : 12 });
                 }
-            }
-            else if (dd.A is { Length: 2 } && dd.B is { Length: 2 })
-            {
-                // formato vecchio: T dal centro dell'apertura alla strada più vicina
-                var a = L(dd.A); var b = L(dd.B); var g = (a + b) * 0.5; var n = (b - a).Norm().LeftNormal;
-                d = DrivewayCalc.Create(p, g, g - n * 4, null);
             }
             if (d == null || d.Lanes.Count == 0) continue;
             d.Id = dd.Id; d.Vehicle = dd.Vehicle; d.In = dd.In; d.Out = dd.Out;

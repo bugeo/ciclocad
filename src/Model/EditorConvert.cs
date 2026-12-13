@@ -71,7 +71,7 @@ public partial class Editor
             DropOwnLine(otherOwn, e);
             e.Other = new EdgeRef(EdgeKind.Road, no.Id);
             e.Mode = ElementMode.Fill; e.TwoLines = true; e.Centered = false;
-            e.LeftBounds = new(); e.RightBounds = new(); e.Profile = new(); e.Variators = new(); e.SideSwitches = new();
+            e.Profile = new(); e.Variators = new();
             Project.Regenerate();
             NameLines(e);
             Message = $"{e.Name} ora sta tra due bordi: modifica la linea a destra o quella a sinistra.";
@@ -89,7 +89,7 @@ public partial class Editor
             e.Width = Math.Round(cnt > 0 ? sum / cnt : wMean, 2);
             DropOwnLine(otherOwn, e);
             e.Other = null; e.Mode = ElementMode.Offset; e.Centered = false; e.TwoLines = false;
-            e.LeftBounds = new(); e.RightBounds = new(); e.Profile = new(); e.Variators = new(); e.SideSwitches = new();
+            e.Profile = new(); e.Variators = new();
             if (baseOwn != null) baseOwn.Name = "Linea di " + e.Name;
             Message = $"{e.Name} ora ha un bordo solo, largo {e.Width:0.00} m: cambia la larghezza se serve.";
         }
@@ -102,7 +102,8 @@ public partial class Editor
     /// non è costante, ogni vertebra (punto della nuova linea) prende la larghezza che l'elemento ha lì. Gli elementi
     /// agganciati ai suoi lati restano sullo stesso contorno.
     /// </summary>
-    void ConvertToAxis(Element e)
+    /// <param name="autoFollow">false: i tratti agganciati allo stesso bordo non seguono da soli (elemento appena disegnato con «Segui il contorno» spento)</param>
+    void ConvertToAxis(Element e, bool autoFollow = true)
     {
         var from = KindOf(e);
         if (from is not (TrackKind.OneBorder or TrackKind.TwoBorders) || e.Inner.Count < 2 || e.Outer.Count < 2) return;
@@ -150,7 +151,7 @@ public partial class Editor
         DropOwnLine(baseOwn, e); DropOwnLine(otherOwn, e);
         e.Base = new EdgeRef(EdgeKind.Road, nb.Id); e.Start = 0; e.End = Lm; e.ToEnd = true; e.Reverse = false;
         e.Other = null; e.Mode = ElementMode.Offset; e.Centered = true; e.TwoLines = false; e.Side = 1; e.RefSide = refSide;
-        e.LeftBounds = new(); e.RightBounds = new(); e.Variators = new(); e.SideSwitches = new(); e.Smooth = 0;
+        e.Variators = new(); e.Smooth = 0;
         e.Profile = new();
         if (constant) e.Width = Math.Round(widths.Average(), 2);
         else
@@ -171,7 +172,6 @@ public partial class Editor
             {
                 o.Base = Swap(o.Base);
                 if (o.Other is { } oo) o.Other = Swap(oo);
-                o.LeftBounds = o.LeftBounds.Select(Swap).ToList(); o.RightBounds = o.RightBounds.Select(Swap).ToList();
             }
             foreach (var ed in Project.Edges)
                 foreach (var k in ed.Anchors ?? new())
@@ -183,7 +183,7 @@ public partial class Editor
             // dove la linea disegnata seguiva il bordo di un altro elemento («segui il contorno», «Aggiungi a sinistra/destra»):
             // restano solo le vertebre dei punti disegnati, e il tratto tra loro segue quel bordo (calamita attiva)
             if (origAnchors != null) FollowRuns(nb.Anchors, origAnchors);
-            for (int k = 0; k < nb.Anchors.Count; k++) AutoFollow(nb.Anchors, k);   // di regola i tratti agganciati allo stesso bordo lo seguono
+            if (autoFollow) for (int k = 0; k < nb.Anchors.Count; k++) AutoFollow(nb.Anchors, k);   // di regola i tratti agganciati allo stesso bordo lo seguono
             if (FollowOn) for (int k = 0; k < nb.Anchors.Count; k++) AutoFollowBg(nb.Anchors, k);   // e quelli sulla stessa linea della mappa
             RefreshBgFollow(nb.Anchors);   // tratti che seguono una linea della mappa (muro, marciapiede…): i suoi vertici
         }
@@ -268,7 +268,6 @@ public partial class Editor
         foreach (var e in Project.Elements.ToList())
         {
             if (KindOf(e) != TrackKind.OneBorder || e.Error != null || e.IsTree || e.IsPoint) continue;
-            if (e.HasSideSwitches) e.SideSwitches = new();   // i vecchi cambi di lato non servono più
             Selected = e;
             ConvertToAxis(e);
             if (e.Centered) n++;
