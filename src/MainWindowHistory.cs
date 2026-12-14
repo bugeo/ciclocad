@@ -104,11 +104,7 @@ public partial class MainWindow
             var dto = ProjectFile.FromJson(json);
             var proj = ProjectFile.ToProject(dto, d.Origin);
             ProjectFile.LoadPhotos(dto, proj, _projectPath ?? Path.Combine(Path.GetTempPath(), "progetto.ciclo"), d.Origin);
-            foreach (var l in d.Layers)
-            {
-                if (dto.LayerRoles.TryGetValue(l.Name, out var r)) l.Role = r;
-                l.Visible = !dto.HiddenLayers.Contains(l.Name);
-            }
+            ProjectFile.ApplyLayerFlags(dto, d);
             if (!SameHidden(d.HiddenFeatures(), dto.HiddenFeatures)) d.ApplyHidden(dto.HiddenFeatures);
             _ed.Project = proj;
             _ed.ClearPick();

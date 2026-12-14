@@ -289,11 +289,14 @@ public partial class Editor
     bool InsertKeyPoint1(V2 w, double tol)
     {
         var edge = EditEdge; var an = edge?.Anchors; if (an == null || edge!.Points.Count < 2) return false;
-        var pr = PL.Project(edge.Points, w);
+        // poligono: anche il lato di chiusura (dall'ultimo punto al primo)
+        var line = edge.Points;
+        if (EditIsPolygon && an.Count >= 3 && V2.Dist(line[0], line[^1]) > 1e-6) line = line.Append(line[0]).ToList();
+        var pr = PL.Project(line, w);
         if (pr.Distance > tol) return false;
         int at = an.Count;
         for (int i = 0; i < an.Count; i++)
-            if (PL.Project(edge.Points, new V2(an[i].X, an[i].Y)).Station > pr.Station) { at = i; break; }
+            if (PL.Project(line, new V2(an[i].X, an[i].Y)).Station > pr.Station) { at = i; break; }
         if (at == 0) at = 1;
         var na = MakeAnchor(pr.Point, edge.Id);
         if (an[at - 1].Follow && an[at - 1].El == na.El) na.Follow = at < an.Count && an[at].El == na.El;
@@ -524,6 +527,7 @@ public partial class Editor
         SnapInfo? bestS = null; double ds = tol * 0.8;
         // linee su cui agganciarsi: muri e livelli dei dati, poi i contorni degli elementi disegnati e gli altri bordi
         var sources = Data.RingsWithRole(LayerRole.Muri, LayerRole.Marciapiedi, LayerRole.Sfondo, LayerRole.Edifici3D, LayerRole.Recinzioni)
+            .Where(x => x.layer.Snap && x.layer.Visible)   // «Aggancia bordi» del livello (un livello che non si vede non aggancia)
             .Select(x => (x.layer, x.idx, x.ring, key: (string?)null))
             .Concat((bgOnly ? Enumerable.Empty<(Ring ring, string key)>() : ProjectSnapLines()).Select(x => ((GpkgLayer?)null, -1, x.ring, key: (string?)x.key)));
         foreach (var (layer, idx, r, key) in sources)

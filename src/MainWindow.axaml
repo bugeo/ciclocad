@@ -217,7 +217,7 @@
               </Grid>
             </StackPanel>
               <DockPanel x:Name="LayersBody" Margin="0,8,0,0">
-                <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="Per ogni livello scegli il ruolo e se vederlo sulla mappa. Il programma propone i ruoli dai nomi: controllali e conferma." />
+                <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="Per ogni livello scegli il ruolo, se vederlo sulla mappa e se agganciarti alle sue linee. Il programma propone i ruoli dai nomi: controllali e conferma." />
                 <Button VerticalAlignment="Stretch" x:Name="ConfirmLayersBtn" DockPanel.Dock="Bottom" Classes="wide primary" Content="Conferma i livelli" Margin="0,8,0,0" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <ItemsControl x:Name="LayersList">
@@ -229,8 +229,8 @@
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource TextPrimary}" />
                             <TextBlock Text="{Binding Info}" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextTertiary}" />
                           </StackPanel>
-                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                            <ComboBox HorizontalAlignment="Stretch" FontSize="12" SelectedIndex="{Binding Role, Mode=TwoWay}">
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <ComboBox VerticalAlignment="Center" HorizontalAlignment="Stretch" FontSize="12" SelectedIndex="{Binding Role, Mode=TwoWay}">
                               <ComboBoxItem>Nascosto</ComboBoxItem>
                               <ComboBoxItem>Muri abitazioni</ComboBoxItem>
                               <ComboBoxItem>Marciapiedi</ComboBoxItem>
@@ -238,7 +238,24 @@
                               <ComboBoxItem>Edifici 3D</ComboBoxItem>
                               <ComboBoxItem>Muretti e recinzioni</ComboBoxItem>
                             </ComboBox>
-                            <CheckBox Grid.Column="1" Content="Visibile" FontSize="12" IsChecked="{Binding Visible, Mode=TwoWay}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                              <!-- occhio: livello visibile sulla mappa -->
+                              <ToggleButton Classes="layerflag" IsChecked="{Binding Visible, Mode=TwoWay}"
+                                            ToolTip.Tip="Visibile: il livello si vede sulla mappa (il ruolo resta valido anche se è nascosto)">
+                                <Panel Width="18" Height="18">
+                                  <PathIcon Data="{StaticResource IconEye}" Width="18" Height="18" IsVisible="{Binding Visible}" />
+                                  <PathIcon Data="{StaticResource IconEyeOff}" Width="18" Height="18" IsVisible="{Binding !Visible}" />
+                                </Panel>
+                              </ToggleButton>
+                              <!-- calamita: «Aggancia bordi» -->
+                              <ToggleButton Classes="layerflag" IsChecked="{Binding Snap, Mode=TwoWay}" IsEnabled="{Binding Visible}"
+                                            ToolTip.Tip="Aggancia bordi: i punti si agganciano alle linee di questo livello e la calamita le segue (solo se il livello è visibile)">
+                                <Panel Width="18" Height="18">
+                                  <PathIcon Data="{StaticResource IconMagnet}" Width="16" Height="16" />
+                                  <Line StartPoint="1,17" EndPoint="17,1" Stroke="{StaticResource TextTertiary}" StrokeThickness="2" IsVisible="{Binding !SnapActive}" />
+                                </Panel>
+                              </ToggleButton>
+                            </StackPanel>
                           </Grid>
                         </StackPanel>
                       </Border>
@@ -529,7 +546,7 @@
                   <TextBlock x:Name="EditLineTitle" Classes="sectionTitle" Text="Modifica linea" VerticalAlignment="Center" />
                 </DockPanel>
                 <CheckBox x:Name="EditSnapCheck" IsChecked="True" FontSize="12" Content="Aggancia a vertici, muri ed elementi" />
-                <CheckBox x:Name="EditFollowCheck" IsChecked="True" FontSize="12">
+                <CheckBox x:Name="EditFollowCheck" IsChecked="False" FontSize="12">
                   <TextBlock TextWrapping="Wrap" FontSize="12" Text="Segui il contorno tra due punti dello stesso edificio o elemento" />
                 </CheckBox>
                 <TextBlock x:Name="EditLineHelp" Classes="note" Text="" />
@@ -626,7 +643,7 @@
                   <StackPanel x:Name="DrawPanel" Spacing="6" IsVisible="False">
                     <TextBlock x:Name="TraceNote" Classes="note" Text="Doppio clic o Invio per finire · Backspace toglie l'ultimo punto · Esc annulla" />
                     <CheckBox x:Name="SnapCheck" IsChecked="True" FontSize="12" Content="Aggancia a vertici, muri ed elementi" />
-                    <CheckBox x:Name="FollowCheck" IsChecked="True" FontSize="12">
+                    <CheckBox x:Name="FollowCheck" IsChecked="False" FontSize="12">
                       <TextBlock TextWrapping="Wrap" FontSize="12" Text="Segui il contorno tra due punti dello stesso edificio o elemento" />
                     </CheckBox>
                     <Button VerticalAlignment="Stretch" x:Name="MatchHostBtn" Classes="wide accent" IsVisible="False" />

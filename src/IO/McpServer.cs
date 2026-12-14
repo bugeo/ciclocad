@@ -660,11 +660,7 @@ public static class McpServer
         }
         V2? origin = dto.Origin is { Length: 2 } o ? new V2(o[0], o[1]) : null;
         var d = GpkgReader.Load(gp, origin);
-        foreach (var l in d.Layers)
-        {
-            if (dto.LayerRoles.TryGetValue(l.Name, out var r)) l.Role = r;
-            l.Visible = !dto.HiddenLayers.Contains(l.Name);
-        }
+        ProjectFile.ApplyLayerFlags(dto, d);
         var proj = ProjectFile.ToProject(dto, d.Origin);
         ProjectFile.LoadPhotos(dto, proj, path, d.Origin);
         Ed.SetData(d, proj);

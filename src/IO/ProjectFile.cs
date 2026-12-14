@@ -8,6 +8,17 @@ namespace CicloCAD.IO;
 /// <summary>Salvataggio del progetto (.ciclo, JSON). Le coordinate sono assolute (CRS del GeoPackage).</summary>
 public static class ProjectFile
 {
+    /// <summary>Ruolo, visibilità e «Aggancia bordi» dei livelli salvati nel progetto.</summary>
+    public static void ApplyLayerFlags(Dto dto, GpkgData d)
+    {
+        foreach (var l in d.Layers)
+        {
+            if (dto.LayerRoles.TryGetValue(l.Name, out var r)) l.Role = r;
+            l.Visible = !dto.HiddenLayers.Contains(l.Name);
+            l.Snap = dto.NoSnapLayers != null ? !dto.NoSnapLayers.Contains(l.Name) : GpkgLayer.DefaultSnap(l.Role);
+        }
+    }
+
     public class Dto
     {
         public int Version { get; set; } = 1;
@@ -16,6 +27,8 @@ public static class ProjectFile
         public Dictionary<string, int> LayerRoles { get; set; } = new();
         /// <summary>Livelli nascosti alla vista.</summary>
         public List<string> HiddenLayers { get; set; } = new();
+        /// <summary>Livelli senza «Aggancia bordi» (null = progetto fatto prima: vale il valore iniziale del ruolo).</summary>
+        public List<string>? NoSnapLayers { get; set; }
         /// <summary>Oggetti dei livelli nascosti uno a uno: livello → chiavi (posizione assoluta).</summary>
         public Dictionary<string, List<string>>? HiddenFeatures { get; set; }
         public List<EdgeDto> Edges { get; set; } = new();
@@ -203,6 +216,7 @@ public static class ProjectFile
             }).ToList(),
             LayerRoles = data?.Layers.ToDictionary(l => l.Name, l => l.Role) ?? new(),
             HiddenLayers = data?.Layers.Where(l => !l.Visible).Select(l => l.Name).ToList() ?? new(),
+            NoSnapLayers = data?.Layers.Where(l => !l.Snap).Select(l => l.Name).ToList() ?? new(),
             HiddenFeatures = data?.HiddenFeatures(),
             Edges = p.Edges.Select(e => new EdgeDto
             {

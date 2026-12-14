@@ -364,6 +364,7 @@ public partial class MainWindow : Window
         TraceFinishBtn.Click += (_, _) => _ed.TraceFinish();
         TraceCancelBtn.Click += (_, _) => _ed.TraceCancel();
         SnapCheck.IsCheckedChanged += (_, _) => _ed.SnapOn = SnapCheck.IsChecked == true;
+        _ed.FollowOn = false;   // «Segui il contorno» spento all'avvio: si accende quando serve
         FollowCheck.IsCheckedChanged += (_, _) => _ed.FollowOn = FollowCheck.IsChecked == true;
 
         DraftWidthBox.ValueChanged += (_, _) => { if (!_updating && DraftWidthBox.Value is { } v) _ed.SetDraftWidth((double)v); };

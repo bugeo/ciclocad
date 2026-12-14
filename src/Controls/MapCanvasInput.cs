@@ -109,7 +109,13 @@ public partial class MapCanvas
                 if (ed.EditExtend != 0)
                 {
                     if (e.ClickCount >= 2) ed.FinishExtend();
-                    else if (!ed.SwitchExtendNode(w, Tol)) ed.ExtendClick(w, Tol);
+                    else if (ed.SwitchExtendNode(w, Tol)) { }
+                    else if (ed.HitsDrawnElement(w, Tol))
+                    {
+                        // clic sull'elemento (non sui tre nodi della testa): fine del disegno, si passa a «Modifica linea»
+                        ed.DrawToEditLine();
+                    }
+                    else ed.ExtendClick(w, Tol);
                     return;
                 }
                 if (ed.HitCurveHandle(w, Tol) is { } hh) { _dragHandle = hh; e.Pointer.Capture(this); return; }

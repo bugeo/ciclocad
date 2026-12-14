@@ -168,6 +168,42 @@ public static class Regression
             ed.RemoveVariator(0);
             Log($"  tolto: scarto {F(Gap())} vertebre {an.Count(x => !x.Auto)} {Sum(ed.Project)}");
         });
+        Run("poligono nuovo punto", () => {
+            // doppio clic su un lato in «Modifica poligono»: nuovo punto (anche sul lato di chiusura)
+            var ed = new Editor { Data = new GpkgData(), AutoCommit = true, SnapOn = false };
+            ed.StartDrawElement(ElementType.Aiuola, false, true);
+            foreach (var q in new[] { (0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0) }) ed.TraceClick(new V2(q.Item1, q.Item2), 0.3);
+            if (ed.Mode == Mode.Trace) ed.TraceFinish();
+            var p = ed.Project.Elements.Last(); ed.Selected = p; ed.StartEditLine();
+            bool a1 = ed.InsertKeyPoint(new V2(5, 0.05), 0.3);
+            bool a2 = ed.InsertKeyPoint(new V2(0.05, 5), 0.3);   // lato di chiusura
+            var an = ed.EditEdge!.Anchors!;
+            Log($"poligono nuovo punto: lato {a1} chiusura {a2} punti {an.Count(x => !x.Auto)} {Sum(ed.Project)}");
+            ed.FinishEditLine();
+        });
+        Run("calamita edificio e volumi", () => {
+            // edificio 30×20 (muri) diviso in due volumi 3D: tra due nodi sulla facciata la calamita segue l'edificio,
+            // non la linea interna tra i volumi (anche se il percorso è più corto)
+            var d = new GpkgData();
+            Ring R(params (double x, double y)[] p) { var r = new Ring { Pts = p.Select(q => new V2(q.x, q.y)).ToList(), Closed = true }; r.Box = BBox.Of(r.Pts); return r; }
+            var muri = new GpkgLayer { Name = "EDIFC", Role = (int)LayerRole.Muri }; muri.Rings.Add(R((0, 0), (30, 0), (30, 20), (0, 20)));
+            var vol = new GpkgLayer { Name = "UN_VOL", Role = (int)LayerRole.Edifici3D };
+            vol.Rings.Add(R((0, 0), (15, 0), (15, 20), (0, 20))); vol.Rings.Add(R((15, 0), (30, 0), (30, 20), (15, 20)));
+            d.Layers.Add(muri); d.Layers.Add(vol);
+            var ed = new Editor { Data = d };
+            EdgeAnchor A(double x, double y) => new EdgeAnchor { X = x, Y = y, Fx = x, Fy = y, Vs = 1, El = -1 };
+            var an = new List<EdgeAnchor> { A(16, 0), A(28, 20) }; an[0].Follow = true;
+            ed.TestRefreshBg(an);
+            var bg = an[0].Bg ?? new();
+            Log($"calamita edificio e volumi: segue {an[0].Follow} percorso {string.Join(" ", Enumerable.Range(0, bg.Count / 2).Select(k => $"({F(bg[2 * k])},{F(bg[2 * k + 1])})"))}");
+            // «Aggancia bordi» spento sui muri e sui volumi: nessuna linea da seguire né punti a cui agganciarsi
+            // livello nascosto alla vista: non aggancia anche con «Aggancia bordi» acceso
+            muri.Visible = false; vol.Visible = false; an[0].Follow = true; ed.TestRefreshBg(an);
+            Log($"  livelli nascosti: segue {an[0].Follow} aggancio {ed.FindSnap(new V2(16, 0.05), 0.3, true) != null}");
+            muri.Visible = true; vol.Visible = true;
+            muri.Snap = false; vol.Snap = false; an[0].Follow = true; ed.TestRefreshBg(an);
+            Log($"  aggancia bordi spento: segue {an[0].Follow} aggancio {ed.FindSnap(new V2(16, 0.05), 0.3, true) != null}");
+        });
         Run("claude", () => {
             // strumento «disegna_elemento» (connettore per Claude): bordo con lato e larghezza, interasse, poligono
             var d = Data();

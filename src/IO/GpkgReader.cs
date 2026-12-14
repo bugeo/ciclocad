@@ -76,7 +76,13 @@ public class GpkgLayer : INotifyPropertyChanged
     public int Role
     {
         get => _role;
-        set { if (_role != value) { _role = value; OnChanged(); OnChanged(nameof(Special)); } }
+        set
+        {
+            if (_role == value) return;
+            // «Aggancia bordi» non toccato a mano segue il nuovo ruolo (es. passando a «Edifici 3D» si spegne)
+            if (_snap == DefaultSnap(_role)) Snap = DefaultSnap(value);
+            _role = value; OnChanged(); OnChanged(nameof(Special));
+        }
     }
 
     /// <summary>Ruolo «attivo» (muri, marciapiedi, edifici 3D): nell'elenco dei livelli il riquadro è più chiaro.</summary>
@@ -87,8 +93,23 @@ public class GpkgLayer : INotifyPropertyChanged
     public bool Visible
     {
         get => _visible;
-        set { if (_visible != value) { _visible = value; OnChanged(); } }
+        set { if (_visible != value) { _visible = value; OnChanged(); OnChanged(nameof(SnapActive)); } }
     }
+
+    bool _snap = true;
+    /// <summary>
+    /// «Aggancia bordi»: i punti si agganciano alle sue linee e la calamita le segue. Spento in modo predefinito per i
+    /// volumi degli edifici 3D, che dividono gli edifici con linee interne.
+    /// </summary>
+    public bool Snap
+    {
+        get => _snap;
+        set { if (_snap != value) { _snap = value; OnChanged(); OnChanged(nameof(SnapActive)); } }
+    }
+    /// <summary>Il livello aggancia davvero: «Aggancia bordi» acceso e livello visibile.</summary>
+    public bool SnapActive => _snap && _visible;
+    /// <summary>Valore iniziale di «Aggancia bordi» secondo il ruolo.</summary>
+    public static bool DefaultSnap(int role) => role != 4;
 
     public event PropertyChangedEventHandler? PropertyChanged;
     void OnChanged([CallerMemberName] string? n = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
@@ -306,6 +327,7 @@ public static class GpkgReader
                 foreach (var (x, y) in rp) layer.Points.Add(proj(x, y) - data.Origin);
             data.Box = data.Box.Union(layer.Box);
             layer.Role = (int)GuessRole(layer);
+            layer.Snap = GpkgLayer.DefaultSnap(layer.Role);
             data.Layers.Add(layer);
         }
         return data;

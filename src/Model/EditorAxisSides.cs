@@ -329,6 +329,15 @@ public partial class Editor
     /// <summary>Disegno di un nuovo tracciato: dopo il secondo punto si prosegue in «Modifica linea» dall'ultima vertebra.</summary>
     public bool DrawSession;
 
+    /// <summary>Fine del disegno del tracciato restando in «Modifica linea» (tutte le vertebre, calamite, pulsanti S/I).</summary>
+    public void DrawToEditLine()
+    {
+        if (Mode != Mode.EditLine || !DrawSession) return;
+        EditExtend = 0; ExtendSide = 0; ExtendPicking = false; DrawSession = false; EditSel = -1;
+        Message = "Modifica linea: trascina i punti e i nodi delle vertebre; «Fine modifica» per finire.";
+        NotifyAll();
+    }
+
     void ContinueAsElement()
     {
         TraceFinish();
@@ -345,6 +354,21 @@ public partial class Editor
         + "clic su un altro nodo dell'ultima vertebra per proseguire da lì; doppio clic, Invio o Esc per finire.";
 
     /// <summary>Durante il proseguimento: clic su un nodo della vertebra di testa = si prosegue da quel nodo (nessun punto aggiunto).</summary>
+    /// <summary>
+    /// «Disegno tracciato»: il clic cade sull'elemento che si sta disegnando (dentro, sui bordi o sull'interasse), lontano
+    /// dalla testa da cui si prosegue. Allora il disegno finisce e si passa a «Modifica linea».
+    /// </summary>
+    public bool HitsDrawnElement(V2 w, double tol)
+    {
+        if (!DrawSession || EditExtend == 0 || (AxisEditElement ?? Selected) is not { } e || e.Guide.Count < 2) return false;
+        var head = EditExtend > 0 ? e.Guide[^1] : e.Guide[0];
+        if (V2.Dist(w, head) <= e.MaxProfileWidth / 2 + 2 * tol) return false;   // vicino alla testa: si prosegue
+        if (e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, w)) return true;
+        foreach (var l in new[] { e.Inner, e.Outer, e.Guide })
+            if (l.Count >= 2 && PL.Project(l, w).Distance <= tol) return true;
+        return false;
+    }
+
     public bool SwitchExtendNode(V2 w, double tol)
     {
         if (Mode != Mode.EditLine || EditExtend == 0) return false;
@@ -466,6 +490,7 @@ public partial class Editor
         var w = new V2(x, y); const double tol = 0.02;
         foreach (var (layer, idx, r) in Data.RingsWithRole(CicloCAD.IO.LayerRole.Muri, CicloCAD.IO.LayerRole.Marciapiedi, CicloCAD.IO.LayerRole.Sfondo, CicloCAD.IO.LayerRole.Edifici3D, CicloCAD.IO.LayerRole.Recinzioni))
         {
+            if (!layer.Snap || !layer.Visible) continue;   // «Aggancia bordi» spento, o livello nascosto alla vista
             if (!r.Box.Contains(w, tol)) continue;
             var pts = r.Pts; int n = pts.Count, segs = r.Closed ? n : n - 1;
             double acc = 0; SnapInfo? best = null; double bd = tol;
@@ -495,18 +520,32 @@ public partial class Editor
         var la = BgLinesAt(pa.X, pa.Y);
         if (la.Count == 0) return null;
         var lb = BgLinesAt(pb.X, pb.Y);
-        (SnapInfo, SnapInfo)? best = null; double bl = double.MaxValue;
+        // nei dati regionali le linee si sovrappongono spesso (edifici e loro volumi, marciapiedi e aree stradali):
+        // vince il livello con il ruolo più adatto, a parità il percorso più corto
+        double chord = V2.Dist(pa, pb);
+        (SnapInfo, SnapInfo)? best = null; int bp = int.MaxValue; double bl = double.MaxValue;
         foreach (var sa in la)
             foreach (var sb in lb)
             {
                 if (!sa.SameLine(sb)) continue;
                 var path = new List<V2> { sa.P }; path.AddRange(FollowPath(sa, sb)); path.Add(sb.P);
                 double len = PL.Length(path);
-                if (len < bl) { bl = len; best = (sa, sb); }
+                if (len > 1.5 * chord + 2) continue;   // giro o punta: non vale
+                int pr = BgPriority(sa.Layer);
+                if (pr < bp || pr == bp && len < bl) { bp = pr; bl = len; best = (sa, sb); }
             }
-        double chord = V2.Dist(pa, pb);
-        return best != null && bl <= 1.5 * chord + 2 ? best : null;
+        return best;
     }
+
+    /// <summary>Ordine di preferenza tra linee sovrapposte: muri, marciapiedi, recinzioni, sfondo, volumi 3D.</summary>
+    static int BgPriority(CicloCAD.IO.GpkgLayer? l) => (CicloCAD.IO.LayerRole?)l?.Role switch
+    {
+        CicloCAD.IO.LayerRole.Muri => 0,
+        CicloCAD.IO.LayerRole.Marciapiedi => 1,
+        CicloCAD.IO.LayerRole.Recinzioni => 2,
+        CicloCAD.IO.LayerRole.Sfondo => 3,
+        _ => 4
+    };
 
     /// <summary>Due nodi consecutivi dello stesso lato fermi sulla mappa, sulla stessa linea dello sfondo.</summary>
     internal bool BgPair(EdgeAnchor a, EdgeAnchor b)
@@ -524,6 +563,8 @@ public partial class Editor
     }
 
     /// <summary>Ricalcola i vertici della linea dello sfondo per ogni tratto con la calamita; senza più la coppia, si sgancia.</summary>
+    internal void TestRefreshBg(List<EdgeAnchor> an) => RefreshBgFollow(an);
+
     /// <summary>Per un poligono vale anche il tratto di chiusura (dall'ultimo punto al primo).</summary>
     void RefreshBgFollow(List<EdgeAnchor> an, bool polygon = false)
     {

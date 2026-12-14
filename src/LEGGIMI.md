@@ -98,11 +98,15 @@ e gli strumenti penna e testo.
 2. **Livelli** – aperta una mappa, al centro compare il riepilogo dei **livelli riconosciuti** dal nome (es. «Livelli
    riconosciuti (2/10)»: *Muri abitazioni (2)*, *Marciapiedi (1)*…, con muri, edifici 3D, marciapiedi, muretti e alberi).
    **Prosegui** (verde) li conferma così e si comincia a disegnare; **Modifica** apre a sinistra l'elenco dei livelli. Lì, per ogni livello, sotto al nome, scegli il ruolo (*Muri abitazioni*, *Marciapiedi*,
-   *Sfondo*, *Edifici 3D*, *Muretti e recinzioni* o *Nascosto*; il programma lo propone dal nome) e la casella **Visibile**
-   per vederlo o no sulla mappa (un livello non visibile conserva il suo ruolo: i muri continuano a
-   servire per l'aggancio). Premi **Conferma i livelli**: il riquadro si chiude in una riga di
-   riepilogo (con *Modifica* per riaprirlo) e in alto sulla mappa compare **+ Aggiungi**.
-   Ruoli e visibilità si salvano nel progetto.
+   *Sfondo*, *Edifici 3D*, *Muretti e recinzioni* o *Nascosto*; il programma lo propone dal nome). Accanto al ruolo due
+   interruttori (verdi se accesi, grigi se spenti): l'**occhio** per vedere o no il livello sulla mappa (un livello non
+   visibile conserva il suo ruolo, per esempio per il 3D, ma **non serve per l'aggancio**: la sua calamita diventa grigia e
+   barrata finché non lo rimetti visibile) e la **calamita** (*Aggancia bordi*):
+   accesa, i punti si agganciano alle sue linee e la calamita del bordo le segue; spenta (calamita barrata), il livello
+   si vede ma non attira i punti. È accesa per tutti i livelli tranne gli *Edifici 3D* (i volumi dividono gli edifici con
+   linee interne) e cambia da sola con il ruolo, finché non la tocchi. Premi
+   **Conferma i livelli**: il riquadro si chiude in una riga di riepilogo (con *Modifica* per riaprirlo) e in alto sulla
+   mappa compare **+ Aggiungi**. Ruoli, visibilità e aggancio si salvano nel progetto.
    *Muretti e recinzioni* (proposto per i livelli DBGT MN_MAU e MU_SOS, e per i nomi con «recinz», «muret»,
    «sostegn»): nel 3D diventano muri alti quanto dice l'attributo dell'altezza, altrimenti 1,5 m; quelli disegnati come
    linee diventano muri spessi 25 cm. Sulla mappa si vedono come lo sfondo; la *Manovra mezzo* li considera ostacoli.
@@ -150,7 +154,9 @@ e gli strumenti penna e testo.
        tre nodi (interasse, bordo sinistro, bordo destro) restano sempre attivi, cerchiati in arancione: quello da cui stai
        proseguendo è pieno. Ogni clic sulla mappa aggiunge un punto di quella linea; un clic su un altro dei tre nodi cambia
        la linea da cui prosegui (per esempio parti dal bordo destro e continui dal sinistro). Doppio clic (anche sul punto
-       centrale dell'ultima vertebra), Invio, Esc o il pulsante verde **Fine tracciato** (in fondo al riquadro) per finire. Lo stato della finestra
+       centrale dell'ultima vertebra), Invio, Esc o il pulsante verde **Fine tracciato** (in fondo al riquadro) per finire;
+       anche un clic sull'elemento che stai disegnando (dentro, sui bordi o sull'interasse, lontano dai tre nodi dell'ultima
+       vertebra) finisce il disegno e passa a *modifica linea* (tutte le vertebre, le calamite e i pulsanti S/I). Lo stato della finestra
        è *disegno tracciato* (senza pulsanti di contesto in alto; sulla mappa si vedono solo i punti cliccati e i tre nodi
        dell'ultima vertebra, senza il nome dell'elemento né le calamite); in *Modifica la linea* è *modifica linea*.
      - **Bordo sinistro** / **Bordo destro**: disegni uno dei due bordi dell'elemento (es. un marciapiede lungo i muri,
@@ -190,7 +196,10 @@ e gli strumenti penna e testo.
        un clic e il tratto si sgancia (diventa dritto tra le due vertebre, che restano agganciate); sul tratto sganciato
        compare la **calamita**, che lo fa seguire di nuovo. Vale anche per le **linee dello sfondo** (muri, marciapiedi,
        recinzioni e gli altri livelli della mappa): se i due nodi dello stesso lato sono fermi sulla stessa linea della
-       mappa, tra loro il bordo ne segue il percorso (spigoli compresi), con la stessa calamita per sganciarlo. Le icone
+       mappa, tra loro il bordo ne segue il percorso (spigoli compresi), con la stessa calamita per sganciarlo. Dove più
+       linee della mappa si sovrappongono (succede spesso nei dati regionali: edifici e loro volumi, marciapiedi e aree
+       stradali) vale quella del livello più adatto: muri, poi marciapiedi, recinzioni, sfondo, edifici 3D. Si seguono solo i
+       livelli con la calamita (*Aggancia bordi*) accesa (vedi *Livelli*). Le icone
        si vedono solo in *Modifica linea*. *Aggiungi a sinistra / a destra* crea un elemento con due sole vertebre, ai capi, che segue tutto il
        bordo dell'elemento di partenza.
        **Doppio clic** sull'interasse o su uno dei due bordi: aggiunge lì un punto, cioè una nuova vertebra.
@@ -222,7 +231,7 @@ e gli strumenti penna e testo.
    linea. In tutte le modalità:
    - *Aggancia*: il punto si attacca a vertici e lati dei muri, dei marciapiedi esistenti, delle recinzioni e degli
      altri livelli dello sfondo, e degli **elementi già disegnati** (quadrato = vertice, X = lato).
-   - *Segui il contorno*: con due clic sullo stesso edificio o elemento, la linea ne segue il profilo
+   - *Segui il contorno* (spento all'avvio del programma): con due clic sullo stesso edificio o elemento, la linea ne segue il profilo
      (rientranze, sporgenze, spigoli) invece di andare dritta tra i due punti. Non si aggiungono punti: in un tracciato
      restano solo le vertebre dei clic e su quel tratto la calamita è attiva (vale anche per muri, marciapiedi e le altre
      linee della mappa). Per un elemento tutto attorno a un edificio: clic sui vertici e

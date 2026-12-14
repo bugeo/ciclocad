@@ -181,6 +181,37 @@
       <Setter Property="Background" Value="{StaticResource AccentBrush}" />
       <Setter Property="Foreground" Value="White" />
     </Style>
+    <!-- interruttori a icona dell'elenco dei livelli (occhio, calamita): acceso verde, spento grigio -->
+    <Style Selector="ToggleButton.layerflag">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Foreground" Value="{StaticResource TextTertiary}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ToggleButton.layerflag /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ToggleButton.layerflag:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#22FFFFFF" />
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    </Style>
+    <Style Selector="ToggleButton.layerflag:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#FF5EE09A" />
+    </Style>
+    <Style Selector="ToggleButton.layerflag:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#22FFFFFF" />
+      <Setter Property="Foreground" Value="#FF5EE09A" />
+    </Style>
+    <Style Selector="ToggleButton.layerflag:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource TextTertiary}" />
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
     <Style Selector="Button.mapbtn">
       <Setter Property="Background" Value="#FF262B33" />
       <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
