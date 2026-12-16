@@ -53,7 +53,7 @@ public partial class Editor
     {
         if (Mode != Mode.EditLine) return;
         // finito il disegno (in qualunque modo: Fine, Invio, ✕, Annulla) si torna a vedere tutte le vertebre
-        EditExtend = 0; EditSel = -1; ExtendPicking = false; ExtendSide = 0; DrawSession = false;
+        EditExtend = 0; EditSel = -1; ExtendPicking = false; ExtendSide = 0; DrawSession = false; _drawFromEdit = false;
         Mode = _editReturn;
         var edge = EditEdge; EditEdgeId = -1; EditEdgeId2 = -1;
         if (Mode == Mode.SetWidth) BuildPreview();
@@ -251,7 +251,7 @@ public partial class Editor
     public List<(int i, V2 at, bool on)> SmoothIcons()
     {
         var res = new List<(int, V2, bool)>();
-        if (DrawSession || Mode != Mode.EditLine || AxisEditElement is not { Guide.Count: >= 2 } e || EditEdge?.Anchors is not { } an) return res;
+        if (Mode != Mode.EditLine || AxisEditElement is not { Guide.Count: >= 2 } e || EditEdge?.Anchors is not { } an) return res;
         for (int i = 0; i + 1 < an.Count; i++)
         {
             if (an[i].Auto || an[i + 1].Auto || an[i].Follow) continue;
@@ -315,6 +315,7 @@ public partial class Editor
         if (Mode != Mode.EditLine) return;
         if (end == 0 && DrawSession) { FinishExtend(); return; }
         EditExtend = end; EditSel = -1; ExtendPicking = false;
+        if (end != 0) { DrawSession = true; _drawFromEdit = true; }   // prolungamento: «creazione tracciato»
         if (end == 0) ExtendSide = 0;
         Message = end > 0 ? "Clic sulla mappa per aggiungere punti alla fine della linea; Esc per smettere."
                           : "Clic sulla mappa per aggiungere punti all'inizio della linea; Esc per smettere.";

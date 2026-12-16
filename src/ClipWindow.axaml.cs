@@ -50,6 +50,10 @@ public partial class ClipWindow : Window
         SuggestBtn.Click += (_, _) => { ApplySuggestions(); RefreshList(); };
         NoneBtn.Click += (_, _) => { foreach (var l in _all) { l.Include = false; l.Show = false; } RefreshList(); };
 
+        NextBtn.Click += (_, _) => ShowStep(2);
+        BackToLayersBtn.Click += (_, _) => ShowStep(1);
+        BackToClipBtn.Click += (_, _) => ShowStep(2);
+        ClipNextBtn.Click += (_, _) => ShowStep(3);
         DrawClipBtn.Click += (_, _) => { if (ClipKindCard.IsVisible || Map.Tool != AreaTool.Pan) CancelDrawing(); else ClipKindCard.IsVisible = true; };
         ClipKindCloseBtn.Click += (_, _) => CancelDrawing();
         ClipRectBtn.Click += (_, _) => StartDrawing(AreaTool.Rect);
@@ -66,6 +70,8 @@ public partial class ClipWindow : Window
         SaveOpenBtn.Click += async (_, _) => await Save(true);
         CancelBtn.Click += (_, _) => _saveCts?.Cancel();
         Map.Margin = 20;
+        Map.ScaleBarLeft = 16;
+        NextBtn.IsEnabled = false;
 
         Opened += async (_, _) =>
         {
@@ -173,6 +179,7 @@ public partial class ClipWindow : Window
             if ((f.Length == 0 || l.Name.Contains(f, StringComparison.OrdinalIgnoreCase)) && (!only || l.Include))
                 _visible.Add(l);
         if (sel != null && _visible.Contains(sel)) LayersList.SelectedItem = sel;
+        UpdateNext();
     }
 
     void Layer_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -187,7 +194,7 @@ public partial class ClipWindow : Window
         {
             l.Show = l.Include;   // un solo segno: i livelli tenuti sono quelli che si vedono
             if (!l.Include) l.InArea = "";
-            UpdateCrs(); ScheduleCount(); Map.InvalidateVisual();
+            UpdateCrs(); ScheduleCount(); Map.InvalidateVisual(); UpdateNext();
         }
     }
 
@@ -239,6 +246,33 @@ public partial class ClipWindow : Window
         CrsText.Text = txt;
     }
 
+    // ───────────── passi: livelli → ritaglio ─────────────
+
+    int _step = 1;
+    const string ClipHint = "Disegna sulla mappa l'area da tenere: un rettangolo o un poligono.";
+
+    /// <summary>Passo 1 livelli, 2 ritaglio, 3 come tagliare e salvare: un solo riquadro a sinistra che cambia contenuto.</summary>
+    void ShowStep(int n)
+    {
+        if (n >= 2 && !_all.Any(l => l.Include)) { Status("Scegli almeno un livello da importare (o «Selezione automatica»)."); return; }
+        if (n == 1 && Map.Tool != AreaTool.Pan) CancelDrawing();
+        _step = n;
+        LayersStep.IsVisible = n == 1;
+        ClipStep.IsVisible = n == 2;
+        SaveStep.IsVisible = n == 3;
+        ClipNextBtn.IsVisible = Map.AreaClosed && Map.Area.Count >= 3;
+        LeftCard.VerticalAlignment = n == 1 ? Avalonia.Layout.VerticalAlignment.Stretch : Avalonia.Layout.VerticalAlignment.Top;
+        Status(n switch
+        {
+            1 => "Scegli i livelli da importare e premi «Prosegui».",
+            2 => Map.AreaClosed ? "Scegli «Rettangolo» o «Poligono» per rifare il ritaglio, oppure «Prosegui» per tenere quello disegnato." : "Scegli «Rettangolo» o «Poligono» e disegna sulla mappa l'area da tenere.",
+            _ => "Scegli come tagliare e premi «Salva e apri in CicloCAD»."
+        });
+    }
+
+    /// <summary>«Prosegui» si può premere solo con almeno un livello scelto.</summary>
+    void UpdateNext() => NextBtn.IsEnabled = _all.Any(l => l.Include);
+
     // ───────────── area ─────────────
 
     /// <summary>«Disegna ritaglio» → rettangolo o poligono: il ritaglio di prima si toglie e si disegna quello nuovo.</summary>
@@ -248,6 +282,9 @@ public partial class ClipWindow : Window
         Map.ClearArea();
         Map.Tool = t;
         DrawClipBtn.Content = "Annulla ritaglio";
+        ClipStepHint.Text = t == AreaTool.Rect
+            ? "Trascina sulla mappa da un angolo all'altro del rettangolo. Esc annulla."
+            : "Clic sulla mappa per aggiungere i vertici, doppio clic o Invio per chiudere, Backspace toglie l'ultimo. Esc annulla.";
         Status(t == AreaTool.Rect
             ? "Trascina sulla mappa per disegnare il rettangolo. Tasto destro: sposta la mappa. Esc annulla."
             : "Clic per aggiungere i vertici, doppio clic o Invio per chiudere, Backspace per togliere l'ultimo. Tasto destro: sposta la mappa. Esc annulla.");
@@ -259,12 +296,13 @@ public partial class ClipWindow : Window
         ClipKindCard.IsVisible = false;
         if (Map.Tool != AreaTool.Pan && !Map.AreaClosed) Map.ClearArea();
         EndDrawing();
-        Status("Premi «Disegna ritaglio» per scegliere l'area da tenere.");
+        Status("Scegli «Rettangolo» o «Poligono» e disegna sulla mappa l'area da tenere.");
     }
 
     void EndDrawing()
     {
         Map.Tool = AreaTool.Pan;
+        ClipStepHint.Text = ClipHint;
         DrawClipBtn.Content = Map.AreaClosed ? "Ridisegna ritaglio" : "Disegna ritaglio";
         Map.Focus();
     }
@@ -272,12 +310,13 @@ public partial class ClipWindow : Window
     void UseSelectedExtent()
     {
         ClipKindCard.IsVisible = false;
-        if (LayersList.SelectedItem is not SourceLayer l) { Status("Seleziona un livello nell'elenco (clic sul nome), poi «Disegna ritaglio» → «Usa l'estensione del livello selezionato»."); return; }
+        if (LayersList.SelectedItem is not SourceLayer l) { Status("Torna ai livelli, seleziona un livello nell'elenco (clic sul nome), poi «Prosegui» → «Usa l'estensione del livello selezionato»."); return; }
         if (l.Extent.IsEmpty) { Status($"L'estensione di {l.Name} non è nota: spunta «Tieni» per calcolarla."); return; }
         var e = l.Extent;
         Map.SetRect(new V2(e.MinX, e.MinY) - _origin, new V2(e.MaxX, e.MaxY) - _origin);
         ZoomArea();
-        Status($"Area = estensione di {l.Name}.");
+        ShowStep(3);
+        Status($"Area = estensione di {l.Name}: scegli come tagliare e salva.");
     }
 
     void ApplyCoords()
@@ -295,8 +334,10 @@ public partial class ClipWindow : Window
     {
         // il riquadro con le opzioni di salvataggio compare quando il ritaglio è disegnato (e sparisce se lo si cancella)
         bool done = Map.AreaClosed && Map.Area.Count >= 3;
-        RightPanel.IsVisible = done;
-        if (done && Map.Tool != AreaTool.Pan) { EndDrawing(); Status("Ritaglio disegnato: scegli come salvarlo nel riquadro a destra."); }
+        bool drawing = Map.Tool != AreaTool.Pan;
+        ClipNextBtn.IsVisible = done;
+        if (done && drawing) { EndDrawing(); ShowStep(3); }   // appena finito di disegnare: si passa a «come tagliare e salva»
+        else if (!done && _step == 3) ShowStep(2);
         else if (!done && Map.Tool == AreaTool.Pan) DrawClipBtn.Content = "Disegna ritaglio";
         if (Map.Area.Count >= 3)
         {
@@ -375,13 +416,10 @@ public partial class ClipWindow : Window
         if (Options() is not { } o) { Status("Disegna prima l'area di interesse (rettangolo o poligono)."); return; }
         var first = _files.FirstOrDefault(f => f.EndsWith(".gpkg", StringComparison.OrdinalIgnoreCase)) ?? _files.First();
         var suggested = Path.GetFileNameWithoutExtension(first) + "_ritaglio.gpkg";
-        var dir = Path.GetDirectoryName(first)!;
-        if (Path.GetFullPath(dir).StartsWith(Path.GetFullPath(Importers.TempRoot), StringComparison.OrdinalIgnoreCase))
-        {
-            // dati estratti da uno zip: si propone una cartella vera, non quella temporanea
-            dir = Importers.DataFolder;
-            suggested = Importers.ZipNameOf(first) + "_ritaglio.gpkg";
-        }
+        // i ritagli si propongono tutti in Documenti\CicloCAD\Ritagli (si può comunque scegliere un'altra cartella)
+        var dir = Importers.ClipFolder;
+        if (Path.GetFullPath(first).StartsWith(Path.GetFullPath(Importers.TempRoot), StringComparison.OrdinalIgnoreCase))
+            suggested = Importers.ZipNameOf(first) + "_ritaglio.gpkg";   // dati estratti da uno zip: il nome dello zip
         var folder = await StorageProvider.TryGetFolderFromPathAsync(dir);
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {

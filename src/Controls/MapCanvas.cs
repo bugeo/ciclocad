@@ -139,13 +139,15 @@ public partial class MapCanvas : Control
     // migliaia di edifici. Quando la vista si ferma, l'immagine si rifà nitida alla nuova scala.
     static readonly bool NoBgCache = Environment.GetEnvironmentVariable("CICLOCAD_NO_BG_CACHE") == "1";   // solo per le misure
     Avalonia.Media.Imaging.RenderTargetBitmap? _bgBmp;
-    bool _bgBmpValid;
+    bool _bgBmpValid, _bgWeb;
     double _bgS, _bgCx, _bgCy, _bgRot; Size _bgSize; Matrix _bgM = Matrix.Identity;
     Avalonia.Threading.DispatcherTimer? _bgTimer;
 
     void DrawBackground(DrawingContext ctx)
     {
         var ed = _ed;
+        // con le foto aeree o OSM sotto, edifici e marciapiedi esistenti diventano semitrasparenti
+        using (ctx.PushOpacity(HasWebLayers && !Print ? 0.55 : 1))
         using (ctx.PushTransform(WorldToScreen))
         {
             if (_gOther != null) ctx.DrawGeometry(null, P(OtherStroke, 1), _gOther);
@@ -647,9 +649,11 @@ public partial class MapCanvas : Control
         var ed = _ed;
         if (ed == null) return;
         if (_bgDirty) BuildBackground();
+        DrawWebTiles(ctx);   // OpenStreetMap e ortofoto, sotto a tutto
 
         // sfondo: immagine pronta se la vista è la stessa; altrimenti quella vecchia scalata e spostata, e se ne prepara una nuova
         if (NoBgCache || Print) { DrawBackground(ctx); goto elements; }
+        if (_bgWeb != HasWebLayers) { _bgWeb = HasWebLayers; _bgBmpValid = false; }
         bool sameView = _bgBmpValid && _bgBmp != null && _bgS == _s && _bgCx == _cx && _bgCy == _cy && _bgRot == RotDeg && _bgSize == Bounds.Size;
         if (!_bgBmpValid || _bgBmp == null || _bgSize != Bounds.Size) { RebuildBackgroundBitmap(); sameView = _bgBmp != null; }
         if (_bgBmp != null)
@@ -919,21 +923,12 @@ public partial class MapCanvas : Control
             // interasse: per ogni punto, i due nodi sui bordi (rombi), collegati al punto da un tratteggio
             var sidePen = new Pen(SelBrush, 1, new DashStyle(new double[] { 3, 3 }, 0));
             bool axisEdit = ed.AxisEditElement != null;
-            // «Disegno tracciato»: si vedono solo i nodi cliccati (quello di aggancio di ogni vertebra) e i tre della vertebra di testa
-            int head = -1;
-            if (ed.DrawSession)
-            {
-                var keys = Enumerable.Range(0, an.Count).Where(k => !an[k].Auto).ToList();
-                if (keys.Count > 0) head = ed.EditExtend < 0 ? keys[0] : keys[^1];
-            }
             foreach (var (si, sl, sr, vs, att) in picking ? new() : ed.AxisVertebrae())
             {
                 var pl = ToScreen(sl); var pr2 = ToScreen(sr);
-                bool onlyClicked = ed.DrawSession && si != head;
-                if (!onlyClicked) ctx.DrawLine(sidePen, pl, pr2);
+                ctx.DrawLine(sidePen, pl, pr2);
                 foreach (var (q, sd) in new[] { (pl, 1), (pr2, -1) })
                 {
-                    if (onlyClicked && vs != sd) continue;
                     bool on = ed.AxisSideSel is { } asel && asel.i == si && asel.sd == sd;
                     double rd = on ? 6.5 : 5;
                     var g = new StreamGeometry();
@@ -945,7 +940,6 @@ public partial class MapCanvas : Control
             for (int i = 0; i < an.Count; i++)
             {
                 if (an[i].Auto || picking) continue;
-                if (ed.DrawSession && i != head && an[i].Vs != 0) continue;   // vertebra disegnata da un bordo: il punto dell'interasse non si vede
                 var sp = ToScreen(new V2(an[i].X, an[i].Y));
                 bool sel = i == ed.EditSel, end = !closedEdit && (i == 0 || i == an.Count - 1);
                 // interasse (vertebre): il nodo agganciato a un elemento è rosso dentro, gli altri bianchi
@@ -1061,6 +1055,7 @@ public partial class MapCanvas : Control
         }
 
         DrawScaleBar(ctx);
+        DrawWebCredits(ctx);
         DrawRotateTool(ctx);
     }
 
@@ -1435,11 +1430,13 @@ public partial class MapCanvas : Control
 
     void DrawScaleBar(DrawingContext ctx)
     {
+        if (_ed?.Data == null) return;   // senza dati la scala non dice niente
         double target = 120 / _s;
         double mag = Math.Pow(10, Math.Floor(Math.Log10(target)));
         double len = new[] { 1, 2, 5, 10 }.Select(k => k * mag).Last(v => v <= target * 1.0001);
         double px = len * _s;
         var o = new Point(16, Bounds.Height - 22 - ScaleBarLift);
+        if (HasWebLayers && !Print) ctx.DrawRectangle(ScaleBg, null, new Rect(o.X - 8, o.Y - 12, px + 64, 22), 4, 4);   // leggibile sopra le foto
         var pen = new Pen(TextBrush, 2);
         ctx.DrawLine(pen, o, o + new Vector(px, 0));
         ctx.DrawLine(pen, o + new Vector(0, -5), o + new Vector(0, 3));

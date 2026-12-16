@@ -221,19 +221,5 @@ public partial class MainWindow
     void SetupSupport()
     {
         SupportBtn.Click += async (_, _) => await OpenLink(SupportUrl);
-        DataSourcesBtn.Click += async (_, _) => await OpenLink(DataSourcesUrl);
-        _ = LoadSupportPhoto();
-    }
-
-    /// <summary>La foto è dentro il programma (Assets/supporto.jpg): niente internet.</summary>
-    Task LoadSupportPhoto()
-    {
-        try
-        {
-            using var st = typeof(MainWindow).Assembly.GetManifestResourceStream("CicloCAD.Assets.supporto.jpg");
-            if (st != null) { SupportPhoto.Source = new Avalonia.Media.Imaging.Bitmap(st); SupportPlaceholder.IsVisible = false; }
-        }
-        catch { }
-        return Task.CompletedTask;
     }
 }

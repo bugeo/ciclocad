@@ -32,6 +32,7 @@ public partial class View3D : Control
         public int[] G = Array.Empty<int>();          // figura di appartenenza (persone e veicoli)
         public float[] T = Array.Empty<float>();      // coordinate nell'atlante delle facciate (6 per triangolo; vuoto = senza texture)
         public SKColor[] CT = Array.Empty<SKColor>(); // colore da usare con la texture (luce e sfumatura dell'edificio su bianco)
+        public bool Ground;                           // foto a terra (OSM o ortofoto): texture sempre
         public int Count => C.Length;
     }
 
@@ -639,12 +640,14 @@ public partial class View3D : Control
         var eye = Eye();
         UpdateHidden(eye.x, eye.y, eye.z);
         double th = sw.Elapsed.TotalMilliseconds;
+        UpdateGround();
         var fr = Frame(eye);
         LastMs = sw.Elapsed.TotalMilliseconds; LastHideMs = th;
         ctx.Custom(new DrawOp(r, fr));
+        DrawWebCredits(ctx);
     }
 
-    record FrameData(SKPoint[] Pos, SKColor[] Col, float HorizonY, int Tris, SKPoint[]? Tex);
+    record FrameData(SKPoint[] Pos, SKColor[] Col, float HorizonY, int Tris, SKPoint[]? Tex, List<(SKImage img, SKPoint[] pos, SKPoint[] tex, SKColor[] col)>? Ground = null);
 
     FrameData Frame((double x, double y, double z) eye)
     {
@@ -685,7 +688,7 @@ public partial class View3D : Control
                 var col = m.C[t];
                 int zmm = (int)Math.Round(m.Z[t] * 1000); float ar = m.A[t];
                 var list = target ?? (m.Tall[t] ? tall : low);
-                bool tex = m.T.Length > 0 && _texOn;
+                bool tex = m.T.Length > 0 && (_texOn || m.Ground);
                 SKPoint T0 = tex ? new(m.T[6 * t], m.T[6 * t + 1]) : Atlas.W0, T1 = tex ? new(m.T[6 * t + 2], m.T[6 * t + 3]) : Atlas.W1, T2 = tex ? new(m.T[6 * t + 4], m.T[6 * t + 5]) : Atlas.W2;
                 if (tex && !(T0 == Atlas.W0 && T1 == Atlas.W1)) col = m.CT[t];
                 SKPoint S(double x, double y, double z) => new((float)(W / 2 + F * x / z), (float)(H / 2 - F * y / z));
@@ -716,6 +719,24 @@ public partial class View3D : Control
                     list.Add(((float)key, S(poly[0].x, poly[0].y, poly[0].z), S(poly[k].x, poly[k].y, poly[k].z), S(poly[k + 1].x, poly[k + 1].y, poly[k + 1].z), col, zmm, ar,
                         poly[0].t, poly[k].t, poly[k + 1].t));
             }
+        }
+        var ground = new List<(SKImage img, SKPoint[] pos, SKPoint[] tex, SKColor[] col)>();
+        foreach (var lv in _groundLv)
+        {
+            if (lv.Img == null || lv.Mesh == null) continue;
+            var gt = new List<(float key, SKPoint a, SKPoint b, SKPoint c, SKColor col, int z, float area, SKPoint ta, SKPoint tb, SKPoint tc)>();
+            Add(lv.Mesh, false, null, gt);
+            if (gt.Count == 0) continue;
+            var gp = new SKPoint[gt.Count * 3]; var gx = new SKPoint[gp.Length]; var gc = new SKColor[gp.Length];
+            int q = 0;
+            foreach (var tr in gt)
+            {
+                gp[q] = tr.a; gp[q + 1] = tr.b; gp[q + 2] = tr.c;
+                gx[q] = tr.ta; gx[q + 1] = tr.tb; gx[q + 2] = tr.tc;
+                gc[q] = gc[q + 1] = gc[q + 2] = SKColors.White;
+                q += 3;
+            }
+            ground.Add((lv.Img, gp, gx, gc));
         }
         Add(_foot, true);
         Add(_proj, false);
@@ -751,7 +772,7 @@ public partial class View3D : Control
             i += 3;
         }
         float horizon = (float)(H / 2 - F * Math.Tan(pr));
-        return new FrameData(pos, cols, horizon, n, _texOn ? texs : null);
+        return new FrameData(pos, cols, horizon, n, _texOn ? texs : null, ground.Count > 0 ? ground : null);
     }
 
     sealed class DrawOp : ICustomDrawOperation
@@ -774,6 +795,15 @@ public partial class View3D : Control
                 if (hy > 0) cv.DrawRect(0, 0, w, hy, sky);
             using (var ground = new SKPaint { Color = new SKColor(0xE9, 0xE7, 0xE1) })
                 if (hy < h) cv.DrawRect(0, Math.Max(0, hy), w, h - Math.Max(0, hy), ground);
+            // OpenStreetMap o ortofoto stese a terra, sotto a tutto: prima l'immagine larga, poi quella fine vicino
+            if (_f.Ground != null)
+                foreach (var (gimg, gp, gt, gc) in _f.Ground)
+                {
+                    using var gv = SKVertices.CreateCopy(SKVertexMode.Triangles, gp, gt, gc);
+                    using var gsh = gimg.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
+                    using var gpaint = new SKPaint { Color = SKColors.White, Shader = gsh };
+                    cv.DrawVertices(gv, SKBlendMode.Modulate, gpaint);
+                }
             if (_f.Tris == 0) return;
             using var verts = SKVertices.CreateCopy(SKVertexMode.Triangles, _f.Pos, _f.Tex, _f.Col);
             using var paint = new SKPaint { Color = SKColors.White, IsAntialias = true };

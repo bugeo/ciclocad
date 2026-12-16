@@ -30,7 +30,7 @@ partendo da un GeoPackage con i muri delle abitazioni, ed esportare il progetto 
 
 ## Flusso di lavoro
 
-0. **Dati di partenza** – dalla schermata iniziale, **Apri dati…** (o trascinando file e cartelle sulla finestra):
+0. **Dati di partenza** – dalla schermata iniziale (o da *File → Nuovo progetto*), **Importa livelli** (o trascinando file e cartelle sulla finestra):
    GeoPackage, shapefile, archivi `.zip` scaricati dalla Regione (anche uno dentro l'altro: si estraggono da soli in
    una cartella temporanea, pulita dopo una settimana), cartelle intere, GeoJSON, KML/KMZ, GML, DXF ASCII.
    - Se i dati pesano più di 25 MB il programma propone di **ritagliarne solo una parte** (*Ritaglia una parte*, consigliato)
@@ -45,31 +45,34 @@ partendo da un GeoPackage con i muri delle abitazioni, ed esportare il progetto 
      Il sistema di riferimento si riconosce solo se è Gauss-Boaga (EPSG 3003/3004 dall'intervallo delle coordinate).
      I codici numerici delle CTRN (diversi per ogni Regione) non sono ancora tradotti.
    - Non si leggono: File Geodatabase `.gdb` (esportalo in GeoPackage da QGIS) e DWG (salvalo come DXF).
-   - *File → Ritaglia dati…* apre direttamente il ritaglio, descritto qui sotto.
 
    **Ritaglia dati** (per file grandi, es. il DBGT comunale, e per tutti i formati diversi dal GeoPackage).
-   - *Aggiungi file* (o trascinali sulla finestra): gli stessi formati di *Apri dati…*, zip e cartelle compresi.
-   - **Livelli**: *Tieni* = il livello va nel file ritagliato e si vede sulla mappa (un solo segno).
-     Il programma propone i livelli utili (per il DBGT: `EDIFC_CR_EDF_IS` edifici, `EDI_MIN_CR_EDF_IS`
+   - Si apre dentro la finestra principale. In alto a sinistra **Indietro** (torna alla scelta del file) e il nome del
+     file caricato; in alto a destra **Annulla** (torna all'inizio). Altri file si possono trascinare sulla finestra.
+   - La mappa occupa tutta la finestra; a destra, sopra la mappa, un solo riquadro verde guida in tre passi
+     (la freccia in alto a sinistra del riquadro torna al passo prima).
+   - **Seleziona quali livelli importare**: la spunta = il livello va nel file ritagliato e si vede sulla mappa.
+     *Selezione automatica* spunta i livelli utili (per il DBGT: `EDIFC_CR_EDF_IS` edifici, `EDI_MIN_CR_EDF_IS`
      edifici minori, `AC_PED` marciapiedi, `AC_VEI` carreggiate, `AC_CIC` ciclabili, `EL_STR` assi,
-     `AR_STR`, `SV_STR`, `EL_DIV` cancellate, recinzioni e muretti, `MU_DIV_MU_DIV_SUP` muri divisori, e per il 3D `UN_VOL` con le altezze degli edifici e `ALBERO`). *Cerca* filtra l'elenco per nome.
-   - **Area**: all'inizio si vedono solo i livelli e la mappa. Il pulsante verde in alto **Disegna ritaglio** fa scegliere
-     *Rettangolo* (trascina), *Poligono* (clic sui vertici, doppio clic o Invio per chiudere) oppure *Usa l'estensione del
-     livello selezionato* (es. lo shapefile della zona di progetto); Esc annulla. Finito il ritaglio compare a destra il
-     riquadro con le coordinate E/N (si possono correggere a mano), il *Margine* (allarga l'area di qualche metro), *Cancella
-     ritaglio* e le opzioni di salvataggio. *Ridisegna ritaglio* ne disegna un altro al posto di quello.
+     `AR_STR`, `SV_STR`, `EL_DIV` cancellate, recinzioni e muretti, `MU_DIV_MU_DIV_SUP` muri divisori, e per il 3D `UN_VOL` con le altezze degli edifici e `ALBERO`). Sotto il codice di ogni livello del DBGT c'è cosa contiene, in italiano (es. *AC_VEI* → «Carreggiate»). I livelli doppi (stesse geometrie di un altro livello del file con più attributi, es. *AC_VEI_AC_VEI_SUP_SR* accanto ad *AC_VEI*) sono nascosti: *Mostra anche i livelli doppi*, in fondo all'elenco, li fa vedere. *Cerca* filtra l'elenco per codice o per descrizione. **Prosegui** (attivo solo con almeno un livello spuntato) passa al ritaglio.
+   - **Ritaglia solo la parte che ti interessa**: *Disegna un rettangolo* (clic su un angolo, poi sull'angolo opposto), *Disegna un poligono* (clic sui vertici, doppio clic o Invio per chiudere).
+     Scelto uno dei due, i pulsanti spariscono e compare **Procedi**, attivo solo a disegno finito; mentre si disegna il
+     riquadro ricorda cosa fare. A disegno finito i vertici si trascinano per correggerlo (nel rettangolo i due vertici cliccati, e resta rettangolo; nel poligono doppio clic su un lato aggiunge un vertice); a sinistra di *Procedi*, **Ridisegna** lo cancella e rimette i due pulsanti per scegliere rettangolo o poligono; Esc annulla e rimette i due pulsanti.
+   - **Scegli come tagliare e salva** (passo 3, dopo *Procedi*): la modalità di ritaglio e i pulsanti per salvare;
+     l'area viene allargata di 20 m su ogni lato. Il nome proposto finisce con `_ritaglio_` e data e ora
+     (`AAAAMMGGhhmmss`, es. `020030_mantova_2026-12-15_ritaglio_20261216153042.gpkg`).
    - Accanto a ogni livello compare quanti elementi cadono nell'area.
-   - **Salva**: in modo predefinito strade, marciapiedi e assi vengono tagliati sul bordo dell'area,
+   - **Modalità di ritaglio**: in modo predefinito strade, marciapiedi e assi vengono tagliati sul bordo dell'area,
      mentre gli edifici restano interi (servono completi per ricalcare i muri). In alternativa si può
      tagliare tutto o tenere tutto intero.
-   - *Salva e apri in CicloCAD* scrive il nuovo GeoPackage (con attributi, quote Z e sistema di
+   - *Salva e apri in CicloCAD* scrive il nuovo GeoPackage (proposto in *Documenti\CicloCAD\Ritagli*, si può scegliere un'altra cartella; con attributi, quote Z e sistema di
      riferimento) e lo apre per disegnare. Il file originale non viene mai modificato. I livelli
      vuoti nell'area non vengono salvati. Uno shapefile senza `.prj` viene salvato con il sistema di
      riferimento degli altri livelli (non viene riproiettato).
    - Esempio: il DBGT di Mantova (123 MB, 86 livelli) ritagliato sull'area dello shapefile AC_PED
      diventa un file di 2 MB con 8 livelli, in meno di un secondo.
 
-In alto ci sono i menu: **File** (Apri progetto, Apri dati, Ritaglia dati, Salva, Salva con nome, Condividi progetto),
+In alto ci sono i menu: **File** (Nuovo progetto, Apri progetto, Salva, Salva con nome, Condividi progetto, Reset; *Reset* riporta il programma come appena installato — impostazioni, recenti, ritagli recenti, OpenStreetMap e ortofoto — senza cancellare nessun file, e lo riavvia; *Nuovo progetto* — anche Ctrl+N — chiede se salvare le modifiche e mostra sopra la mappa la pagina *Nuovo progetto*: Indietro, Esc o un clic fuori tornano al progetto aperto),
 **Modifica** (Annulla, Ripeti),
 **Esporta** (DXF, 3D, CSV, PDF) e **Visualizza** (*Etichette con i nomi degli elementi*
 sulla mappa, attive o no; DXF con o senza contesto, con o senza etichette). Il riquadro con la **cornice verde** è quello su cui agire adesso (stessi colori e stessa
@@ -89,11 +92,17 @@ e gli strumenti penna e testo.
    **Crea nuovo progetto**. Sotto,
    **Progetti recenti**: gli ultimi 5 progetti `.ciclo` aperti (più quelli fissati con la **puntina**, che restano in alto;
    un secondo clic la toglie). Un file spostato o cancellato viene tolto dall'elenco.
-   **Crea nuovo progetto** porta alla pagina *Nuovo progetto* (con *Indietro* per tornare): **Importa mappa di base**
-   (gli stessi formati di *Apri dati…*, anche trascinandoli sulla finestra) e **Scarica la mappa del tuo comune** (apre la
-   pagina del wiki *Dati-cartografici-regionali* con i siti delle Regioni e i loro formati); sotto, **Mappe aperte di
-   recente**: le ultime 5 mappe di base aperte (non i progetti). Ctrl+O apre un progetto, Ctrl+S salva. Sotto il riquadro,
-   **CicloCAD è open source** con *Offrimi un caffè*. Aprendo una mappa il primo passo sono i livelli; aprendo un
+   **Crea nuovo progetto** guida passo per passo (tutti i riquadri hanno la stessa larghezza, *Indietro*, sotto il riquadro a sinistra, torna al passo prima):
+   1. *In quale comune si trova la zona da progettare?* Scrivendo, sotto la casella compaiono i comuni di cui i livelli
+      sono già pronti (elenco `comuni.csv` del repository *ciclocad-dati*); cliccarne uno, o **Procedi**, va avanti.
+   2. Se il comune è tra quelli pronti, *Scegli uno dei file disponibili*: **Scarica** lo salva in *Documenti\CicloCAD\Comuni* e
+      a download finito il pulsante diventa **Seleziona** (se era già scaricato è subito *Seleziona*; compaiono anche le
+      versioni scaricate in passato). *Preferisci usare un tuo file?* porta al caricamento.
+      Se il comune non è tra quelli pronti: *Carica il file contenente i livelli di strade, marciapiedi, edifici…*
+      (**Scegli il file…**: .gpkg, .shp, .dxf, .geojson, .kml, .gml, anche zip) e il link al wiki con i siti delle Regioni.
+   3. Il file scelto si apre nel **ritaglio**, dentro la finestra principale (*Annulla* in alto a destra torna indietro).
+   Ctrl+O apre un progetto, Ctrl+S salva. Sotto il riquadro,
+   il pulsante centrato *Se questo programma ti piace supportaci* (icona della tazzina). Aprendo una mappa il primo passo sono i livelli; aprendo un
    progetto salvato i livelli sono già impostati e il loro riquadro resta chiuso (*Modifica* lo riapre).
 2. **Livelli** – aperta una mappa, al centro compare il riepilogo dei **livelli riconosciuti** dal nome (es. «Livelli
    riconosciuti (2/10)»: *Muri abitazioni (2)*, *Marciapiedi (1)*…, con muri, edifici 3D, marciapiedi, muretti e alberi).
@@ -154,11 +163,13 @@ e gli strumenti penna e testo.
        tre nodi (interasse, bordo sinistro, bordo destro) restano sempre attivi, cerchiati in arancione: quello da cui stai
        proseguendo è pieno. Ogni clic sulla mappa aggiunge un punto di quella linea; un clic su un altro dei tre nodi cambia
        la linea da cui prosegui (per esempio parti dal bordo destro e continui dal sinistro). Doppio clic (anche sul punto
-       centrale dell'ultima vertebra), Invio, Esc o il pulsante verde **Fine tracciato** (in fondo al riquadro) per finire;
-       anche un clic sull'elemento che stai disegnando (dentro, sui bordi o sull'interasse, lontano dai tre nodi dell'ultima
-       vertebra) finisce il disegno e passa a *modifica linea* (tutte le vertebre, le calamite e i pulsanti S/I). Lo stato della finestra
-       è *disegno tracciato* (senza pulsanti di contesto in alto; sulla mappa si vedono solo i punti cliccati e i tre nodi
-       dell'ultima vertebra, senza il nome dell'elemento né le calamite); in *Modifica la linea* è *modifica linea*.
+       centrale dell'ultima vertebra), Invio, Esc o il pulsante verde **Fine tracciato** (in fondo al riquadro) per finire.
+       **Due modalità**: *creazione tracciato* (disegni un tracciato nuovo o ne **prolunghi** uno esistente) e *modifica
+       linea* (sposti i punti del tracciato). In creazione la finestra è nello stato *creazione tracciato* e il tracciato si vede
+       come in *modifica linea*: tutte le vertebre con i loro nodi, le calamite e i pulsanti S/I (che funzionano anche qui);
+       i tre nodi dell'ultima vertebra sono cerchiati in arancione. Un clic su **uno dei nodi del tracciato** (non quelli
+       dell'ultima vertebra) o sull'elemento stesso (dentro, sui bordi o sull'interasse) passa a *modifica linea*, con quel
+       punto selezionato.
      - **Bordo sinistro** / **Bordo destro**: disegni uno dei due bordi dell'elemento (es. un marciapiede lungo i muri,
        una ciclabile lungo un marciapiede). Sinistro e destro sono nel verso in cui disegni: col bordo sinistro l'elemento
        sta alla destra della linea, col bordo destro alla sinistra. **Finito il disegno l'elemento diventa sempre un
@@ -224,7 +235,9 @@ e gli strumenti penna e testo.
    «Aggiungi › Pista ciclabile › Tracciato › 1 bordo»: clic su una voce per tornare a quella scelta. Se annulli il
    disegno (Esc) torni alla scelta della modalità, con lo stesso tipo. Mentre disegni compaiono
    *Aggancia* e *Segui il contorno*. Durante il disegno: clic per ogni punto,
-   doppio clic, Invio o il pulsante verde **Fine tracciato** (largo, sotto gli altri; compare dal secondo punto) per finire, Backspace per togliere l'ultimo, Esc per annullare.
+   doppio clic, Invio o il pulsante verde **Fine tracciato** (in fondo al riquadro; compare dal secondo punto) per finire;
+   **Elimina ultimo punto**, pulsante in alto al centro della mappa che compare dal primo punto (o Backspace), toglie
+   l'ultimo punto, anche dopo il secondo punto, finché ne restano due; Esc o ✕ annullano.
    Finito il disegno premi **Salva** (o doppio clic, o Invio): l'elemento si salva subito, con la larghezza
    predefinita del tipo e dal lato proposto, e si apre *Elemento selezionato*, dove cambi larghezza, lato
    (*Inverti lato*), linea e tutto il resto. L'elemento a due bordi si salva appena finita la seconda
@@ -384,10 +397,11 @@ numero) e **Info** (estensione, superficie e larghezze).
     sinistro, bordo destro), cerchiati in arancione, con la scritta «Clicca uno di questi 3 nodi per proseguire.» e il
     puntatore a mano: un clic su uno di loro e si prosegue da lì; un clic altrove torna alla modifica della linea. Per
     una linea non a interasse si prosegue subito da quel capo.
-  - dopo il clic sul nodo da cui proseguire, ogni clic sulla mappa aggiunge un punto: partendo dall'interasse si
-    disegna l'interasse; partendo da un nodo di bordo si disegna quel bordo (l'interasse si mette a metà larghezza e
+  - dopo il clic sul nodo da cui proseguire si è in *creazione tracciato*, come quando si disegna un tracciato nuovo:
+    ogni clic sulla mappa aggiunge un punto; partendo
+    dall'interasse si disegna l'interasse, partendo da un nodo di bordo quel bordo (l'interasse si mette a metà larghezza e
     ogni nuova vertebra è agganciata col nodo di quel bordo, all'elemento sotto o fermo sulla mappa). Doppio clic
-    (sull'ultimo punto) o Esc smettono di aggiungere;
+    (sull'ultimo punto), Esc, **Fine tracciato** o un clic su un nodo del tracciato tornano a *modifica linea*;
   - il pulsante verde **Fine modifica** in fondo al riquadro (o Invio, o ✕) chiude la modifica e si torna all'elemento
     (le modifiche valgono subito); un clic fuori dalla linea non fa nulla (trascinando si sposta la mappa). I punti verdi sono agganciati a un altro elemento.
   Si usa dall'elemento selezionato e anche in «Aggiungi elemento», dopo aver disegnato la linea e prima
@@ -921,6 +935,22 @@ legge l'angolo; un altro clic su *Ruota*, o Esc, toglie l'asticella. Quando il d
 un terzo pulsante con l'angolo (es. «+30° · N ↑»): premilo per tornare con il nord in alto. La rotazione
 cambia solo la vista (coordinate, DXF, 3D ed esportazioni non cambiano) e si salva nel progetto.
 
+**Mappe di sfondo (OSM e ortofoto)**: in basso a destra, accanto a **3D**, due pulsanti mettono una mappa da internet
+sotto il disegno (edifici e marciapiedi esistenti diventano semitrasparenti per lasciarla vedere). Gli stessi pulsanti ci
+sono anche nella **vista 3D**, dove la mappa è stesa a terra sotto edifici ed elementi (più definita vicino al punto guardato):
+- **OSM** accende e spegne la mappa OpenStreetMap;
+- il pulsante con il **satellite** apre il riquadro **Ortofoto**: ogni servizio ha un occhio per accenderlo o spegnerlo
+  (in alto quelli della zona del progetto, sotto le altre regioni). Ci sono le ortofoto AGEA della Lombardia (2021, 2018-2019,
+  2015, 2012), quelle nazionali AGEA 2012 e i servizi di Piemonte, Emilia-Romagna, Toscana e Alto Adige. Se un servizio ha
+  più livelli (anni diversi) compare un menu per sceglierlo. **Opacità** rende le foto più o meno trasparenti;
+  in **Aggiungi un servizio WMS** si incolla il link di qualsiasi servizio WMS (anche quello «GetCapabilities»): resta
+  nell'elenco, sotto *Link aggiunti*, e si toglie con ✕.
+
+Le immagini arrivano a pezzi mentre ti sposti e restano qualche giorno in una cartella del PC, così tornando sulla stessa
+zona compaiono subito. Servono internet e un servizio che risponda: se non risponde, nel riquadro compare il motivo.
+Le foto sono **solo mostrate** sulla mappa (le licenze delle ortofoto AGEA non ne permettono la copia): non finiscono in PDF,
+DXF, 3D o pacchetti. In basso a sinistra compare sempre la fonte. Le scelte restano tra un avvio e l'altro.
+
 **Vista 3D**: il pulsante **3D** in basso a destra, accanto ad *Adatta vista*, mostra la mappa in tre dimensioni: edifici
 con le altezze dei dati e le facciate (finestre, persiane, vetrine e portoni, le stesse dell'esportazione 3D), elementi del progetto
 rialzati con i cordoli, segnaletica e alberi. Si guarda e basta: per disegnare e modificare si torna al 2D (pulsante **2D**, oppure *Aggiungi elemento*).
@@ -1097,7 +1127,7 @@ lo segnala e propone **Salva**, **Non salvare** o **Annulla** (resta nel program
 
 - **È il formato standard dei dati geografici vettoriali** (standard OGC). QGIS, ArcGIS, GDAL, AutoCAD Map
   e i portali cartografici delle regioni lo leggono e lo scrivono. Molti comuni e regioni distribuiscono già il
-  DBGT in GeoPackage, oppure in shapefile, che *Ritaglia dati* converte.
+  DBGT in GeoPackage, oppure in shapefile, che il ritaglio converte.
 - **Un solo file** contiene tutti i livelli (edifici, marciapiedi, assi stradali, alberi…) con i loro attributi
   e il sistema di riferimento. Non ci sono file accessori da tenere insieme, come per lo shapefile
   (`.shp`, `.dbf`, `.shx`, `.prj`).

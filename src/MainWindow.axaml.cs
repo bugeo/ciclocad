@@ -155,12 +155,13 @@ public partial class MainWindow : Window
         DivAutoBtn.Click += (_, _) => { if (_ed.Selected is { } se) _ed.SetSelectedDividers(-1, se.DividerStyle); };
         ElementsList.ItemsSource = _rows;
 
-        OpenGpkgBtn.Click += async (_, _) => await OpenGpkg();
-        ClipMenu.Click += (_, _) => OpenClip(Array.Empty<string>());
-        OpenGpkgMenu.Click += async (_, _) => await OpenGpkg();
+        NewProjMenu.Click += async (_, _) => await NewProjectFromMenu();
+        ResetMenu.Click += async (_, _) => await ResetProgram();
+        StartVeil.PointerPressed += (_, e) => { CloseStartOverlay(); e.Handled = true; };
         OpenProjMenu.Click += async (_, _) => await OpenProject();
         SetupDrop();
         SetupSupport();
+        SetupComuni();
         ConfirmLayersBtn.Click += (_, _) =>
         {
             _layersConfirmed = true;
@@ -203,6 +204,7 @@ public partial class MainWindow : Window
         SectionNameBox.LostFocus += (_, _) => RenameSection();
         Closing += async (_, e) => await OnClosingAsk(e);
         InitMcp();
+        InitOrtho();
         Map.PhotoClicked += r => _ = OpenPhotoRef(r);
         Map.StreetViewRequested += (w, heading) => _ = OpenStreetView(w, heading);
         VrMenu.Click += (_, _) => OpenVr();
@@ -220,9 +222,8 @@ public partial class MainWindow : Window
             new Export3DWindow(_ed.Project, _ed.Data).ShowDialog(this);
         };
         OpenProjBtn.Click += async (_, _) => await OpenProject();
-        // schermata di avvio: «Crea nuovo progetto» porta alla scelta della mappa di base, «Indietro» torna
+        // schermata di avvio: «Crea nuovo progetto» porta alla scelta dei livelli di base, «Indietro» torna
         NewProjBtn.Click += (_, _) => ShowStartPage(true);
-        StartBackBtn.Click += (_, _) => ShowStartPage(false);
         SaveProjMenu.Click += async (_, _) => await SaveProject(direct: true);
         SaveAsProjMenu.Click += async (_, _) => await SaveProject();
         ShareProjMenu.Click += (_, _) =>
@@ -281,7 +282,14 @@ public partial class MainWindow : Window
         ConvTwoBtn.Click += (_, _) => _ed.ConvertSelected(Editor.TrackKind.TwoBorders);
         EditSelLine2Btn.Click += (_, _) => { _ed.EditOtherLine = true; _ed.StartEditLine(); _ed.EditOtherLine = false; Map.Focus(); };
         EditDraftLineBtn.Click += (_, _) => { _ed.StartEditLine(); Map.Focus(); };
-        FinishEditBtn.Click += (_, _) => { if (_ed.EditExtend != 0) _ed.FinishExtend(); if (_ed.Mode == Mode.EditLine) _ed.FinishEditLine(); Map.Focus(); };
+        // «Fine tracciato» chiude la creazione (nuovo tracciato: si torna all'elemento; prolungamento: a «Modifica linea»);
+        // «Fine modifica» chiude la modifica della linea
+        FinishEditBtn.Click += (_, _) =>
+        {
+            if (_ed.DrawSession) _ed.FinishExtend();
+            else { if (_ed.EditExtend != 0) _ed.FinishExtend(); if (_ed.Mode == Mode.EditLine) _ed.FinishEditLine(); }
+            Map.Focus();
+        };
         CloseEditLineBtn.Click += (_, _) => { if (_ed.Mode == Mode.EditLine) _ed.FinishEditLine(); Map.Focus(); };
         CloseSelBtn.Click += (_, _) =>
         {
@@ -359,10 +367,9 @@ public partial class MainWindow : Window
         AddCrumbKindBtn.Click += (_, _) => { StopDraft(); _kind = 0; _sub = 0; _drawStarted = false; UpdatePanels(); };
         AddCrumbSubBtn.Click += (_, _) => { StopDraft(); _sub = 0; _drawStarted = false; UpdatePanels(); };
         BuildTypeList();
-        TraceUndoBtn.Click += (_, _) => _ed.TraceUndo();
+        UndoPointBtn.Click += (_, _) => { if (_ed.Mode == Mode.Trace) _ed.TraceUndo(); else _ed.DrawUndo(); Map.Focus(); };
         MatchHostBtn.Click += (_, _) => { _ed.MatchFirstHostLength(); Map.Focus(); };
         TraceFinishBtn.Click += (_, _) => _ed.TraceFinish();
-        TraceCancelBtn.Click += (_, _) => _ed.TraceCancel();
         SnapCheck.IsCheckedChanged += (_, _) => _ed.SnapOn = SnapCheck.IsChecked == true;
         _ed.FollowOn = false;   // «Segui il contorno» spento all'avvio: si accende quando serve
         FollowCheck.IsCheckedChanged += (_, _) => _ed.FollowOn = FollowCheck.IsChecked == true;
@@ -488,6 +495,7 @@ public partial class MainWindow : Window
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
         {
             if (e.Key == Key.O) { _ = OpenProject(); e.Handled = true; return; }
+            if (e.Key == Key.N) { _ = NewProjectFromMenu(); e.Handled = true; return; }
             // Ctrl+Z / Ctrl+Y (⌘ sul Mac): annulla e ripeti, tranne mentre si scrive in una casella di testo
             if ((e.Key == Key.Z || e.Key == Key.Y) && FocusManager?.GetFocusedElement() is not TextBox && !PhotoHost.IsVisible)
             {
@@ -500,6 +508,8 @@ public partial class MainWindow : Window
         switch (e.Key)
         {
             case Key.Escape:
+                if (_startOverlay) { CloseStartOverlay(); e.Handled = true; break; }
+                if (OrthoBtn.IsChecked == true) { OrthoBtn.IsChecked = false; e.Handled = true; break; }
                 if (RotateBtn.IsChecked == true) { RotateBtn.IsChecked = false; e.Handled = true; break; }
                 if (_ed.PickType != null && _ed.Mode == Mode.Idle) { _ed.StopPickFor(); _kind = 0; UpdatePanels(); e.Handled = true; break; }
                 if (_ed.Mode is Mode.PlaceMarking or Mode.PlaceDriveway or Mode.PlaceManeuver or Mode.PlacePoint or Mode.HideFeatures) { _ed.CancelDraft(); Map.InvalidateBackground(); e.Handled = true; break; }
@@ -525,6 +535,7 @@ public partial class MainWindow : Window
                 e.Handled = true; break;
             case Key.Back:
                 if (_ed.Mode == Mode.Trace) { _ed.TraceUndo(); e.Handled = true; }
+                else if (_ed.CanDrawUndo) { _ed.DrawUndo(); e.Handled = true; }
                 else if (_ed.Mode == Mode.PlaceMarking) { _ed.CrossUndo(); e.Handled = true; }
                 else if (_ed.Mode == Mode.PlaceManeuver) { _ed.ManeuverUndo(); e.Handled = true; }
                 else if (_ed.Mode == Mode.PlaceDriveway && _ed.DrivewayPts.Count > 0) { _ed.DrivewayPts.RemoveAt(_ed.DrivewayPts.Count - 1); _ed.NotifyRedraw(); e.Handled = true; }
@@ -785,8 +796,13 @@ public partial class MainWindow : Window
             // Guida: un riquadro alla volta ha la cornice verde
             bool hasData = _ed.Data != null;
             bool draftingNow = _ed.Mode == Mode.SetWidth;
-            StartCard.IsVisible = !hasData;
-            if (hasData && StartNewPage.IsVisible) ShowStartPage(false);
+            if (_startOverlay && !ReferenceEquals(_ed.Data, _overlayData)) CloseStartOverlay();   // aperto il nuovo progetto
+            StartCard.IsVisible = !hasData || _startOverlay;
+            // senza progetto: niente colonna di sinistra né barra in fondo, la schermata iniziale al centro della finestra
+            if (!hasData && !_noDataChrome) { _noDataChrome = true; LeftColumn.IsVisible = false; MainStatusBar.IsVisible = false; ShowStartBg(true); }
+            else if (hasData && _noDataChrome) { _noDataChrome = false; LeftColumn.IsVisible = true; MainStatusBar.IsVisible = true; ShowStartBg(false); }
+            StartVeil.IsVisible = _startOverlay;
+            if (hasData && !_startOverlay && (StartNewPage.IsVisible || StartComunePage.IsVisible || StartUploadPage.IsVisible)) ShowStartPage(false);
             if (!hasData) UpdateRecentList();
             UpdateUndoMenu();
             // nessun elemento ancora: «+ Nuovo» verde e cornice verde sul riquadro Elementi
@@ -795,6 +811,8 @@ public partial class MainWindow : Window
             NewElemListBtn.Classes.Set("primary", noElems);
             NewElemListBtn.IsEnabled = hasData && _layersConfirmed && _ed.Mode == Mode.Idle;
             ViewBtns.IsVisible = hasData;
+            if (!hasData) OrthoBtn.IsChecked = false;
+            OrthoCheckData();
             if (!hasData && Map3D.IsVisible) Toggle3D();
             TopBtns.IsVisible = !Map3D.IsVisible;
             Top3DBtns.IsVisible = Map3D.IsVisible;
@@ -849,8 +867,10 @@ public partial class MainWindow : Window
                 FinishEditText.Text = _ed.DrawSession ? "Fine tracciato" : "Fine modifica";
                 EditLineInfo.Text = $"{ean.Count(a => !a.Auto)} punti chiave · {M(PL.Length(eedge.Points))}"
                     + (_ed.EditExtend > 0 ? " · aggiungi punti alla fine" : _ed.EditExtend < 0 ? " · aggiungi punti all'inizio" : "");
-                EditLineTitle.Text = _ed.DrawSession ? "Disegno tracciato" : _ed.EditIsPolygon ? "Modifica poligono" : _ed.EditEdge2 != null ? "Modifica le due linee" : "Modifica linea";
-                EditLineHelp.Text = _ed.AxisEditElement != null
+                EditLineTitle.Text = _ed.DrawSession ? "Creazione tracciato" : _ed.EditIsPolygon ? "Modifica poligono" : _ed.EditEdge2 != null ? "Modifica le due linee" : "Modifica linea";
+                EditLineHelp.Text = _ed.DrawSession
+                    ? "Clic sulla mappa per ogni nuovo punto · clic su uno dei tre nodi dell'ultima vertebra per proseguire da lì · clic su un altro nodo o sul tracciato: si passa a «Modifica linea» · doppio clic, Invio o «Fine tracciato» per finire."
+                    : _ed.AxisEditElement != null
                     ? "Trascina un punto o un nodo di bordo per spostare la vertebra (Ctrl: cambia la larghezza) · clic su un punto e Canc per toglierlo · doppio clic sull'interasse o su un bordo: nuova vertebra · pulsante «S» a metà di un tratto: curva dolce («I»: di nuovo dritto) · doppio clic su un punto: curva con maniglie. I nodi rossi sono agganciati."
                     : _ed.EditIsPolygon
                     ? "Trascina un punto per spostarlo · Canc per toglierlo · doppio clic sul contorno per inserirne uno · doppio clic su un punto per renderlo curvo (trascina le maniglie) o tornare spigolo."
@@ -875,6 +895,8 @@ public partial class MainWindow : Window
             // nello stato «disegno tracciato» nessun pulsante di contesto in alto
             CutBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && !_ed.DrawSession && (_ed.Mode == Mode.Cut || _ed.Mode is Mode.Idle or Mode.EditLine or Mode.PickVar && Editor.CanCut(_ed.Selected) && _ed.MultiSel.Count == 0);
             CutBtn.IsChecked = _ed.Mode == Mode.Cut;
+            // «Elimina ultimo punto»: pulsante di contesto mentre si disegna una linea, dal primo punto
+            UndoPointBtn.IsVisible = _ed.Mode == Mode.Trace && _ed.TracePts.Count > 0 || _ed.CanDrawUndo;
             MapAddBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && _ed.Mode == Mode.Idle && !groupSel && !editGroup && _ed.SelectedMarking == null && _ed.SelectedDriveway == null && _ed.SelectedManeuver == null && !_ed.HasPick;
             MapDriveBtn.IsVisible = false;   // segnaletica e ingombri stanno nel riquadro «Aggiungi»
             // in basso a sinistra: che cosa mostrare (sempre, con i dati aperti e la mappa in 2D)
@@ -1472,7 +1494,7 @@ public partial class MainWindow : Window
             : _ed.Mode == Mode.Cut ? ("taglio elemento", "#FFE5484D")
             : _ed.Mode == Mode.PickSection || _ed.SelectedSection != null ? ("edit sezione", "#FFFFB547")
             // disegno di un tracciato (dal primo punto fino alla fine del proseguimento) e modifica della linea
-            : _ed.DrawSession || _ed.Mode == Mode.Trace && _ed.DrawingElement && !_ed.DraftPolygon ? ("disegno tracciato", "#FF00E676")
+            : _ed.DrawSession || _ed.Mode == Mode.Trace && _ed.DrawingElement && !_ed.DraftPolygon ? ("creazione tracciato", "#FF00E676")
             : _ed.Mode == Mode.EditLine ? ("modifica linea", "#FF4CC2FF")
             : _addOpen || placing || _ed.HasPick ? ("aggiunta elemento", "#FF00E676")
             : _ed.Mode is Mode.EditLine or Mode.PickVar || _ed.Selected != null || _ed.SelectedMarking != null || _ed.SelectedDriveway != null || _ed.SelectedManeuver != null ? ("modifica elemento", "#FF4CC2FF")
@@ -1505,10 +1527,56 @@ public partial class MainWindow : Window
 
     string _recentSig = "";
 
+    bool _startOverlay, _noDataChrome;
+
+    /// <summary>Immagine di sfondo della schermata iniziale (Assets/sfondo_avvio.jpg, dentro il programma).</summary>
+    void ShowStartBg(bool on)
+    {
+        if (on && StartBgImage.Source == null)
+        {
+            try
+            {
+                using var st = typeof(MainWindow).Assembly.GetManifestResourceStream("CicloCAD.Assets.sfondo_avvio.jpg");
+                if (st != null) StartBgImage.Source = new Avalonia.Media.Imaging.Bitmap(st);
+            }
+            catch { }
+        }
+        StartBg.IsVisible = on;
+    }
+    object? _overlayData;
+
+    /// <summary>File → Nuovo progetto: con un progetto aperto (dopo aver chiesto delle modifiche non salvate) mostra sopra la mappa la pagina «Nuovo progetto».</summary>
+    async Task NewProjectFromMenu()
+    {
+        if (_ed.Data == null) { ShowStartPage(true); return; }
+        if (HasUnsavedChanges)
+        {
+            var r = await AskUnsaved();
+            if (r == 0) return;
+            if (r == 2 && !await SaveProject(direct: true)) return;
+        }
+        _startOverlay = true;
+        _overlayData = _ed.Data;
+        UpdateRecentList();
+        ShowStartPage(true);
+        StartCard.IsVisible = StartVeil.IsVisible = true;
+    }
+
+    void CloseStartOverlay()
+    {
+        if (!_startOverlay) return;
+        _startOverlay = false;
+        StartVeil.IsVisible = false;
+        StartCard.IsVisible = _ed.Data == null;
+        ShowStartPage(false);
+    }
+
     void ShowStartPage(bool newProject)
     {
         StartMainPage.IsVisible = !newProject;
         StartNewPage.IsVisible = newProject;
+        StartComunePage.IsVisible = StartUploadPage.IsVisible = false;
+        if (newProject) BeginNewProject();
     }
 
     /// <summary>Elenchi della schermata di avvio: i progetti (.ciclo) nella prima pagina, le mappe di base nella seconda.</summary>
@@ -1519,11 +1587,8 @@ public partial class MainWindow : Window
         if (sig == _recentSig) return;
         _recentSig = sig;
         var proj = all.Where(e => e.Kind != "geopackage" && e.Path.EndsWith(".ciclo", StringComparison.OrdinalIgnoreCase)).ToList();
-        var data = all.Where(e => e.Kind == "geopackage" && !e.Path.EndsWith(".ciclo", StringComparison.OrdinalIgnoreCase)).ToList();
         RecentPanel.IsVisible = proj.Count > 0;
-        RecentDataPanel.IsVisible = data.Count > 0;
         FillRecent(RecentList, proj);
-        FillRecent(RecentDataList, data);
     }
 
     void FillRecent(StackPanel panel, List<RecentFiles.Entry> list)

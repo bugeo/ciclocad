@@ -29,6 +29,12 @@ public class ClipCanvas : Control
     Point? _panLast;
     V2? _rectStart;
     V2? _mouse;
+    /// <summary>Vertice del ritaglio finito che si sta trascinando.</summary>
+    int _dragVertex = -1;
+    /// <summary>Rettangolo: i due vertici cliccati (angoli opposti), gli unici che si trascinano.</summary>
+    V2[]? _rectHandles;
+    /// <summary>I punti con la maniglia: i due angoli del rettangolo, o tutti i vertici del poligono.</summary>
+    IReadOnlyList<V2> Handles => _rectHandles is { } h && AreaClosed ? h : Area;
 
     static readonly CultureInfo Ci = CultureInfo.GetCultureInfo("it-IT");
     static IBrush B(string hex, byte a = 255) { var c = Color.Parse(hex); return new ImmutableSolidColorBrush(Color.FromArgb(a, c.R, c.G, c.B)); }
@@ -135,10 +141,12 @@ public class ClipCanvas : Control
                 if (Area.Count == 4 && IsRect(Area))
                     ctx.DrawRectangle(null, new Pen(MarginStroke, 1, new DashStyle(new double[] { 5, 3 }, 0)), new Rect(a, c2).Normalize());
             }
-            foreach (var p in Area)
+            double hs = AreaClosed && Tool == AreaTool.Pan ? 5 : 3;   // a ritaglio finito i vertici si trascinano: più grandi
+            if (_rectStart is { } r0) { var q = ToScreen(r0); ctx.DrawRectangle(Brushes.White, new Pen(AreaStroke, 1.5), new Rect(q.X - hs, q.Y - hs, 2 * hs, 2 * hs)); }
+            foreach (var p in Handles)
             {
                 var sp = ToScreen(p);
-                ctx.DrawRectangle(Brushes.White, new Pen(AreaStroke, 1.5), new Rect(sp.X - 3, sp.Y - 3, 6, 6));
+                ctx.DrawRectangle(Brushes.White, new Pen(AreaStroke, 1.5), new Rect(sp.X - hs, sp.Y - hs, 2 * hs, 2 * hs));
             }
             var bb = BBox.Of(pts);
             Label(ctx, ToScreen(new V2(bb.MinX, bb.MaxY)) + new Vector(4, -22),
@@ -163,13 +171,16 @@ public class ClipCanvas : Control
         ctx.DrawText(ft, at);
     }
 
+    /// <summary>Distanza della scala dal bordo sinistro (a destra del riquadro dei livelli).</summary>
+    public double ScaleBarLeft { get; set; } = 16;
+
     void DrawScaleBar(DrawingContext ctx)
     {
         double target = 120 / _s;
         double mag = Math.Pow(10, Math.Floor(Math.Log10(target)));
         double len = new[] { 1, 2, 5, 10 }.Select(k => k * mag).Last(v => v <= target * 1.0001);
         double px = len * _s;
-        var o = new Point(16, Bounds.Height - 22);
+        var o = new Point(ScaleBarLeft, Bounds.Height - 22);
         var pen = new Pen(Text, 2);
         ctx.DrawLine(pen, o, o + new Vector(px, 0));
         ctx.DrawLine(pen, o + new Vector(0, -5), o + new Vector(0, 3));
@@ -182,11 +193,37 @@ public class ClipCanvas : Control
 
     public void SetRect(V2 a, V2 b)
     {
-        Area = RectPts(a, b); AreaClosed = true;
+        Area = RectPts(a, b); AreaClosed = true; _rectHandles = new[] { a, b };
         AreaChanged?.Invoke(); InvalidateVisual();
     }
 
-    public void ClearArea() { Area = new(); AreaClosed = false; _rectStart = null; AreaChanged?.Invoke(); InvalidateVisual(); }
+    int VertexAt(Point sp)
+    {
+        var hs = Handles;
+        for (int i = 0; i < hs.Count; i++)
+        {
+            var p = ToScreen(hs[i]);
+            if (Math.Abs(p.X - sp.X) <= 8 && Math.Abs(p.Y - sp.Y) <= 8) return i;
+        }
+        return -1;
+    }
+
+    /// <summary>Indice del lato (da i a i+1) più vicino al punto, entro 6 px; -1 se nessuno.</summary>
+    int EdgeAt(Point sp)
+    {
+        int best = -1; double bd = 6;
+        for (int i = 0; i < Area.Count; i++)
+        {
+            var a = ToScreen(Area[i]); var c = ToScreen(Area[(i + 1) % Area.Count]);
+            var ab = c - a; double l2 = ab.X * ab.X + ab.Y * ab.Y; if (l2 < 1e-9) continue;
+            double t = Math.Clamp(((sp.X - a.X) * ab.X + (sp.Y - a.Y) * ab.Y) / l2, 0, 1);
+            var q = a + ab * t; double d = Math.Sqrt((q.X - sp.X) * (q.X - sp.X) + (q.Y - sp.Y) * (q.Y - sp.Y));
+            if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+    }
+
+    public void ClearArea() { Area = new(); AreaClosed = false; _rectStart = null; _rectHandles = null; AreaChanged?.Invoke(); InvalidateVisual(); }
 
     public void ClosePolygon()
     {
@@ -199,18 +236,36 @@ public class ClipCanvas : Control
         Focus();
         var pt = e.GetCurrentPoint(this);
         var sp = pt.Position; var w = ToWorld(sp);
-        if (pt.Properties.IsRightButtonPressed || pt.Properties.IsMiddleButtonPressed || (pt.Properties.IsLeftButtonPressed && Tool == AreaTool.Pan))
+        if (pt.Properties.IsRightButtonPressed || pt.Properties.IsMiddleButtonPressed)
         {
             _panLast = sp; e.Pointer.Capture(this); return;
         }
         if (!pt.Properties.IsLeftButtonPressed) return;
+        if (Tool == AreaTool.Pan && AreaClosed && Area.Count >= 3)
+        {
+            // ritaglio finito: si trascinano i vertici; doppio clic su un lato del poligono aggiunge un vertice
+            int vi = VertexAt(sp);
+            if (vi >= 0) { _dragVertex = vi; e.Pointer.Capture(this); return; }
+            if (e.ClickCount >= 2 && _rectHandles == null && EdgeAt(sp) is var ei && ei >= 0)
+            {
+                Area.Insert(ei + 1, w); AreaChanged?.Invoke(); InvalidateVisual(); return;
+            }
+        }
+        if (Tool == AreaTool.Pan) { _panLast = sp; e.Pointer.Capture(this); return; }
         if (Tool == AreaTool.Rect)
         {
-            _rectStart = w; _mouse = w; e.Pointer.Capture(this);
+            // un clic per angolo: il primo fissa un vertice, il secondo l'angolo opposto
+            if (_rectStart is { } a0)
+            {
+                _rectStart = null;
+                if (Math.Abs(a0.X - w.X) * _s > 4 && Math.Abs(a0.Y - w.Y) * _s > 4) SetRect(a0, w); else _rectStart = a0;
+            }
+            else { Area = new(); AreaClosed = false; _rectHandles = null; _rectStart = w; _mouse = w; }
+            InvalidateVisual();
         }
         else if (Tool == AreaTool.Poly)
         {
-            if (AreaClosed) { Area = new(); AreaClosed = false; }
+            if (AreaClosed) { Area = new(); AreaClosed = false; _rectHandles = null; }
             if (e.ClickCount >= 2) { ClosePolygon(); return; }
             Area.Add(w);
             InvalidateVisual();
@@ -224,6 +279,19 @@ public class ClipCanvas : Control
         var w = ToWorld(sp);
         _mouse = w;
         PointerWorldMoved?.Invoke(w + Origin);
+        if (_dragVertex >= 0)
+        {
+            if (_rectHandles is { } h)
+            {
+                // il rettangolo resta rettangolo: l'altro vertice sta fermo
+                h[_dragVertex] = w;
+                Area = RectPts(h[0], h[1]);
+            }
+            else Area[_dragVertex] = w;
+            InvalidateVisual();
+            return;
+        }
+        Cursor = Tool == AreaTool.Pan && AreaClosed && VertexAt(sp) >= 0 ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
         if (_panLast is { } last)
         {
             var d = sp - last;
@@ -235,11 +303,7 @@ public class ClipCanvas : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (_rectStart is { } a && _mouse is { } b)
-        {
-            _rectStart = null;
-            if (Math.Abs(a.X - b.X) * _s > 4 && Math.Abs(a.Y - b.Y) * _s > 4) SetRect(a, b);
-        }
+        if (_dragVertex >= 0) { _dragVertex = -1; AreaChanged?.Invoke(); }
         _panLast = null;
         e.Pointer.Capture(null);
         InvalidateVisual();

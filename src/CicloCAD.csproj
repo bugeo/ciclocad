@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\vr.html" LogicalName="CicloCAD.Assets.vr.html" />
-    <EmbeddedResource Include="Assets\supporto.jpg" LogicalName="CicloCAD.Assets.supporto.jpg" />
+    <EmbeddedResource Include="Assets\sfondo_avvio.jpg" LogicalName="CicloCAD.Assets.sfondo_avvio.jpg" />
   </ItemGroup>
 
   <ItemGroup>

@@ -48,17 +48,23 @@ public partial class MainWindow
     /// <summary>Oltre questa dimensione il GeoPackage passa prima dal ritaglio.</summary>
     const long LargeFileBytes = 25L * 1024 * 1024;
 
+    /// <summary>Il ritaglio si apre dentro la finestra principale, sopra a tutto tranne il menu.</summary>
     void OpenClip(IEnumerable<string> files)
     {
-        var w = new ClipWindow(files, path => LoadGpkg(path));
-        w.Show(this);
+        ClipHost.Children.Clear();
+        var v = new ClipView(files, path => LoadGpkg(path));
+        v.Done += () => { ClipHost.Children.Clear(); ClipHost.IsVisible = false; };
+        v.Cancelled += () => { if (_startOverlay) CloseStartOverlay(); else ShowStartPage(false); };
+        ClipHost.Children.Add(v);
+        ClipHost.IsVisible = true;
     }
 
     async Task OpenGpkg()
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Apri dati", AllowMultiple = true,
+            Title = "Importa livelli", AllowMultiple = true,
+            SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Importers.ClipFolder),
             FileTypeFilter = new[]
             {
                 new FilePickerFileType("Dati geografici (gpkg, shp, zip, geojson, kml, kmz, gml, dxf)") { Patterns = Importers.Patterns },
@@ -307,6 +313,65 @@ public partial class MainWindow
         if (r == 0) return;                                  // Annulla: si resta nel programma
         if (r == 2 && !await SaveProject(direct: true)) return;  // Salva (se il salvataggio non riesce o viene annullato, si resta)
         _closeConfirmed = true;
+        Close();
+    }
+
+    /// <summary>
+    /// File → Reset: riporta il programma come appena installato (impostazioni, elenchi dei recenti, ritagli recenti,
+    /// mappe di sfondo e immagini tenute in memoria) e lo riavvia. I file sul disco (progetti, ritagli, comuni) restano.
+    /// </summary>
+    async Task ResetProgram()
+    {
+        if (HasUnsavedChanges)
+        {
+            var r = await AskUnsaved();
+            if (r == 0) return;
+            if (r == 2 && !await SaveProject(direct: true)) return;
+        }
+        bool ok = false;
+        var dlg = new Window
+        {
+            Title = "Reset", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false
+        };
+        var go = new Button { Content = "Reset e riavvia", Classes = { "primary" }, MinWidth = 120, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center };
+        var cancel = new Button { Content = "Annulla", MinWidth = 96, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, IsCancel = true, IsDefault = true };
+        go.Click += (_, _) => { ok = true; dlg.Close(); };
+        cancel.Click += (_, _) => dlg.Close();
+        dlg.Content = new Border
+        {
+            Padding = new Avalonia.Thickness(24, 20), MaxWidth = 480,
+            Child = new StackPanel
+            {
+                Spacing = 12,
+                Children =
+                {
+                    new TextBlock { Text = "Riportare CicloCAD come appena installato?", FontSize = 16, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = (IBrush)this.FindResource("TextSecondary")!,
+                        Text = "Si azzerano le impostazioni, i progetti e i livelli recenti, i ritagli recenti, OpenStreetMap e le ortofoto " +
+                               "(compresi i link WMS aggiunti) e le immagini di sfondo tenute sul PC. Poi il programma si riavvia." },
+                    new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = (IBrush)this.FindResource("TextSecondary")!,
+                        Text = "Nessun file viene cancellato: progetti, ritagli e comuni scaricati restano nelle loro cartelle e si possono riaprire." },
+                    new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Margin = new Avalonia.Thickness(0, 6, 0, 0), Children = { cancel, go } }
+                }
+            }
+        };
+        await dlg.ShowDialog(this);
+        if (!ok) return;
+
+        void Del(string path) { try { if (File.Exists(path)) File.Delete(path); else if (Directory.Exists(path)) Directory.Delete(path, true); } catch { } }
+        Del(Path.Combine(McpBridge.SettingsDir, "recenti.json"));
+        Del(TileFetcher.CacheDir);
+        // impostazioni come nuove, tranne il momento del reset (i ritagli già fatti non sono più «recenti»)
+        new AppSettings { ClipsHiddenBefore = DateTime.UtcNow }.Save();
+        AppSettings.Locked = true;
+        _closeConfirmed = true;
+        try
+        {
+            if (Environment.ProcessPath is { } exe)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false });
+        }
+        catch { }
         Close();
     }
 

@@ -262,8 +262,9 @@ public partial class Editor
         // un clic altrove: si torna alla modifica della linea
         if (best is not { } b) { ExtendPicking = false; ExtendPickEnd = 0; Message = "Modifica la linea."; NotifyAll(); return true; }
         ExtendPicking = false; ExtendPickEnd = 0; EditExtend = b.end; ExtendSide = b.sd; EditSel = -1;
-        string from = b.sd == 0 ? "l'interasse" : b.sd > 0 ? "il bordo sinistro" : "il bordo destro";
-        Message = $"Prosegui {(b.end > 0 ? "dalla fine" : "dall'inizio")} disegnando {from}: clic sulla mappa per ogni punto; Esc per smettere.";
+        // prolungare un tracciato è come crearlo: stessa modalità «creazione tracciato» (solo i nodi cliccati e la testa)
+        DrawSession = true; _drawFromEdit = true;
+        Message = ExtendMessage();
         NotifyAll();
         return true;
     }
@@ -321,19 +322,25 @@ public partial class Editor
     {
         if (Mode != Mode.EditLine || EditExtend == 0) return;
         EditExtend = 0; ExtendSide = 0; ExtendPicking = false;
+        if (DrawSession && _drawFromEdit) { DrawToEditLine(); return; }   // prolungamento: si torna a «Modifica linea»
         if (DrawSession) { DrawSession = false; FinishEditLine(); if (Selected is { } se) Message = $"{se.Name} disegnato: {se.Metrics.Length:0.00} m, {se.Metrics.Area:0.00} m²."; NotifyAll(); return; }
         Message = EditEdge is { } ed ? $"Tracciato proseguito: {PL.Length(ed.Points):0.00} m." : "Fine del proseguimento.";
         NotifyAll();
     }
 
-    /// <summary>Disegno di un nuovo tracciato: dopo il secondo punto si prosegue in «Modifica linea» dall'ultima vertebra.</summary>
+    /// <summary>
+    /// «Creazione tracciato»: disegno di un nuovo tracciato (dopo il secondo punto) o prolungamento di uno esistente.
+    /// Si vedono solo i nodi cliccati e i tre della vertebra di testa; un clic su un altro nodo passa a «Modifica linea».
+    /// </summary>
     public bool DrawSession;
+    /// <summary>La creazione è partita da «Modifica linea» (prolungamento): finita, si torna lì.</summary>
+    bool _drawFromEdit;
 
     /// <summary>Fine del disegno del tracciato restando in «Modifica linea» (tutte le vertebre, calamite, pulsanti S/I).</summary>
     public void DrawToEditLine()
     {
         if (Mode != Mode.EditLine || !DrawSession) return;
-        EditExtend = 0; ExtendSide = 0; ExtendPicking = false; DrawSession = false; EditSel = -1;
+        EditExtend = 0; ExtendSide = 0; ExtendPicking = false; DrawSession = false; _drawFromEdit = false; EditSel = -1;
         Message = "Modifica linea: trascina i punti e i nodi delle vertebre; «Fine modifica» per finire.";
         NotifyAll();
     }
@@ -344,7 +351,7 @@ public partial class Editor
         if (Mode != Mode.Idle || Selected is not { Mode: ElementMode.Offset, Centered: true } e) { NotifyAll(); return; }
         StartEditLine();
         if (Mode != Mode.EditLine) return;
-        EditExtend = 1; ExtendSide = AxisEditElement != null ? e.RefSide : 0; DrawSession = true;
+        EditExtend = 1; ExtendSide = AxisEditElement != null ? e.RefSide : 0; DrawSession = true; _drawFromEdit = false;
         Message = ExtendMessage();
         NotifyAll();
     }
@@ -353,7 +360,61 @@ public partial class Editor
         $"Prosegui dal {(ExtendSide == 0 ? "punto dell'interasse" : ExtendSide > 0 ? "bordo sinistro" : "bordo destro")}: clic per ogni punto; "
         + "clic su un altro nodo dell'ultima vertebra per proseguire da lì; doppio clic, Invio o Esc per finire.";
 
-    /// <summary>Durante il proseguimento: clic su un nodo della vertebra di testa = si prosegue da quel nodo (nessun punto aggiunto).</summary>
+    /// <summary>
+    /// «Creazione tracciato»: clic su un nodo del tracciato (punto dell'interasse o nodo di un bordo), tranne quelli della
+    /// vertebra di testa. Restituisce l'indice del punto, o −1.
+    /// </summary>
+    public int HitDrawnNode(V2 w, double tol)
+    {
+        if (!DrawSession || EditExtend == 0 || EditEdge?.Anchors is not { } an) return -1;
+        var keys = Enumerable.Range(0, an.Count).Where(k => !an[k].Auto).ToList();
+        if (keys.Count == 0) return -1;
+        int head = EditExtend < 0 ? keys[0] : keys[^1];
+        var sides = AxisEditElement != null ? AxisVertebrae().ToDictionary(v => v.i) : new();
+        int best = -1; double bd = tol * 1.3;
+        foreach (int k in keys)
+        {
+            if (k == head) continue;
+            var pts = new List<V2> { new(an[k].X, an[k].Y) };
+            if (sides.TryGetValue(k, out var v)) { pts.Add(v.left); pts.Add(v.right); }
+            foreach (var p in pts) { double d = V2.Dist(p, w); if (d < bd) { bd = d; best = k; } }
+        }
+        return best;
+    }
+
+    /// <summary>«Creazione tracciato»: si può togliere l'ultima vertebra (ne restano almeno due).</summary>
+    public bool CanDrawUndo => Mode == Mode.EditLine && DrawSession && EditExtend != 0 && EditEdge?.Anchors is { } an && an.Count(a => !a.Auto) > 2;
+
+    /// <summary>«Elimina ultimo punto» in «creazione tracciato»: toglie la vertebra di testa (e i vertici automatici fino alla precedente).</summary>
+    public void DrawUndo()
+    {
+        if (!CanDrawUndo || EditEdge?.Anchors is not { } an) return;
+        if (EditExtend > 0)
+        {
+            int last = an.FindLastIndex(a => !a.Auto);
+            an.RemoveRange(last, an.Count - last);
+            while (an.Count > 0 && an[^1].Auto) an.RemoveAt(an.Count - 1);
+            if (an.Count > 0) { an[^1].Follow = false; an[^1].Bg = null; }
+        }
+        else
+        {
+            int first = an.FindIndex(a => !a.Auto);
+            an.RemoveRange(0, first + 1);
+            while (an.Count > 0 && an[0].Auto) an.RemoveAt(0);
+        }
+        EditSel = -1;
+        ApplyLineEdit();
+        Message = ExtendMessage();
+        NotifyAll();
+    }
+
+    /// <summary>Passa da «creazione tracciato» a «Modifica linea» con il punto i selezionato.</summary>
+    public void DrawToEditLineAt(int i)
+    {
+        DrawToEditLine();
+        if (Mode == Mode.EditLine && i >= 0) SelectKeyPoint(i);
+    }
+
     /// <summary>
     /// «Disegno tracciato»: il clic cade sull'elemento che si sta disegnando (dentro, sui bordi o sull'interasse), lontano
     /// dalla testa da cui si prosegue. Allora il disegno finisce e si passa a «Modifica linea».
@@ -369,6 +430,7 @@ public partial class Editor
         return false;
     }
 
+    /// <summary>Durante il proseguimento: clic su un nodo della vertebra di testa = si prosegue da quel nodo (nessun punto aggiunto).</summary>
     public bool SwitchExtendNode(V2 w, double tol)
     {
         if (Mode != Mode.EditLine || EditExtend == 0) return false;
@@ -390,8 +452,6 @@ public partial class Editor
     public List<(int i, int sd, V2 at, bool on)> FollowIcons()
     {
         var res = new List<(int, int, V2, bool)>();
-        // in «Disegno tracciato» la calamita non si usa: compare solo in «Modifica linea»
-        if (DrawSession) return res;
         if (AxisEditElement == null && EditIsPolygon) return PlainFollowIcons();
         if (AxisEditElement is not { } e || EditEdge?.Anchors is not { } an) return res;
         var line = new Dictionary<int, List<V2>>();

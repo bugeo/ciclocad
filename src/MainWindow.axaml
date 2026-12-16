@@ -20,14 +20,15 @@
         </StackPanel>
         <Menu x:Name="MainMenu" VerticalAlignment="Center">
           <MenuItem Header="_File">
+            <MenuItem x:Name="NewProjMenu" Header="Nuovo progetto…" InputGesture="Ctrl+N" />
             <MenuItem x:Name="OpenProjMenu" Header="Apri progetto…" InputGesture="Ctrl+O" />
-            <MenuItem x:Name="OpenGpkgMenu" Header="Apri dati (GeoPackage, shapefile, zip, DXF…)…" />
-            <MenuItem x:Name="ClipMenu" Header="Ritaglia dati…" />
             <Separator />
             <MenuItem x:Name="SaveProjMenu" Header="Salva" InputGesture="Ctrl+S" />
             <MenuItem x:Name="SaveAsProjMenu" Header="Salva con nome…" />
             <Separator />
             <MenuItem x:Name="ShareProjMenu" Header="Condividi progetto (.ciclozip)…" />
+            <Separator />
+            <MenuItem x:Name="ResetMenu" Header="Reset…" />
           </MenuItem>
           <MenuItem Header="_Modifica">
             <MenuItem x:Name="UndoMenu" Header="Annulla" InputGesture="Ctrl+Z" />
@@ -63,6 +64,8 @@
       </DockPanel>
     </Border>
 
+    <Grid>
+    <DockPanel>
     <!-- ═══════════ Pannello sinistro: la guida, un riquadro per passo ═══════════ -->
     <Border x:Name="LeftColumn" DockPanel.Dock="Left" Width="350" Classes="panel" BorderThickness="0,0,1,0">
       <Grid x:Name="LeftGrid" RowDefinitions="*,Auto,Auto">
@@ -301,6 +304,13 @@
       <!-- in alto al centro: apre il riquadro «Aggiungi elemento» -->
       <StackPanel x:Name="TopBtns" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0">
         <Button x:Name="MapAddBtn" Classes="primary" Content="＋  Aggiungi" IsVisible="False" Padding="16,9" FontSize="13.5" />
+        <!-- mentre si disegna una linea (dal primo punto): toglie l'ultimo punto messo (anche Backspace) -->
+        <Button x:Name="UndoPointBtn" Classes="mapbtn" IsVisible="False" Padding="14,9" ToolTip.Tip="Toglie l'ultimo punto (anche con Backspace)">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{StaticResource IconUndo}" Width="14" Height="14" />
+            <TextBlock Text="Elimina ultimo punto" VerticalAlignment="Center" FontSize="13.5" />
+          </StackPanel>
+        </Button>
         <ToggleButton x:Name="CutBtn" Classes="maptool" IsVisible="False" Padding="14,9" ToolTip.Tip="Cutter: due clic sulla mappa, da una parte all'altra dell'elemento selezionato, per tagliarlo in due">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon Data="M-0.10,19.85 L8.67,11.09 L12.91,15.33 L4.15,24.10 Z M9.66,11.23 L11.99,8.89 L14.68,11.58 L12.35,13.91 Z M12.35,8.54 L14.68,6.21 L17.37,8.89 L15.04,11.23 Z M15.04,5.85 L18.57,2.32 L17.72,8.54 Z" Width="15" Height="15" />
@@ -427,12 +437,21 @@
           </StackPanel>
         </Button>
       </StackPanel>
+      <!-- senza progetto: dietro la schermata iniziale una vista 3D fatta con CicloCAD (strada, ciclabile, marciapiede, alberi) -->
+      <Panel x:Name="StartBg" IsVisible="False">
+        <Image x:Name="StartBgImage" Stretch="UniformToFill" />
+      </Panel>
+      <!-- «Nuovo progetto» dal menu File con un progetto aperto: velo sulla mappa (clic = chiudi) -->
+      <Border x:Name="StartVeil" Background="#99151820" IsVisible="False" />
       <!-- all'avvio, al centro: da dove partire -->
-      <StackPanel x:Name="StartCard" HorizontalAlignment="Center" VerticalAlignment="Center" Width="460" Spacing="12">
+      <StackPanel x:Name="StartCard" HorizontalAlignment="Center" VerticalAlignment="Center" Width="520" Spacing="12">
       <Border Classes="card active" Background="#FF262B33" Padding="26,22" BoxShadow="0 8 30 0 #40000000">
         <StackPanel Spacing="12">
           <!-- pagina 1: apri un progetto salvato (a sinistra) o creane uno nuovo (a destra) -->
           <StackPanel x:Name="StartMainPage" Spacing="12">
+            <StackPanel Spacing="4" Margin="0,0,0,4">
+              <TextBlock Text="Ridisegna la mobilità" FontWeight="SemiBold" FontSize="17" HorizontalAlignment="Center" />
+            </StackPanel>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
               <Button x:Name="NewProjBtn" Grid.Column="1" Classes="wide primary" Padding="12,13" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
                 <StackPanel Spacing="5" VerticalAlignment="Center">
@@ -454,65 +473,74 @@
               <StackPanel x:Name="RecentList" Spacing="2" />
             </StackPanel>
           </StackPanel>
-          <!-- pagina 2: nuovo progetto, da quale mappa di base -->
+          <!-- nuovo progetto, 1: in quale comune -->
           <StackPanel x:Name="StartNewPage" Spacing="12" IsVisible="False">
-            <Grid ColumnDefinitions="Auto,*">
-              <Button x:Name="StartBackBtn" Classes="transparent" Padding="6,4" ToolTip.Tip="Indietro">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                  <PathIcon Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Width="14" Height="14" />
-                  <TextBlock Text="Indietro" VerticalAlignment="Center" />
-                </StackPanel>
-              </Button>
-              <TextBlock Grid.Column="1" Text="Nuovo progetto" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,60,0" />
-            </Grid>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-              <Button x:Name="OpenGpkgBtn" Classes="wide primary" Padding="12,11" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Top">
-                <StackPanel Spacing="3" VerticalAlignment="Top">
-                  <PathIcon Data="{StaticResource IconMap}" Width="22" Height="22" HorizontalAlignment="Center" Margin="0,0,0,3" />
-                  <TextBlock Text="Importa mappa di base" FontSize="13.5" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
-                  <TextBlock Text="(.zip, .gpkg, .shp, .dxf,&#10;.geojson, .kml, .gml, cartelle)" FontSize="11.5" Opacity="0.75" TextAlignment="Center" HorizontalAlignment="Center" />
-                  <TextBlock Text="oppure trascinali qui" FontSize="11.5" Opacity="0.75" HorizontalAlignment="Center" />
-                </StackPanel>
-              </Button>
-              <Button x:Name="DataSourcesBtn" Grid.Column="1" Classes="wide primary" Padding="12,11" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Top"
-                      ToolTip.Tip="Pagina del wiki con i siti delle Regioni da cui scaricare i dati e i loro formati">
-                <StackPanel Spacing="3" VerticalAlignment="Top">
-                  <PathIcon Data="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" Width="22" Height="22" HorizontalAlignment="Center" Margin="0,0,0,3" />
-                  <TextBlock Text="Scarica la mappa del tuo comune" FontSize="13.5" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
-                  <TextBlock Text="i siti delle Regioni e i formati" FontSize="11.5" Opacity="0.75" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
-                </StackPanel>
-              </Button>
-            </Grid>
-            <StackPanel x:Name="RecentDataPanel" Spacing="4" Margin="0,6,0,0" IsVisible="False">
-              <Rectangle Height="1" Fill="{StaticResource CardBorder}" Margin="0,0,0,6" />
-              <TextBlock Classes="step" Text="MAPPE APERTE DI RECENTE" />
-              <StackPanel x:Name="RecentDataList" Spacing="2" />
-            </StackPanel>
+            <TextBlock Text="In quale comune si trova la zona da progettare?" FontWeight="SemiBold" FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBox x:Name="ComuneSearch" Watermark="Scrivi il nome del comune…" />
+            <Border x:Name="ComuneSuggestBox" IsVisible="False" Background="#FF2E343D" CornerRadius="6" Padding="2" Margin="0,-8,0,0">
+              <StackPanel x:Name="ComuneList" />
+            </Border>
+            <TextBlock x:Name="ComuneInfo" Classes="note" TextWrapping="Wrap" />
+            <Button x:Name="ComuneNextBtn" Classes="wide accent" Content="Procedi" />
+          </StackPanel>
+          <!-- nuovo progetto, 2A: il comune è tra quelli pronti → i suoi file -->
+          <StackPanel x:Name="StartComunePage" Spacing="10" IsVisible="False">
+            <TextBlock x:Name="ComuneFilesTitle" Text="Scegli uno dei file disponibili" FontWeight="SemiBold" FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <StackPanel x:Name="ComuneFilesList" />
+            <Border x:Name="ComuneProgressBox" IsVisible="False" Background="#FF2E343D" CornerRadius="8" Padding="12,10">
+              <StackPanel Spacing="6">
+                <TextBlock x:Name="ComuneProgressText" FontSize="12.5" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <ProgressBar x:Name="ComuneProgress" Minimum="0" Maximum="1" VerticalAlignment="Center" />
+                  <Button x:Name="ComuneCancelBtn" Grid.Column="1" Content="Annulla" Padding="10,4" />
+                </Grid>
+              </StackPanel>
+            </Border>
+            <Button x:Name="UseOtherFileBtn" Classes="transparent" HorizontalAlignment="Center" Padding="4,2">
+              <TextBlock FontSize="12.5" Foreground="{StaticResource OkBrush}" TextDecorations="Underline" Text="Preferisci usare un tuo file? Caricalo" />
+            </Button>
+          </StackPanel>
+          <!-- nuovo progetto, 2B: comune non tra quelli pronti → il file lo carica l'utente -->
+          <StackPanel x:Name="StartUploadPage" Spacing="12" IsVisible="False">
+            <TextBlock Text="Carica i livelli" FontWeight="SemiBold" FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock x:Name="UploadInfo" Classes="note" TextWrapping="Wrap" />
+            <TextBlock FontSize="13" TextWrapping="Wrap" Text="Carica il file contenente i livelli di strade, marciapiedi, edifici… (.gpkg, .shp, .dxf, .geojson, .kml, .gml)" />
+            <Button x:Name="UploadBtn" Classes="wide accent" Content="Scegli il file…" />
+            <Rectangle Height="1" Fill="{StaticResource CardBorder}" />
+            <Button x:Name="ComuneSitesBtn" Classes="transparent" HorizontalAlignment="Left" Padding="4,2"
+                    ToolTip.Tip="Pagina del wiki con i siti delle Regioni da cui scaricare i dati e i loro formati">
+              <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource OkBrush}" TextDecorations="Underline"
+                         Text="Non hai il file? Nel nostro wiki trovi dove scaricarlo, Regione per Regione." />
+            </Button>
           </StackPanel>
         </StackPanel>
       </Border>
+      <!-- «Indietro» fuori dal riquadro, sotto a sinistra: uno per pagina -->
+      <Button x:Name="StartBackBtn" Classes="startBack" IsVisible="False" HorizontalAlignment="Left" ToolTip.Tip="Torna al passo prima">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Width="14" Height="14" />
+          <TextBlock Text="Indietro" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="ComuneBackBtn" Classes="startBack" IsVisible="False" HorizontalAlignment="Left" ToolTip.Tip="Torna al passo prima">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Width="14" Height="14" />
+          <TextBlock Text="Indietro" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="UploadBackBtn" Classes="startBack" IsVisible="False" HorizontalAlignment="Left" ToolTip.Tip="Torna al passo prima">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Width="14" Height="14" />
+          <TextBlock Text="Indietro" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
       <!-- supporto al progetto -->
-      <Border x:Name="SupportCard" Classes="card" Background="#FF262B33" Padding="18,16" BoxShadow="0 8 30 0 #40000000">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-          <Border Width="72" Height="72" CornerRadius="36" ClipToBounds="True" Background="#FF3A414C" VerticalAlignment="Top">
-            <Grid>
-              <PathIcon x:Name="SupportPlaceholder" Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" Width="34" Height="34" Foreground="#FF9AA3AD" />
-              <Image x:Name="SupportPhoto" Stretch="UniformToFill" />
-            </Grid>
-          </Border>
-          <StackPanel Grid.Column="1" Spacing="8">
-            <TextBlock Text="CicloCAD è open source" FontWeight="SemiBold" FontSize="14" />
-            <TextBlock Classes="note" TextWrapping="Wrap"
-                       Text="Se questo programma ti piace, supportami." />
-            <Button x:Name="SupportBtn" Classes="primary" HorizontalAlignment="Left" Padding="12,7" ToolTip.Tip="buymeacoffee.com/bugeo">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <PathIcon Data="M2,21H20V19H2M20,8H18V5H20M20,3H4V13A4,4 0 0,0 8,17H14A4,4 0 0,0 18,13V10H20A2,2 0 0,0 22,8V5C22,3.89 21.1,3 20,3Z" Width="15" Height="15" />
-                <TextBlock Text="Offrimi un caffè" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-          </StackPanel>
-        </Grid>
-      </Border>
+      <Button x:Name="SupportBtn" Classes="primary" HorizontalAlignment="Center" Padding="16,10" ToolTip.Tip="buymeacoffee.com/bugeo">
+        <StackPanel Orientation="Horizontal" Spacing="9">
+          <PathIcon Data="M2,21H20V19H2M20,8H18V5H20M20,3H4V13A4,4 0 0,0 8,17H14A4,4 0 0,0 18,13V10H20A2,2 0 0,0 22,8V5C22,3.89 21.1,3 20,3Z" Width="17" Height="17" />
+          <TextBlock Text="Se questo programma ti piace supportaci" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
       </StackPanel>
       <!-- mappa appena aperta: i livelli riconosciuti; «Modifica» apre l'elenco dei livelli a sinistra -->
       <Border x:Name="LayersFoundCard" Classes="card active" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -648,15 +676,6 @@
                     </CheckBox>
                     <Button VerticalAlignment="Stretch" x:Name="MatchHostBtn" Classes="wide accent" IsVisible="False" />
                     <StackPanel x:Name="TracePanel" Spacing="6">
-                      <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                        <Button x:Name="TraceUndoBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Data="{StaticResource IconUndo}" Width="13" Height="13" />
-                            <TextBlock Text="Elimina ultimo punto" VerticalAlignment="Center" />
-                          </StackPanel>
-                        </Button>
-                        <Button x:Name="TraceCancelBtn" Grid.Column="1" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="✕ Annulla" />
-                      </Grid>
                       <!-- largo, sotto: compare quando la linea ha almeno due punti -->
                       <Button x:Name="TraceFinishBtn" Classes="wide accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,9">
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -1089,9 +1108,43 @@
             </ToggleButton>
           </StackPanel>
         </Border>
+        <!-- ortofoto: si apre con il pulsante del satellite -->
+        <Border x:Name="OrthoPanel" Background="#FF262B33" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10" Padding="14,12" Width="390" HorizontalAlignment="Right" IsVisible="False">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+              <TextBlock Text="Ortofoto" Classes="sectionTitle" VerticalAlignment="Center" />
+              <Button x:Name="OrthoCloseBtn" Grid.Column="1" Content="✕" Padding="8,2" Background="Transparent" BorderThickness="0" ToolTip.Tip="Chiudi" />
+            </Grid>
+            <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,10,0,0">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <TextBlock Text="Opacità" Classes="k" VerticalAlignment="Center" />
+                <Slider x:Name="OrthoOpacity" Grid.Column="1" Minimum="0.2" Maximum="1" Value="1" VerticalAlignment="Center" Margin="0,-6" />
+                <TextBlock x:Name="OrthoOpacityText" Grid.Column="2" Classes="v" Text="100%" VerticalAlignment="Center" MinWidth="36" />
+              </Grid>
+              <Border Height="1" Background="{StaticResource CardBorder}" />
+              <TextBlock Text="Aggiungi un servizio WMS" Classes="h" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="OrthoLinkBox" Watermark="Incolla qui il link del servizio" FontSize="12" />
+                <Button x:Name="OrthoAddBtn" Grid.Column="1" Content="Aggiungi" Classes="primary" />
+              </Grid>
+              <TextBlock x:Name="OrthoLinkMsg" Classes="note" Foreground="{StaticResource ErrorBrush}" IsVisible="False" />
+              <TextBlock Classes="note" FontSize="11" Text="Le foto sono solo mostrate sulla mappa: non finiscono nei PDF, DXF, 3D o pacchetti. La fonte compare in basso a sinistra." />
+            </StackPanel>
+            <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="OrthoList" Spacing="2" />
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
           <!-- vista: adatta e ruota -->
           <StackPanel x:Name="ViewBtns" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
+            <ToggleButton x:Name="OsmBtn" MinHeight="36" MinWidth="52" Padding="10,7" Classes="maptool" Content="OSM" FontSize="13" FontWeight="SemiBold" VerticalContentAlignment="Center" ToolTip.Tip="Mappa OpenStreetMap sotto il disegno: clic per accenderla o spegnerla" />
+            <ToggleButton x:Name="OrthoBtn" MinHeight="36" MinWidth="46" Padding="10,7" Classes="maptool" ToolTip.Tip="Ortofoto: scegli le foto aeree da mostrare sotto il disegno, o incolla il link di un servizio WMS">
+              <Panel>
+                <PathIcon Data="{StaticResource IconSatellite}" Width="18" Height="18" />
+                <Ellipse x:Name="OrthoDot" Width="7" Height="7" Fill="{StaticResource OkBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-6,0" IsVisible="False" />
+              </Panel>
+            </ToggleButton>
             <Button x:Name="View3DBtn" MinHeight="36" MinWidth="46" VerticalContentAlignment="Center" Content="3D" FontWeight="SemiBold" Classes="mapbtn" ToolTip.Tip="Vista 3D della mappa" />
             <Button x:Name="VrBtn" MinHeight="36" MinWidth="46" VerticalContentAlignment="Center" Content="VR" FontWeight="SemiBold" Classes="mapbtn" ToolTip.Tip="Visore VR (Meta Quest): il progetto nel browser del visore, via Wi-Fi" />
             <Button x:Name="ZoomBtn" MinHeight="36" VerticalContentAlignment="Center" Content="⤢  Adatta vista" Classes="mapbtn" />
@@ -1145,5 +1198,9 @@
       <!-- fotoinserimento aperto: occupa esattamente l'area della mappa -->
       <Border x:Name="PhotoHost" IsVisible="False" Background="{StaticResource WindowBackground}" />
     </Panel>
+    </DockPanel>
+    <!-- ritaglio dei livelli di un nuovo progetto: dentro la finestra, sopra a tutto tranne il menu -->
+    <Panel x:Name="ClipHost" IsVisible="False" Background="{StaticResource WindowBackground}" />
+    </Grid>
   </DockPanel>
 </Window>

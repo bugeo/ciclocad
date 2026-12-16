@@ -45,6 +45,10 @@ public class SourceLayer : INotifyPropertyChanged
 
     public string Name => Kind == SourceKind.Shp ? System.IO.Path.GetFileNameWithoutExtension(FilePath) : Table;
     public string FileName => System.IO.Path.GetFileName(FilePath);
+    /// <summary>Cosa contiene il livello, in italiano (classi del DBGT); "" se non è un nome noto.</summary>
+    public string Title => DbgtNames.Of(Name);
+    /// <summary>Copia di un altro livello dello stesso file (stesse geometrie, altri attributi): nel ritaglio si nasconde.</summary>
+    public bool IsDuplicate { get; set; }
     public bool IsPoint => GeomType.ToUpperInvariant().Contains("POINT");
     public string Info => $"{GeomType.ToLowerInvariant().Replace("multi", "multi-")} · {Count.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))} elementi · {FileName}";
 

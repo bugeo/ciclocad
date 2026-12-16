@@ -11,6 +11,28 @@ public sealed class AppSettings
     /// <summary>blender.exe scelto a mano (quando non è in una cartella nota).</summary>
     public string? BlenderPath { get; set; }
 
+    /// <summary>Mappa OpenStreetMap accesa sotto il disegno.</summary>
+    public bool OsmOn { get; set; }
+    /// <summary>Ortofoto accese (identificativi), opacità e livello scelto per ciascun servizio.</summary>
+    public List<string> OrthoOn { get; set; } = new();
+    public double OrthoOpacity { get; set; } = 1;
+    public Dictionary<string, string> OrthoLayer { get; set; } = new();
+    /// <summary>Servizi WMS incollati dall'utente.</summary>
+    public List<OrthoLink> OrthoLinks { get; set; } = new();
+
+    public sealed class OrthoLink
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Url { get; set; } = "";
+    }
+
+    /// <summary>Dopo un Reset: i ritagli salvati prima di questo momento non compaiono più tra i «Ritagli recenti».</summary>
+    public DateTime? ClipsHiddenBefore { get; set; }
+
+    /// <summary>Dopo il Reset, mentre il programma si chiude, le impostazioni non si riscrivono più.</summary>
+    public static bool Locked;
+
     static string FilePath => Path.Combine(McpBridge.SettingsDir, "impostazioni.json");
 
     public static AppSettings Load()
@@ -21,6 +43,7 @@ public sealed class AppSettings
 
     public void Save()
     {
+        if (Locked) return;
         try { File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true })); } catch { }
     }
 }

@@ -204,6 +204,18 @@ public static class Regression
             muri.Snap = false; vol.Snap = false; an[0].Follow = true; ed.TestRefreshBg(an);
             Log($"  aggancia bordi spento: segue {an[0].Follow} aggancio {ed.FindSnap(new V2(16, 0.05), 0.3, true) != null}");
         });
+        Run("creazione: S e calamita", () => {
+            // in «creazione tracciato» i pulsanti S e calamita funzionano senza uscire dalla creazione
+            var ed = new Editor { Data = Data(), AutoCommit = true, SnapOn = true, FollowOn = true };
+            ed.StartDrawElement(ElementType.Marciapiede, false, false, 0, chooseSide: true);
+            ed.TraceClick(new V2(0, 0), 0.5); ed.TraceClick(new V2(10, 0), 0.5); ed.ChooseSide(-1);
+            ed.ExtendClick(new V2(20, 15), 0.5);
+            var fi = ed.FollowIcons(); var si = ed.SmoothIcons();
+            if (fi.Count > 0) ed.ToggleFollowSide(fi[0].i);
+            if (si.Count > 0) ed.ToggleSmoothAt(si[0].i);
+            Log($"creazione S e calamita: calamite {fi.Count} S {si.Count} ancora in creazione {ed.DrawSession} prosegue {ed.EditExtend}");
+            ed.FinishExtend();
+        });
         Run("claude", () => {
             // strumento «disegna_elemento» (connettore per Claude): bordo con lato e larghezza, interasse, poligono
             var d = Data();

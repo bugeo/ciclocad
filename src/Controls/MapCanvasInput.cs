@@ -110,6 +110,11 @@ public partial class MapCanvas
                 {
                     if (e.ClickCount >= 2) ed.FinishExtend();
                     else if (ed.SwitchExtendNode(w, Tol)) { }
+                    else if (ed.HitDrawnNode(w, Tol) is var dn and >= 0)
+                    {
+                        // clic su un nodo del tracciato (non della vertebra di testa): «Modifica linea» con quel punto
+                        ed.DrawToEditLineAt(dn);
+                    }
                     else if (ed.HitsDrawnElement(w, Tol))
                     {
                         // clic sull'elemento (non sui tre nodi della testa): fine del disegno, si passa a «Modifica linea»

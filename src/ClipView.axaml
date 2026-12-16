@@ -1,0 +1,185 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:CicloCAD.Controls"
+        xmlns:io="using:CicloCAD.IO"
+        x:Class="CicloCAD.ClipView"
+        >
+  <DockPanel>
+
+    <Border DockPanel.Dock="Top" Classes="toolbar" Padding="12,8">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,18,0">
+          <Button x:Name="BackViewBtn" Classes="transparent" Padding="6,4" ToolTip.Tip="Torna alla scelta del file">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <PathIcon Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Width="14" Height="14" />
+              <TextBlock Text="Indietro" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <TextBlock x:Name="FileNameText" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <Panel />
+        <Button x:Name="CloseViewBtn" DockPanel.Dock="Right" HorizontalAlignment="Right" Content="Annulla" ToolTip.Tip="Lascia il ritaglio e torna all'inizio" />
+      </DockPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Classes="statusbar" Padding="12,6">
+      <DockPanel>
+        <TextBlock x:Name="CoordText" DockPanel.Dock="Right" FontFeatures="+tnum" Foreground="{StaticResource TextSecondary}" FontSize="12" />
+        <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource TextPrimary}"
+                   Text="Scegli i livelli da importare e premi «Prosegui»." />
+      </DockPanel>
+    </Border>
+
+    <Grid>
+      <c:ClipCanvas x:Name="Map" />
+      <!-- in alto al centro: si comincia dal ritaglio; il riquadro di destra compare quando il ritaglio è disegnato -->
+      <Button x:Name="DrawClipBtn" IsVisible="False" Classes="primary" Content="Disegna ritaglio" Padding="16,9" FontSize="13.5"
+              HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0" />
+      <!-- a destra, sopra la mappa: livelli da importare, ritaglio, come tagliare e salvare -->
+      <Border x:Name="LeftCard" Classes="floating" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="400" Margin="0,12,12,12">
+        <Border Classes="card active">
+          <Panel>
+            <DockPanel x:Name="LayersStep">
+              <StackPanel DockPanel.Dock="Top" Spacing="8">
+                <TextBlock Classes="sectionTitle" Text="Seleziona quali livelli importare" TextWrapping="Wrap" />
+                <TextBox x:Name="FilterBox" Watermark="Cerca un livello (es. EDIFC, AC_PED)…" FontSize="12" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button x:Name="SuggestBtn" Content="Selezione automatica" FontSize="12" ToolTip.Tip="Spunta i livelli utili per disegnare: edifici, marciapiedi, carreggiate, ciclabili, assi, muri, alberi" />
+                  <Button x:Name="NoneBtn" Content="Nessuno" FontSize="12" />
+                </StackPanel>
+                <Grid ColumnDefinitions="54,*" Margin="2,2,0,0">
+                  <TextBlock Classes="k" Text="Importa" FontSize="11" ToolTip.Tip="Il livello si vede sulla mappa e va nel file ritagliato" />
+                  <TextBlock Grid.Column="1" Classes="k" Text="Livello" FontSize="11" />
+                </Grid>
+              </StackPanel>
+              <Button x:Name="NextBtn" DockPanel.Dock="Bottom" Classes="wide accent" Content="Prosegui" Margin="0,10,0,0" />
+              <Button x:Name="DupBtn" DockPanel.Dock="Bottom" Classes="transparent" HorizontalAlignment="Center" Padding="4,2" Margin="0,6,0,0" IsVisible="False"
+                      ToolTip.Tip="Livelli con le stesse geometrie di un altro livello del file e attributi in più: di solito non servono">
+                <TextBlock x:Name="DupText" FontSize="12" Foreground="{StaticResource OkBrush}" TextDecorations="Underline" />
+              </Button>
+              <ListBox x:Name="LayersList" Background="Transparent" Padding="6,0">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="io:SourceLayer">
+                    <Grid ColumnDefinitions="48,12,*" ColumnSpacing="4">
+                      <CheckBox IsChecked="{Binding Include, Mode=TwoWay}" VerticalAlignment="Center" />
+                      <Border Grid.Column="1" Width="10" Height="10" CornerRadius="2" VerticalAlignment="Center" Background="{Binding Swatch}" />
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="4,0,0,0">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Title}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Text="{Binding Info}" FontSize="11" Foreground="{StaticResource TextTertiary}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding InArea}" FontSize="11" Foreground="{StaticResource AccentBrush}" IsVisible="{Binding InArea, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+            <StackPanel x:Name="ClipStep" Spacing="10" IsVisible="False">
+              <Grid ColumnDefinitions="Auto,*">
+                <Button x:Name="BackToLayersBtn" Classes="transparent" Padding="6,4">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Width="14" Height="14" />
+                    <TextBlock Text="Livelli" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+              <TextBlock Classes="sectionTitle" Text="Ritaglia solo la parte che ti interessa" TextWrapping="Wrap" />
+              <TextBlock x:Name="ClipStepHint" Classes="note" TextWrapping="Wrap" IsVisible="False" />
+              <Grid x:Name="ClipKindButtons" ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button x:Name="ClipRectBtn" Classes="wide primary" Padding="10,10" HorizontalContentAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <PathIcon Data="M3,5H21V19H3V5M5,7V17H19V7H5Z" Width="16" Height="16" />
+                    <TextBlock Text="Disegna un rettangolo" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="ClipPolyBtn" Grid.Column="1" Classes="wide primary" Padding="10,10" HorizontalContentAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <PathIcon Data="M12,2.5L22,9.8L18.2,21.5H5.8L2,9.8L12,2.5M12,5L4.4,10.5L7.3,19.5H16.7L19.6,10.5L12,5Z" Width="16" Height="16" />
+                    <TextBlock Text="Disegna un poligono" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,4,0,0">
+                <Button x:Name="RedrawBtn" IsVisible="False" Padding="14,8" ToolTip.Tip="Cancella il ritaglio e disegnalo di nuovo">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <PathIcon Data="M13,3A9,9 0 0,0 4,12H1L4.89,15.89L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3Z" Width="15" Height="15" />
+                    <TextBlock Text="Ridisegna" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="ClipNextBtn" Grid.Column="1" Classes="wide accent" Content="Procedi" IsVisible="False" />
+              </Grid>
+            </StackPanel>
+            <StackPanel x:Name="SaveStep" Spacing="8" IsVisible="False">
+              <Grid ColumnDefinitions="Auto,*">
+                <Button x:Name="BackToClipBtn" Classes="transparent" Padding="6,4">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Width="14" Height="14" />
+                    <TextBlock Text="Ritaglio" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+              <TextBlock Classes="sectionTitle" Text="Scegli come tagliare e salva" TextWrapping="Wrap" />
+              <StackPanel>
+          <Border Classes="section" Padding="0,10" BorderThickness="0" IsVisible="False">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="step" Text="2 · COORDINATE CONTORNO" />
+              <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+                <TextBlock Classes="k" Text="E min" VerticalAlignment="Center" />
+                <TextBox x:Name="XMinBox" Grid.Column="1" FontSize="12" FontFeatures="+tnum" />
+                <TextBlock Grid.Column="2" Classes="k" Text="E max" VerticalAlignment="Center" />
+                <TextBox x:Name="XMaxBox" Grid.Column="3" FontSize="12" FontFeatures="+tnum" />
+                <TextBlock Grid.Row="1" Classes="k" Text="N min" VerticalAlignment="Center" />
+                <TextBox x:Name="YMinBox" Grid.Row="1" Grid.Column="1" FontSize="12" FontFeatures="+tnum" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Classes="k" Text="N max" VerticalAlignment="Center" />
+                <TextBox x:Name="YMaxBox" Grid.Row="1" Grid.Column="3" FontSize="12" FontFeatures="+tnum" />
+              </Grid>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button x:Name="ApplyCoordsBtn" Content="Applica coordinate" FontSize="12" />
+                <Button x:Name="ClearAreaBtn" Content="Cancella ritaglio" FontSize="12" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock Classes="k" Text="Margine attorno all'area (m)" VerticalAlignment="Center" />
+                <NumericUpDown x:Name="MarginBox" Grid.Column="1" Width="120" Value="20" Minimum="0" Maximum="2000" Increment="5" FormatString="0" FontSize="12" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="section" Padding="0,10" BorderThickness="0">
+            <StackPanel Spacing="8">
+              
+              <RadioButton x:Name="CutKeepBuildingsRadio" GroupName="cut" IsChecked="True" FontSize="12">
+                <TextBlock TextWrapping="Wrap" FontSize="12" Text="Taglia sul bordo dell'area, ma tieni interi gli edifici (consigliato)" />
+              </RadioButton>
+              <RadioButton x:Name="CutRadio" GroupName="cut" FontSize="12">
+                <TextBlock TextWrapping="Wrap" FontSize="12" Text="Taglia tutto sul bordo dell'area" />
+              </RadioButton>
+              <RadioButton x:Name="KeepWholeRadio" GroupName="cut" FontSize="12">
+                <TextBlock TextWrapping="Wrap" FontSize="12" Text="Tieni interi tutti gli elementi che toccano l'area" />
+              </RadioButton>
+              <TextBlock x:Name="CrsText" Classes="note" IsVisible="False" />
+              <Border Background="{StaticResource CardBackground}" CornerRadius="6" Padding="10,8" IsVisible="False">
+                <TextBlock x:Name="SummaryText" Classes="note" Foreground="{StaticResource TextPrimary}" Text="Disegna l'area per vedere quanti elementi verranno salvati." />
+              </Border>
+              <Button x:Name="SaveOpenBtn" Classes="wide accent" Content="Salva e apri in CicloCAD…" />
+              <Button x:Name="SaveBtn" Classes="wide" Content="Salva solo il GeoPackage…" />
+              <Button x:Name="CancelBtn" Classes="wide" Content="Annulla salvataggio" IsVisible="False" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+            </StackPanel>
+          </Panel>
+        </Border>
+      </Border>
+      <Border x:Name="ClipKindCard" Classes="card active" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Width="360" Background="#FF262B33" Padding="24,20" BoxShadow="0 8 30 0 #40000000">
+        <StackPanel Spacing="12">
+          <DockPanel>
+            <Button x:Name="ClipKindCloseBtn" DockPanel.Dock="Right" Classes="transparent" Content="✕" Padding="8,2" VerticalAlignment="Center" />
+            <TextBlock Text="Disegna ritaglio" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+          </DockPanel>
+
+        </StackPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>
