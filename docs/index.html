@@ -223,8 +223,18 @@ footer a{color:var(--grigio)}
       </div>
       <div class="funzione">
         <div class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19,3H14.82C14.4,1.84 13.3,1 12,1C10.7,1 9.6,1.84 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M7,7H17V5H19V19H5V5H7V7Z"/></svg></div>
-        <h3>Ritaglio dei dati grandi</h3>
-        <p>Se la cartografia è molto grande (il DBGT di un comune può superare 100 MB e 80 livelli), ne estrai solo la zona del progetto e i livelli utili. Il file che ne esce pesa pochi MB.</p>
+        <h3>Ritaglio guidato</h3>
+        <p>La cartografia di un comune può superare 100 MB e 80 livelli: in tre passi scegli i livelli che servono (con il nome in italiano: «Carreggiate», «Marciapiedi», «Alberi»…), disegni la zona con un rettangolo o un poligono, ne correggi i vertici e salvi. Il file che ne esce pesa pochi MB.</p>
+      </div>
+      <div class="funzione">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z"/></svg></div>
+        <h3>Il tuo comune, già pronto</h3>
+        <p>Per iniziare scrivi il nome del comune: se la sua cartografia è già pronta (in Lombardia, a partire dalle province di Mantova e Brescia) la scarichi con un clic dal database topografico della Regione. Altrimenti carichi un tuo file, e il wiki indica dove trovarlo Regione per Regione.</p>
+      </div>
+      <div class="funzione">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5,18L8.5,13.5L11,16.5L14.5,12L19,18M5,12V10A5,5 0 0,0 10,5H12A7,7 0 0,1 5,12M5,8V6A1,1 0 0,0 6,5H8A3,3 0 0,1 5,8M19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3Z"/></svg></div>
+        <h3>Ortofoto e OpenStreetMap</h3>
+        <p>Sotto il progetto puoi accendere le ortofoto AGEA delle Regioni (Lombardia, Piemonte, Emilia-Romagna, Toscana, Alto Adige e la copertura nazionale), un qualsiasi servizio WMS di cui incolli il link, o la mappa di OpenStreetMap. Si vedono anche come terreno nella vista 3D.</p>
       </div>
       <div class="funzione">
         <div class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/></svg></div>
@@ -307,7 +317,7 @@ footer a{color:var(--grigio)}
       <h2>Quattro passi, dal GeoPackage al disegno</h2>
     </div>
     <div class="passi">
-      <div class="passo"><h3>Apri i dati</h3><p>Crea un nuovo progetto: importa la mappa di base (GeoPackage, shapefile, archivi della Regione…) o scarica quella del tuo comune. Oppure apri un progetto salvato, <code>.ciclo</code> o <code>.ciclozip</code>. Se il file è molto grande, il programma propone di ritagliarlo.</p></div>
+      <div class="passo"><h3>Apri i dati</h3><p>Crea un nuovo progetto: scrivi il comune e scegli il suo file già pronto, oppure carica la tua cartografia (GeoPackage, shapefile, archivi della Regione…). Poi ritagli la zona che ti serve, guidato passo per passo. Oppure apri un progetto salvato, <code>.ciclo</code> o <code>.ciclozip</code>.</p></div>
       <div class="passo"><h3>Conferma i livelli</h3><p>Indichi che cosa contiene ogni livello: muri degli edifici, marciapiedi esistenti, sfondo o edifici con l'altezza per il 3D. Il programma lo propone già, leggendo i nomi.</p></div>
       <div class="passo"><h3>Aggiungi elementi</h3><p>Scegli il tipo (marciapiede, ciclabile, carreggiata…), poi se disegnarlo con un bordo, due bordi, l'asse o il contorno, o se prendere i poligoni della mappa, e disegni. Larghezza, lato e opzioni si cambiano dopo.</p></div>
       <div class="passo"><h3>Esporta</h3><p>DXF per il CAD, PDF con tavole, sezioni e foto, CSV per il computo, GLB per i programmi di rendering.</p></div>
@@ -402,6 +412,7 @@ Nord = M(φ₀) · Δφ</pre>
       <span class="etichetta">Scarica</span>
       <h2>Pronto all'uso, senza installazione</h2>
       <p>Le versioni compilate sono nelle <a href="https://github.com/bugeo/ciclocad/releases">release del repository</a>. La guida completa è nel <a href="https://github.com/bugeo/ciclocad/wiki">wiki</a>.</p>
+      <p>CicloCAD è gratuito: se ti piace, <a href="https://buymeacoffee.com/bugeo">supportaci con un caffè</a>.</p>
     </div>
     <div class="scarica">
       <div class="piattaforma">
@@ -438,6 +449,7 @@ dotnet run -c Release</pre>
       <a href="https://github.com/bugeo/ciclocad">GitHub</a>
       <a href="https://github.com/bugeo/ciclocad/wiki">Wiki</a>
       <a href="https://github.com/bugeo/ciclocad/releases">Release</a>
+      <a href="https://buymeacoffee.com/bugeo">Supportaci</a>
     </nav>
   </div>
 </footer>
