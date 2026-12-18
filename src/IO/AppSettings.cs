@@ -20,6 +20,12 @@ public sealed class AppSettings
     /// <summary>Servizi WMS incollati dall'utente.</summary>
     public List<OrthoLink> OrthoLinks { get; set; } = new();
 
+    /// <summary>Servizi WMS tematici (pulsante «WMS»): accesi, livello scelto, opacità e link incollati.</summary>
+    public List<string> WmsOn { get; set; } = new();
+    public Dictionary<string, string> WmsLayer { get; set; } = new();
+    public double WmsOpacity { get; set; } = 0.85;
+    public List<OrthoLink> WmsLinks { get; set; } = new();
+
     public sealed class OrthoLink
     {
         public string Id { get; set; } = "";

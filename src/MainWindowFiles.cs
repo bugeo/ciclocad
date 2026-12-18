@@ -17,21 +17,23 @@ public partial class MainWindow
 {
     // ───────────── file ─────────────
 
-    async Task<string?> PickOpen(string title, string label, string pattern)
+    async Task<string?> PickOpen(string title, string label, string pattern, string? startDir = null)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = title, AllowMultiple = false,
+            SuggestedStartLocation = startDir == null ? null : await StorageProvider.TryGetFolderFromPathAsync(startDir),
             FileTypeFilter = new[] { new FilePickerFileType(label) { Patterns = pattern.Split(';') } }
         });
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
-    async Task<string?> PickSave(string title, string label, string ext, string suggested)
+    async Task<string?> PickSave(string title, string label, string ext, string suggested, string? startDir = null)
     {
         var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = title, SuggestedFileName = suggested, DefaultExtension = ext, ShowOverwritePrompt = true,
+            SuggestedStartLocation = startDir == null ? null : await StorageProvider.TryGetFolderFromPathAsync(startDir),
             FileTypeChoices = new[] { new FilePickerFileType(label) { Patterns = new[] { "*." + ext } } }
         });
         return f?.TryGetLocalPath();
@@ -49,12 +51,13 @@ public partial class MainWindow
     const long LargeFileBytes = 25L * 1024 * 1024;
 
     /// <summary>Il ritaglio si apre dentro la finestra principale, sopra a tutto tranne il menu.</summary>
-    void OpenClip(IEnumerable<string> files)
+    void OpenClip(IEnumerable<string> files, Action<string>? onSaved = null)
     {
         ClipHost.Children.Clear();
-        var v = new ClipView(files, path => LoadGpkg(path));
+        var v = new ClipView(files, onSaved ?? (path => LoadGpkg(path)));
         v.Done += () => { ClipHost.Children.Clear(); ClipHost.IsVisible = false; };
-        v.Cancelled += () => { if (_startOverlay) CloseStartOverlay(); else ShowStartPage(false); };
+        // «Annulla» torna all'inizio; se si stava cambiando il file dei livelli di un progetto aperto, si torna al progetto
+        if (onSaved == null) v.Cancelled += () => { if (_startOverlay) CloseStartOverlay(); else ShowStartPage(false); };
         ClipHost.Children.Add(v);
         ClipHost.IsVisible = true;
     }
@@ -127,7 +130,7 @@ public partial class MainWindow
 
     async Task OpenProject()
     {
-        var path = await PickOpen("Apri progetto", "Progetto CicloCAD (.ciclo, .ciclozip)", "*.ciclo;*.ciclozip");
+        var path = await PickOpen("Apri progetto", "Progetto CicloCAD (.ciclo, .ciclozip)", "*.ciclo;*.ciclozip", Importers.ProjectsFolder);
         if (path == null) return;
         await OpenProjectPath(path);
     }
@@ -223,7 +226,8 @@ public partial class MainWindow
     {
         if (_ed.Data == null) { Fail("Apri prima un GeoPackage."); return false; }
         var path = direct && _projectPath != null ? _projectPath
-            : await PickSave("Salva progetto", "Progetto CicloCAD", "ciclo", _projectPath != null ? Path.GetFileName(_projectPath) : BaseName + ".ciclo");
+            : await PickSave("Salva progetto", "Progetto CicloCAD", "ciclo", _projectPath != null ? Path.GetFileName(_projectPath) : BaseName + ".ciclo",
+                             Importers.ProjectsFolder);   // i progetti si propongono in Documenti\CicloCAD\Progetti
         if (path == null) return false;
         try
         {

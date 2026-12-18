@@ -108,6 +108,17 @@ public static class Importers
         }
     }
 
+    /// <summary>Cartella proposta per i progetti .ciclo (Documenti\CicloCAD\Progetti).</summary>
+    public static string ProjectsFolder
+    {
+        get
+        {
+            var d = Path.Combine(DataFolder, "Progetti");
+            try { Directory.CreateDirectory(d); } catch { return DataFolder; }
+            return d;
+        }
+    }
+
     /// <summary>La cartella data se ci si può scrivere e non è quella temporanea delle estrazioni, altrimenti Documenti\CicloCAD.</summary>
     public static string WritableDir(string dir)
     {

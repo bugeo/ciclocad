@@ -87,6 +87,10 @@ public sealed class OrthoSource
     public double[]? Area;
     /// <summary>Testo che individua il livello da mostrare di solito (anno…), se il servizio ne ha molti.</summary>
     public string? LayerHint;
+    /// <summary>Servizio tematico (catasto, carta tecnica…): immagini trasparenti disegnate sopra le ortofoto.</summary>
+    public bool Overlay;
+    /// <summary>Regione del servizio (per il catalogo del pulsante «WMS»), "Italia" per quelli nazionali.</summary>
+    public string Region = "";
 
     // stato durante l'uso
     public WmsCaps? Caps;
@@ -146,6 +150,8 @@ public sealed class WmsCaps
     public string Version = "1.3.0";
     public string Title = "";
     public string Format = "image/jpeg";
+    /// <summary>Tutti i formati offerti da GetMap (per i servizi tematici si sceglie un PNG trasparente).</summary>
+    public List<string> Formats = new();
     public List<WmsLayer> Layers = new();
 
     public static WmsCaps Parse(string xml)
@@ -159,6 +165,7 @@ public sealed class WmsCaps
         var cap = Child(root, "Capability") ?? throw new Exception("GetCapabilities non valido");
         var gm = Child(Child(cap, "Request"), "GetMap");
         var fmts = gm?.Elements().Where(e => e.Name.LocalName == "Format").Select(e => e.Value.Trim()).ToList() ?? new();
+        c.Formats = fmts;
         c.Format = fmts.FirstOrDefault(f => f.Contains("jpeg", StringComparison.OrdinalIgnoreCase))
                    ?? fmts.FirstOrDefault(f => f.Contains("png", StringComparison.OrdinalIgnoreCase)) ?? "image/jpeg";
         foreach (var l in cap.Elements().Where(e => e.Name.LocalName == "Layer")) Walk(c, l, new List<int>(), null);
@@ -228,15 +235,29 @@ public sealed class WmsCaps
         return list[0];
     }
 
-    public string GetMapUrl(string baseUrl, string layer, int crs, double minx, double miny, double maxx, double maxy, int w, int h)
+    /// <summary>Livello da mostrare per un servizio tematico: quello indicato dal suggerimento, altrimenti il primo
+    /// dell'elenco (di solito il gruppo che li contiene tutti).</summary>
+    public WmsLayer OverlayLayer(string? hint)
+    {
+        if (!string.IsNullOrEmpty(hint) && Layers.FirstOrDefault(l => (l.Name + " " + l.Title).Contains(hint, StringComparison.OrdinalIgnoreCase)) is { } h) return h;
+        return Layers[0];
+    }
+
+    /// <summary>Formato per le immagini trasparenti (PNG se il servizio lo offre).</summary>
+    public string TransparentFormat => Formats.FirstOrDefault(f => f.Equals("image/png", StringComparison.OrdinalIgnoreCase))
+        ?? Formats.FirstOrDefault(f => f.Contains("png", StringComparison.OrdinalIgnoreCase)) ?? "image/png";
+
+    public string GetMapUrl(string baseUrl, string layer, int crs, double minx, double miny, double maxx, double maxy, int w, int h, bool transparent = false)
     {
         bool v13 = Version.StartsWith("1.3");
+        var fmt = transparent ? TransparentFormat : Format;
         string bb = v13 && GeoRef.NorthFirst(crs) ? F(miny, minx, maxy, maxx) : F(minx, miny, maxx, maxy);
         var sb = new StringBuilder(baseUrl);
         sb.Append(baseUrl.Contains('?') ? (baseUrl.EndsWith('?') || baseUrl.EndsWith('&') ? "" : "&") : "?");
         sb.Append("SERVICE=WMS&VERSION=").Append(Version).Append("&REQUEST=GetMap&LAYERS=").Append(Uri.EscapeDataString(layer))
-          .Append("&STYLES=&FORMAT=").Append(Uri.EscapeDataString(Format)).Append(v13 ? "&CRS=" : "&SRS=").Append("EPSG:").Append(crs)
+          .Append("&STYLES=&FORMAT=").Append(Uri.EscapeDataString(fmt)).Append(v13 ? "&CRS=" : "&SRS=").Append("EPSG:").Append(crs)
           .Append("&BBOX=").Append(bb).Append("&WIDTH=").Append(w).Append("&HEIGHT=").Append(h);
+        if (transparent) sb.Append("&TRANSPARENT=TRUE");
         return sb.ToString();
     }
     static string F(params double[] v) => string.Join(",", v.Select(x => x.ToString("0.########", CultureInfo.InvariantCulture)));

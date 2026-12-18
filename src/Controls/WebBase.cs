@@ -23,7 +23,11 @@ public static class WebBase
     static double _opacity = 1;
     public static double OrthoOpacity { get => _opacity; set { _opacity = value; Changed?.Invoke(); } }
     public static string? OsmError { get; private set; }
-    public static bool Any => _osmOn || OrthoLayers.Count > 0;
+    /// <summary>Servizi WMS tematici accesi (catasto, carte tecniche…), sopra le ortofoto.</summary>
+    public static List<OrthoSource> OverlayLayers { get; } = new();
+    static double _ovOpacity = 0.85;
+    public static double OverlayOpacity { get => _ovOpacity; set { _ovOpacity = value; Changed?.Invoke(); } }
+    public static bool Any => _osmOn || OrthoLayers.Count > 0 || OverlayLayers.Count > 0;
 
     /// <summary>Acceso/spento o opacità cambiati.</summary>
     public static event Action? Changed;
@@ -127,7 +131,7 @@ public static class WebBase
     /// <summary>Crediti delle mappe accese (le licenze chiedono di citare la fonte).</summary>
     public static string Credits()
     {
-        var parts = OrthoLayers.Select(s => s.Credit.Length > 0 ? s.Credit : s.Name).ToList();
+        var parts = OrthoLayers.Concat(OverlayLayers).Select(s => s.Credit.Length > 0 ? s.Credit : s.Name).Distinct().ToList();
         if (_osmOn) parts.Add("© OpenStreetMap contributors");
         return string.Join("  ·  ", parts);
     }
@@ -165,13 +169,13 @@ public static class WebBase
         double ax = ix * T, ay = iy * T;
         var p0 = new V2(ax - g.Origin.X, ay - g.Origin.Y);
         int crs = s.Crs;
-        string group = $"wms|{s.Url}|{layer.Name}|{crs}";
+        string group = $"wms|{s.Url}|{layer.Name}|{crs}" + (s.Overlay ? "|t" : "");
         string key = $"{group}|{g.Code}|{k}|{ix}|{iy}";
         Func<int, TileReq?> parent = l => MakeWms(g, s, k + l, FloorDiv(ix, 1L << l), FloorDiv(iy, 1L << l));
         var age = TimeSpan.FromDays(30);
         if (g.SameAsProject(crs))
         {
-            var url = caps.GetMapUrl(s.Url, layer.Name, crs, ax, ay, ax + T, ay + T, WmsPx, WmsPx);
+            var url = caps.GetMapUrl(s.Url, layer.Name, crs, ax, ay, ax + T, ay + T, WmsPx, WmsPx, s.Overlay);
             return new TileReq(group, key, url, new Matrix(T / WmsPx, 0, 0, -T / WmsPx, p0.X, p0.Y + T), WmsPx, WmsPx, age, s, parent);
         }
         // altro sistema: il quadrato diventa un quadrilatero (quasi un parallelogramma); si chiede il riquadro che lo contiene
@@ -186,7 +190,7 @@ public static class WebBase
         var ls = new Matrix(a11, a12, a21, a22, q0.X - (p0.X * a11 + p0.Y * a21), q0.Y - (p0.X * a12 + p0.Y * a22));
         if (!ls.TryInvert(out var sl)) return null;
         var ps = new Matrix(bw / w, 0, 0, -bh / h, bx0, by1);
-        var url2 = caps.GetMapUrl(s.Url, layer.Name, crs, bx0, by0, bx1, by1, w, h);
+        var url2 = caps.GetMapUrl(s.Url, layer.Name, crs, bx0, by0, bx1, by1, w, h, s.Overlay);
         return new TileReq(group, key, url2, ps * sl, w, h, age, s, parent);
     }
 
@@ -261,6 +265,8 @@ public static class WebBase
         if (_osmOn) res.Add((Order(who, OsmTiles(g, corners, mpp, guess, max), center), 1));
         foreach (var s in OrthoLayers)
             if (s.Layer != null && s.Caps != null) res.Add((Order(who, WmsTiles(g, s, minx, miny, maxx, maxy, mpp, max), center), _opacity));
+        foreach (var s in OverlayLayers)
+            if (s.Layer != null && s.Caps != null) res.Add((Order(who, WmsTiles(g, s, minx, miny, maxx, maxy, mpp, max), center), _ovOpacity));
         return res;
     }
 

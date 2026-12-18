@@ -52,7 +52,7 @@ public partial class View3D
         if (!ReferenceEquals(d, _geo3Data)) { _geo3Data = d; _geo3 = new GeoRef(d); }
         // lato di potenza di 2 e centro agganciato a un passo: ruotando o spostandosi di poco l'immagine resta la stessa
         double step = Math.Pow(2, Math.Ceiling(Math.Log2(Math.Clamp(Dist * 4, 80, 4000) / 4)));
-        string layers = $"{WebBase.OsmOn}|{WebBase.OrthoOpacity}|{string.Join(",", WebBase.OrthoLayers.Select(s => s.Id + ":" + s.Layer?.Name))}";
+        string layers = $"{WebBase.OsmOn}|{WebBase.OrthoOpacity}|{string.Join(",", WebBase.OrthoLayers.Select(s => s.Id + ":" + s.Layer?.Name))}|{WebBase.OverlayOpacity}|{string.Join(",", WebBase.OverlayLayers.Select(s => s.Id + ":" + s.Layer?.Name))}";
         WebBase.BeginFrame(this);
         Compose(_groundLv[0], step, layers);
         Compose(_groundLv[1], step / 4, layers);

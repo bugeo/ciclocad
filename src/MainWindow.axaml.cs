@@ -205,6 +205,7 @@ public partial class MainWindow : Window
         Closing += async (_, e) => await OnClosingAsk(e);
         InitMcp();
         InitOrtho();
+        InitWms();
         Map.PhotoClicked += r => _ = OpenPhotoRef(r);
         Map.StreetViewRequested += (w, heading) => _ = OpenStreetView(w, heading);
         VrMenu.Click += (_, _) => OpenVr();
@@ -215,6 +216,7 @@ public partial class MainWindow : Window
             Map.InvalidateBackground(); Map.Focus();
         };
         ShowAllFeaturesBtn.Click += (_, _) => { _ed.ShowAllFeatures(); Map.InvalidateBackground(); };
+        ChangeLayersFileBtn.Click += async (_, _) => await ChangeLayersFile();
         VrBtn.Click += (_, _) => OpenVr();
         Export3DMenu.Click += (_, _) =>
         {
@@ -510,6 +512,7 @@ public partial class MainWindow : Window
             case Key.Escape:
                 if (_startOverlay) { CloseStartOverlay(); e.Handled = true; break; }
                 if (OrthoBtn.IsChecked == true) { OrthoBtn.IsChecked = false; e.Handled = true; break; }
+                if (WmsBtn.IsChecked == true) { WmsBtn.IsChecked = false; e.Handled = true; break; }
                 if (RotateBtn.IsChecked == true) { RotateBtn.IsChecked = false; e.Handled = true; break; }
                 if (_ed.PickType != null && _ed.Mode == Mode.Idle) { _ed.StopPickFor(); _kind = 0; UpdatePanels(); e.Handled = true; break; }
                 if (_ed.Mode is Mode.PlaceMarking or Mode.PlaceDriveway or Mode.PlaceManeuver or Mode.PlacePoint or Mode.HideFeatures) { _ed.CancelDraft(); Map.InvalidateBackground(); e.Handled = true; break; }
@@ -811,8 +814,9 @@ public partial class MainWindow : Window
             NewElemListBtn.Classes.Set("primary", noElems);
             NewElemListBtn.IsEnabled = hasData && _layersConfirmed && _ed.Mode == Mode.Idle;
             ViewBtns.IsVisible = hasData;
-            if (!hasData) OrthoBtn.IsChecked = false;
+            if (!hasData) { OrthoBtn.IsChecked = false; WmsBtn.IsChecked = false; }
             OrthoCheckData();
+            WmsCheckData();
             if (!hasData && Map3D.IsVisible) Toggle3D();
             TopBtns.IsVisible = !Map3D.IsVisible;
             Top3DBtns.IsVisible = Map3D.IsVisible;
@@ -826,6 +830,7 @@ public partial class MainWindow : Window
             LeftGrid.RowDefinitions[0].Height = _layersConfirmed || !LayersCard.IsVisible ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
             LeftGrid.RowDefinitions[1].Height = _layersConfirmed || !LayersCard.IsVisible ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
             HideRow.IsVisible = _layersConfirmed && !Map3D.IsVisible;
+            ChangeLayersFileBtn.IsVisible = hasData && !Map3D.IsVisible && _ed.Mode == Mode.Idle;
             HideFeaturesBtn.IsChecked = _ed.Mode == Mode.HideFeatures;
             int nHidden = _ed.Data?.Layers.Sum(l => l.HiddenCount) ?? 0;
             HideFeaturesText.Text = _ed.Mode == Mode.HideFeatures ? "Fine" : nHidden > 0 ? $"Nascondi oggetti ({nHidden} nascosti)" : "Nascondi oggetti";

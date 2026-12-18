@@ -68,6 +68,101 @@ public partial class MainWindow
         await ConvertAndOpen(files, note);
     }
 
+    /// <summary>
+    /// «Cambia il file dei livelli»: il progetto prende i livelli da un altro file (un ritaglio più largo, con livelli in più,
+    /// o una versione aggiornata). Un GeoPackage piccolo si usa subito; un file grande, o in un altro formato, passa dal ritaglio.
+    /// Elementi, ruoli dei livelli con lo stesso nome, oggetti nascosti e foto restano.
+    /// </summary>
+    async Task ChangeLayersFile()
+    {
+        var d = _ed.Data;
+        if (d == null) return;
+        var picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Cambia il file dei livelli", AllowMultiple = true,
+            SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Importers.ClipFolder),
+            FileTypeFilter = new[] { new FilePickerFileType("Dati geografici (gpkg, shp, zip, geojson, kml, kmz, gml, dxf)") { Patterns = Importers.Patterns } },
+        });
+        var paths = picked.Select(f => f.TryGetLocalPath()).Where(p => p != null).Cast<string>().ToList();
+        if (paths.Count > 0) await ChangeLayersFrom(paths);
+    }
+
+    public async Task ChangeLayersFrom(IReadOnlyList<string> paths)
+    {
+        if (_ed.Data == null) return;
+        Ok("Lettura dei file…");
+        var (files, notes) = await Task.Run(() => Importers.Expand(paths));
+        string note = notes.Count > 0 ? " " + string.Join(" ", notes) : "";
+        if (files.Count == 0) { ShowError("File dei livelli non cambiato", "Nei file scelti non ci sono dati che CicloCAD sa leggere." + note); return; }
+        if (files.Count == 1 && files[0].EndsWith(".gpkg", StringComparison.OrdinalIgnoreCase) && DataBytes(files[0]) <= LargeFileBytes)
+        {
+            UseLayersFile(files[0], note);
+            return;
+        }
+        // file grande o da convertire: si ritaglia la zona e si sceglie quali livelli tenere
+        OpenClip(files, p => UseLayersFile(p, ""));
+        Ok("Ritaglia la zona e scegli i livelli: il GeoPackage che salvi diventa il file dei livelli del progetto." + note);
+    }
+
+    void UseLayersFile(string gpkg, string note)
+    {
+        try
+        {
+            if (ReplaceData(gpkg) is { } err) { ShowError("File dei livelli non cambiato", err); return; }
+            Ok($"Il progetto ora prende i livelli da {Path.GetFileName(gpkg)}. Ruoli e oggetti nascosti restano per i livelli con lo stesso nome: " +
+               "controlla gli altri con «Modifica». Salva il progetto per tenere il cambio." + note);
+        }
+        catch (Exception ex) { ShowError("File dei livelli non cambiato", "Non riesco a usare il file: " + ex.Message); }
+    }
+
+    /// <summary>Un errore che non deve passare inosservato: finestra con il messaggio e «OK» (resta anche nella barra in basso).</summary>
+    void ShowError(string title, string text)
+    {
+        Fail(text);
+        var dlg = new Window { Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
+        var ok = new Button { Content = "OK", MinWidth = 96, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, IsDefault = true, IsCancel = true,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
+        ok.Classes.Add("primary");
+        ok.Click += (_, _) => dlg.Close();
+        var head = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 10 };
+        head.Children.Add(new PathIcon { Width = 20, Height = 20, Foreground = (IBrush)this.FindResource("WarnBrush")!,
+            Data = Avalonia.Media.Geometry.Parse("M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z") });
+        head.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.SemiBold, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+        dlg.Content = new Border
+        {
+            Padding = new Avalonia.Thickness(24, 20), MaxWidth = 500,
+            Child = new StackPanel { Spacing = 14, Children = { head, new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = (IBrush)this.FindResource("TextSecondary")! }, ok } }
+        };
+        _ = dlg.ShowDialog(this);
+    }
+
+    /// <summary>Passa a un altro GeoPackage tenendo il progetto (elementi, ruoli dei livelli, oggetti nascosti, foto) e la vista.
+    /// Restituisce il motivo se non si può (altro sistema di riferimento), null se fatto.</summary>
+    string? ReplaceData(string gpkgPath)
+    {
+        var old = _ed.Data!;
+        var nd = GpkgReader.Load(gpkgPath, old.Origin);
+        int a = old.SrsCode, c = nd.SrsCode;
+        if (a != c && !(GeoRef.UtmFamily(a) != 0 && GeoRef.UtmFamily(a) == GeoRef.UtmFamily(c)))
+            return $"Il file usa un altro sistema di riferimento (EPSG:{c}) rispetto al progetto (EPSG:{a}): il disegno finirebbe fuori posto. " +
+                   "Usa un file nello stesso sistema (o convertilo, es. con QGIS).";
+        var view = Map.View;
+        var refPath = _projectPath ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(gpkgPath))!, "progetto.ciclo");
+        var dto = ProjectFile.FromJson(ProjectFile.ToJson(refPath, _ed.Project, old));
+        ProjectFile.ApplyLayerFlags(dto, nd);
+        nd.ApplyHidden(dto.HiddenFeatures);
+        AttachLayers(nd);
+        LayersList.ItemsSource = null;
+        var proj = ProjectFile.ToProject(dto, nd.Origin);
+        ProjectFile.LoadPhotos(dto, proj, refPath, nd.Origin);
+        _ed.SetData(nd, proj);
+        ResetHistory();
+        _ed.NotifyAll();
+        Map.InvalidateBackground();
+        Map.View = view;
+        return null;
+    }
+
     /// <summary>Converte i file in un GeoPackage (tutti i livelli di linee e poligoni, e gli alberi) e lo apre.</summary>
     async Task ConvertAndOpen(List<string> files, string note)
     {

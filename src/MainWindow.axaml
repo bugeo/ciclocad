@@ -218,6 +218,13 @@
                 </ToggleButton>
                 <Button x:Name="ShowAllFeaturesBtn" Grid.Column="1" Classes="link" Content="Mostra tutti" VerticalAlignment="Center" FontSize="12" />
               </Grid>
+              <Button x:Name="ChangeLayersFileBtn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Padding="8,5" IsVisible="False"
+                      ToolTip.Tip="Prendi i livelli da un altro file: un ritaglio più largo, con livelli in più o una versione aggiornata. Il disegno resta com'è">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="M12,6V9L16,5L12,1V4A8,8 0 0,0 4,12C4,13.57 4.46,15.03 5.24,16.26L6.7,14.8C6.25,13.97 6,13 6,12A6,6 0 0,1 12,6M18.76,7.74L17.3,9.2C17.74,10.04 18,11 18,12A6,6 0 0,1 12,18V15L8,19L12,23V20A8,8 0 0,0 20,12C20,10.43 19.54,8.97 18.76,7.74Z" Width="13" Height="13" />
+                  <TextBlock Text="Cambia il file dei livelli" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
             </StackPanel>
               <DockPanel x:Name="LayersBody" Margin="0,8,0,0">
                 <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="Per ogni livello scegli il ruolo, se vederlo sulla mappa e se agganciarti alle sue linee. Il programma propone i ruoli dai nomi: controllali e conferma." />
@@ -1135,6 +1142,33 @@
             </ScrollViewer>
           </DockPanel>
         </Border>
+        <!-- servizi WMS tematici: si apre con il pulsante «WMS» -->
+        <Border x:Name="WmsPanel" Background="#FF262B33" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="10" Padding="14,12" Width="410" HorizontalAlignment="Right" IsVisible="False">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+              <TextBlock Text="Servizi WMS" Classes="sectionTitle" VerticalAlignment="Center" />
+              <Button x:Name="WmsCloseBtn" Grid.Column="1" Content="✕" Padding="8,2" Background="Transparent" BorderThickness="0" ToolTip.Tip="Chiudi" />
+            </Grid>
+            <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,10,0,0">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <TextBlock Text="Opacità" Classes="k" VerticalAlignment="Center" />
+                <Slider x:Name="WmsOpacity" Grid.Column="1" Minimum="0.2" Maximum="1" Value="0.85" VerticalAlignment="Center" Margin="0,-6" />
+                <TextBlock x:Name="WmsOpacityText" Grid.Column="2" Classes="v" Text="85%" VerticalAlignment="Center" MinWidth="36" />
+              </Grid>
+              <Border Height="1" Background="{StaticResource CardBorder}" />
+              <TextBlock Text="Aggiungi un servizio WMS" Classes="h" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="WmsLinkBox" Watermark="Incolla qui il link del servizio" FontSize="12" />
+                <Button x:Name="WmsAddBtn" Grid.Column="1" Content="Aggiungi" Classes="primary" />
+              </Grid>
+              <TextBlock x:Name="WmsLinkMsg" Classes="note" Foreground="{StaticResource ErrorBrush}" IsVisible="False" />
+              <TextBlock Classes="note" FontSize="11" TextWrapping="Wrap" Text="Catasto, carte tecniche e dati delle Regioni, trasparenti sopra le ortofoto. Sono solo mostrati sulla mappa: non finiscono nei PDF, DXF, 3D o pacchetti. La fonte compare in basso a sinistra." />
+            </StackPanel>
+            <ScrollViewer MaxHeight="380" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="WmsList" Spacing="2" />
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
           <!-- vista: adatta e ruota -->
           <StackPanel x:Name="ViewBtns" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
@@ -1143,6 +1177,13 @@
               <Panel>
                 <PathIcon Data="{StaticResource IconSatellite}" Width="18" Height="18" />
                 <Ellipse x:Name="OrthoDot" Width="7" Height="7" Fill="{StaticResource OkBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-6,0" IsVisible="False" />
+              </Panel>
+            </ToggleButton>
+            <ToggleButton x:Name="WmsBtn" MinHeight="36" MinWidth="56" Padding="10,7" Classes="maptool" FontSize="13" FontWeight="SemiBold" VerticalContentAlignment="Center"
+                          ToolTip.Tip="Servizi WMS: catasto, carte tecniche e dati delle Regioni sopra la mappa, o il link di un servizio">
+              <Panel>
+                <TextBlock Text="WMS" VerticalAlignment="Center" />
+                <Ellipse x:Name="WmsDot" Width="7" Height="7" Fill="{StaticResource OkBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-8,0" IsVisible="False" />
               </Panel>
             </ToggleButton>
             <Button x:Name="View3DBtn" MinHeight="36" MinWidth="46" VerticalContentAlignment="Center" Content="3D" FontWeight="SemiBold" Classes="mapbtn" ToolTip.Tip="Vista 3D della mappa" />

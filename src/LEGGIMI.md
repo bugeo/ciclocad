@@ -30,7 +30,8 @@ partendo da un GeoPackage con i muri delle abitazioni, ed esportare il progetto 
 
 ## Flusso di lavoro
 
-0. **Dati di partenza** – dalla schermata iniziale (o da *File → Nuovo progetto*), **Importa livelli** (o trascinando file e cartelle sulla finestra):
+0. **Dati di partenza** – dalla schermata iniziale (o da *File → Nuovo progetto*) con **Crea nuovo progetto**: si sceglie il comune e
+   il suo file già pronto, oppure si carica un proprio file (vedi *Avvio* più sotto). Si possono anche trascinare file e cartelle sulla finestra:
    GeoPackage, shapefile, archivi `.zip` scaricati dalla Regione (anche uno dentro l'altro: si estraggono da soli in
    una cartella temporanea, pulita dopo una settimana), cartelle intere, GeoJSON, KML/KMZ, GML, DXF ASCII.
    - Se i dati pesano più di 25 MB il programma propone di **ritagliarne solo una parte** (*Ritaglia una parte*, consigliato)
@@ -46,7 +47,7 @@ partendo da un GeoPackage con i muri delle abitazioni, ed esportare il progetto 
      I codici numerici delle CTRN (diversi per ogni Regione) non sono ancora tradotti.
    - Non si leggono: File Geodatabase `.gdb` (esportalo in GeoPackage da QGIS) e DWG (salvalo come DXF).
 
-   **Ritaglia dati** (per file grandi, es. il DBGT comunale, e per tutti i formati diversi dal GeoPackage).
+   **Ritaglio** (per file grandi, es. il DBGT comunale, e per tutti i formati diversi dal GeoPackage).
    - Si apre dentro la finestra principale. In alto a sinistra **Indietro** (torna alla scelta del file) e il nome del
      file caricato; in alto a destra **Annulla** (torna all'inizio). Altri file si possono trascinare sulla finestra.
    - La mappa occupa tutta la finestra; a destra, sopra la mappa, un solo riquadro verde guida in tre passi
@@ -121,6 +122,13 @@ e gli strumenti penna e testo.
    linee diventano muri spessi 25 cm. Sulla mappa si vedono come lo sfondo; la *Manovra mezzo* li considera ostacoli.
    Nei progetti già salvati il ruolo resta quello di prima: per averli in 3D si cambia con *Modifica*.
 
+   **Cambia il file dei livelli** (sotto *Nascondi oggetti*): il progetto prende i livelli da un altro file, per esempio un
+   ritaglio più largo, uno con i livelli che erano stati lasciati fuori o una versione aggiornata. Un GeoPackage piccolo si
+   usa subito; un file grande (oltre 25 MB) o in un altro formato (shapefile, zip della Regione, GeoJSON, KML, GML, DXF) si
+   apre nel ritaglio, e il GeoPackage salvato con *Salva e apri in CicloCAD* diventa il file dei livelli (*Annulla* torna al
+   progetto senza cambiare niente). Il disegno resta com'è: elementi, foto e vista non cambiano; ruoli e oggetti nascosti
+   restano per i livelli con lo stesso nome, gli altri si controllano con *Modifica*. Il file deve essere nello stesso
+   sistema di riferimento del progetto, altrimenti il programma lo dice e non cambia niente. Il cambio vale dopo *Salva*.
    **Nascondi oggetti** (sotto il riepilogo dei livelli): per togliere dalla scena singoli oggetti del GeoPackage, per
    esempio alcuni alberi del livello alberi o un edificio da demolire. Premuto il pulsante, il puntatore evidenzia l'oggetto
    sotto di sé (prima i punti, come gli alberi, poi il poligono più piccolo, poi le linee); un **clic lo nasconde**. Gli
@@ -663,7 +671,7 @@ Il riquadro **Sezioni** (a sinistra) raccoglie le sezioni del progetto.
     sulla foto ci sono gli elementi del gruppo insieme a quelli senza gruppo, la base comune del progetto (foto senza auto
     e deformazione comprese, se ci sono).
 - **Esporta CSV…**: misure di tutti gli elementi, apribile in Excel.
-- **Salva progetto…** (`.ciclo`): bordi, elementi e ruoli dei livelli; si riapre con *Apri progetto…*
+- **Salva progetto…** (`.ciclo`): bordi, elementi e ruoli dei livelli; si riapre con *Apri progetto…* (entrambi propongono la cartella *Documenti\CicloCAD\Progetti*)
   (il GeoPackage viene cercato nel percorso originale o nella cartella del progetto).
 
 ## Esportazione 3D (glTF / GLB)
@@ -935,7 +943,7 @@ legge l'angolo; un altro clic su *Ruota*, o Esc, toglie l'asticella. Quando il d
 un terzo pulsante con l'angolo (es. «+30° · N ↑»): premilo per tornare con il nord in alto. La rotazione
 cambia solo la vista (coordinate, DXF, 3D ed esportazioni non cambiano) e si salva nel progetto.
 
-**Mappe di sfondo (OSM e ortofoto)**: in basso a destra, accanto a **3D**, due pulsanti mettono una mappa da internet
+**Mappe di sfondo (OSM, ortofoto e WMS)**: in basso a destra, accanto a **3D**, tre pulsanti mettono una mappa da internet
 sotto il disegno (edifici e marciapiedi esistenti diventano semitrasparenti per lasciarla vedere). Gli stessi pulsanti ci
 sono anche nella **vista 3D**, dove la mappa è stesa a terra sotto edifici ed elementi (più definita vicino al punto guardato):
 - **OSM** accende e spegne la mappa OpenStreetMap;
@@ -945,6 +953,13 @@ sono anche nella **vista 3D**, dove la mappa è stesa a terra sotto edifici ed e
   più livelli (anni diversi) compare un menu per sceglierlo. **Opacità** rende le foto più o meno trasparenti;
   in **Aggiungi un servizio WMS** si incolla il link di qualsiasi servizio WMS (anche quello «GetCapabilities»): resta
   nell'elenco, sotto *Link aggiunti*, e si toglie con ✕.
+- **WMS** apre il riquadro **Servizi WMS**: servizi tematici delle Regioni, con le immagini **trasparenti sopra le ortofoto**.
+  Ci sono il catasto dell'Agenzia delle Entrate (tutta Italia), per la Lombardia le mappe catastali, gli ambiti di
+  rigenerazione e la Rete Natura 2000, per il Piemonte la BDTRE (viabilità e base cartografica), per l'Emilia-Romagna la
+  carta tecnica e il DBTR, per la Toscana la CTR e per il Veneto i servizi dell'IDT (CTRN, itinerari ciclabili…). In alto
+  quelli della zona del progetto, sotto le altre regioni. Ogni servizio ha un occhio; il menu sceglie il livello da mostrare
+  (anche un gruppo, che li mostra tutti insieme). **Opacità** e **Aggiungi un servizio WMS** funzionano come per le ortofoto.
+  Si apre un riquadro alla volta: aprendo *WMS* si chiude *Ortofoto* e viceversa.
 
 Le immagini arrivano a pezzi mentre ti sposti e restano qualche giorno in una cartella del PC, così tornando sulla stessa
 zona compaiono subito. Servono internet e un servizio che risponda: se non risponde, nel riquadro compare il motivo.
@@ -1302,7 +1317,9 @@ Nel repository il codice sta nella cartella `src` e il sito web nella cartella `
 | `IO/SourceData.cs`, `IO/ShpReader.cs` | lettura di file grandi (indice spaziale del GeoPackage) e shapefile |
 | `IO/GpkgClipper.cs` | ritaglio e scrittura del GeoPackage ridotto |
 | `IO/ProjectPackage.cs`, `SharePackageWindow.axaml`, `FileAssociations.cs` | pacchetto `.ciclozip` (creazione ed estrazione), finestra «Condividi progetto», doppio clic sui file su Windows |
-| `ClipWindow.axaml`, `Controls/ClipCanvas.cs` | finestra *Ritaglia dati* |
+| `ClipView.axaml`, `Controls/ClipCanvas.cs`, `IO/DbgtNames.cs` | ritaglio, dentro la finestra principale (nomi leggibili delle classi DBGT) |
+| `MainWindowComuni.cs`, `IO/ComuniCatalog.cs` | nuovo progetto: scelta del comune, file pronti da scaricare (`comuni.csv` di *ciclocad-dati*) |
+| `Controls/WebBase.cs`, `IO/WebTiles.cs`, `MainWindowOrtho.cs`, `MainWindowWms.cs`, `IO/WmsCatalog.cs` | mappe di sfondo da internet: OSM, ortofoto e servizi WMS tematici (catalogo delle Regioni) |
 | `IO/Export3D.cs`, `IO/Textures.cs`, `Export3DWindow.axaml` | esportazione 3D in glTF/GLB, texture generate, finestra |
 | `IO/PhotoMatch.cs`, `IO/PhotoRender.cs`, `PhotoView.axaml`, `Controls/PhotoCanvas.cs`, `Controls/PickMapCanvas.cs` | fotoinserimento: calcolo della fotocamera, disegno sulla foto, finestra |
 | `IO/CarRemoval.cs` | rimozione delle auto: rilevamento (YOLOX), sagome (SAM), appoggio a terra e confronto con il progetto, ricostruzione (LaMa) con ONNX Runtime |
