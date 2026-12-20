@@ -405,7 +405,7 @@ public static class Export3D
         double hc = o.CurbHeight;
 
         var box = data?.Box ?? BBox.Empty;
-        foreach (var e in project.Shown.Where(e => e.Polygon.Count >= 3)) box = box.Union(BBox.Of(e.Polygon));
+        foreach (var e in project.Built.Where(e => e.Polygon.Count >= 3)) box = box.Union(BBox.Of(e.Polygon));
         foreach (var e in project.Edges.Where(e => e.Points.Count >= 2)) box = box.Union(BBox.Of(e.Points));
         if (box.IsEmpty) box = new BBox(-50, -50, 50, 50);
 
@@ -425,7 +425,7 @@ public static class Export3D
         var proj = new Node { Name = "Progetto" };
         var projectArea = new List<NtsGeometry>();
         var treeBlockers = new List<NtsGeometry>();
-        foreach (var e in project.Shown.OrderBy(x => x.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione ? 0 : 1))   // carreggiata per prima: sotto a tutto
+        foreach (var e in project.Built.OrderBy(x => x.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione ? 0 : 1))   // carreggiata per prima: sotto a tutto
         {
             if (e.Error != null || e.Polygon.Count < 3) continue;
             if (e.IsTree)
@@ -435,7 +435,7 @@ public static class Export3D
                 var tn = new Node { Name = e.Name };
                 foreach (var tp in e.TreePositions())
                 {
-                    var under = project.Shown.Where(x => !x.IsTree && x.Error == null && x.Polygon.Count >= 3 && PL.PointInRing(x.Polygon, tp)).OrderBy(x => x.Metrics.Area).FirstOrDefault();
+                    var under = project.Built.Where(x => !x.IsTree && x.Error == null && x.Polygon.Count >= 3 && PL.PointInRing(x.Polygon, tp)).OrderBy(x => x.Metrics.Area).FirstOrDefault();
                     double z0 = under is { HasHeight: true } u0 ? u0.Height : 0;
                     if (e.Type == ElementType.Arbusto) ProjectShrub(tn, tp, e.Radius, e.TreeHeight, z0);
                     else ProjectTree(tn, tp, e.Radius, e.TreeHeight, z0);
@@ -475,7 +475,7 @@ public static class Export3D
             var mk = sn.Part(Segnaletica);
             foreach (var m in project.Markings)
             {
-                var under = project.Shown.Where(x => x.Error == null && x.Polygon.Count >= 3 && PL.PointInRing(x.Polygon, m.Pos)).OrderBy(x => x.Metrics.Area).FirstOrDefault();
+                var under = project.Built.Where(x => x.Error == null && x.Polygon.Count >= 3 && PL.PointInRing(x.Polygon, m.Pos)).OrderBy(x => x.Metrics.Area).FirstOrDefault();
                 double hz = (under is { HasHeight: true } u ? u.Height : 0) + 0.015;
                 foreach (var poly in m.Shapes()) Top(mk, poly, hz, Planar.For(Segnaletica));
             }
@@ -577,7 +577,7 @@ public static class Export3D
                     if (data.InsideBuilding(tp)) continue;
                     if (treeUnion != null && treeUnion.Distance(Gf.CreatePoint(new Coordinate(tp.X, tp.Y))) < 0.6) continue; // l'albero cadrebbe sul progetto
                     // in un'aiuola rialzata l'albero parte dalla sua quota
-                    var inAiuola = project.Shown.FirstOrDefault(x => x.Type == ElementType.Aiuola && x.Error == null && x.Polygon.Count >= 3 && PL.PointInRing(x.Polygon, tp));
+                    var inAiuola = project.Built.FirstOrDefault(x => x.Type == ElementType.Aiuola && x.Error == null && x.Polygon.Count >= 3 && PL.PointInRing(x.Polygon, tp));
                     if (inAiuola != null) ProjectTree(n, tp, 2.3 * (0.75 + Rnd(tp, 1) * 0.6), 8 * (0.75 + Rnd(tp, 1) * 0.6), inAiuola.Height);
                     else Tree(n, tp);
                     nTrees++;
@@ -992,9 +992,9 @@ public static class Export3D
             ["perspective"] = new JsonObject { ["yfov"] = fovDeg * Math.PI / 180, ["znear"] = 0.1, ["zfar"] = 5000, ["aspectRatio"] = 16.0 / 9 }
         };
         // a terra: sulla pista ciclabile (punto di vista del ciclista), altrimenti in carreggiata o sul primo elemento
-        var bike = p.Shown.FirstOrDefault(e => e.Error == null && e.IsBikeLane && e.Mode == ElementMode.Offset);
-        var road = p.Shown.FirstOrDefault(e => e.Error == null && e.Type == ElementType.Carreggiata);
-        var line = road?.Inner ?? bike?.Inner ?? p.Shown.FirstOrDefault(e => e.Error == null)?.Inner
+        var bike = p.Built.FirstOrDefault(e => e.Error == null && e.IsBikeLane && e.Mode == ElementMode.Offset);
+        var road = p.Built.FirstOrDefault(e => e.Error == null && e.Type == ElementType.Carreggiata);
+        var line = road?.Inner ?? bike?.Inner ?? p.Built.FirstOrDefault(e => e.Error == null)?.Inner
                    ?? p.Edges.FirstOrDefault(e => e.Points.Count >= 2)?.Points;
         if (line is { Count: >= 2 })
         {

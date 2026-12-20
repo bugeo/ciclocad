@@ -90,7 +90,7 @@ public class PickMapCanvas : Control
         if (Project != null && ShowProject)
         {
             foreach (var e in Project.Edges) if (e.Points.Count >= 2 && Project.IsShown(e)) yield return e.Points;
-            foreach (var el in Project.Shown)
+            foreach (var el in Project.Built)
                 if (el.Polygon.Count >= 3) { var c = new List<V2>(el.Polygon) { el.Polygon[0] }; yield return c; }
         }
     }
@@ -148,7 +148,7 @@ public class PickMapCanvas : Control
             }
         if (Project != null && ShowProject)
         {
-            foreach (var e in Project.Shown.Where(e => e.Polygon.Count >= 3))
+            foreach (var e in Project.Built.Where(e => e.Polygon.Count >= 3))
             {
                 var (f, s) = MapCanvas.Colors(e.Type, 170);
                 var g = new StreamGeometry();

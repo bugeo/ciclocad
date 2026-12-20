@@ -1,4 +1,4 @@
-﻿using CicloCAD.Geometry;
+using CicloCAD.Geometry;
 using CicloCAD.IO;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.Operation.Union;
@@ -27,7 +27,7 @@ public partial class Editor
     /// <summary>L'elemento sotto il punto: il più piccolo (sulla mappa sta sopra agli altri).</summary>
     public Element? ElementAt(V2 w) =>
         Project.Shown.Where(e => e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, w))
-            .OrderBy(e => e.Type == ElementType.Carreggiata ? 1 : 0).ThenBy(e => e.Metrics.Area).FirstOrDefault();   // la carreggiata sta sotto
+            .OrderByDescending(e => e.Under).ThenBy(e => e.Metrics.Area).FirstOrDefault();   // strada e carreggiata stanno sotto
 
     static Polygon? ToPoly(IReadOnlyList<V2> ring)
     {
@@ -49,31 +49,6 @@ public partial class Editor
         return ring;
     }
 
-    /// <summary>Spazio libero attorno al punto, delimitato da edifici ed elementi (entro 60 m).</summary>
-    List<V2>? FreeSpaceAt(V2 w)
-    {
-        if (Data?.InsideBuilding(w) == true) return null;
-        const double R = 60;
-        var box = new BBox(w.X - R, w.Y - R, w.X + R, w.Y + R);
-        var obstacles = new List<NetTopologySuite.Geometries.Geometry>();
-        if (Data != null)
-            foreach (var (_, _, r) in Data.RingsWithRole(LayerRole.Muri))
-                if (r.Closed && r.Box.Intersects(box) && ToPoly(r.Pts) is { } p) obstacles.Add(p);
-        foreach (var e in Project.Shown)
-            if (e.Polygon.Count >= 3 && ToPoly(e.Polygon) is { } p && p.EnvelopeInternal.Intersects(new Envelope(box.MinX, box.MaxX, box.MinY, box.MaxY))) obstacles.Add(p);
-        NetTopologySuite.Geometries.Geometry area = AreaGf.ToGeometry(new Envelope(box.MinX, box.MaxX, box.MinY, box.MaxY));
-        try
-        {
-            if (obstacles.Count > 0) area = area.Difference(CascadedPolygonUnion.Union(obstacles));
-        }
-        catch { return null; }
-        var pt = AreaGf.CreatePoint(new Coordinate(w.X, w.Y));
-        for (int i = 0; i < area.NumGeometries; i++)
-            if (area.GetGeometryN(i) is Polygon pg && pg.Contains(pt) && pg.Area > 0.05)
-                return CleanRing(RingOf(pg));
-        return null;
-    }
-
     // ───────────────────────── Scelta delle aree ─────────────────────────
 
     /// <summary>Area della mappa sotto il punto: il più piccolo poligono dei livelli visibili (non gli edifici),
@@ -91,7 +66,52 @@ public partial class Editor
                 .OrderBy(x => x.a).FirstOrDefault();
             if (best.r != null) return CleanRing(best.r.Pts);
         }
-        return FreeSpaceAt(w);
+        return FaceAt(w);
+    }
+
+    /// <summary>
+    /// Area chiusa sotto il punto delimitata da tutte le linee visibili (livelli, edifici, elementi disegnati), entro 120 m.
+    /// Se le linee non la chiudono (l'area arriverebbe al limite dei 120 m) non si sceglie niente: prima si prendeva lo spazio
+    /// libero fino a 60 m, e veniva fuori un quadrato enorme.
+    /// </summary>
+    List<V2>? FaceAt(V2 w)
+    {
+        if (Data?.InsideBuilding(w) == true) return null;
+        const double R = 120;
+        var box = new BBox(w.X - R, w.Y - R, w.X + R, w.Y + R);
+        var env = new Envelope(box.MinX, box.MaxX, box.MinY, box.MaxY);
+        var lines = new List<NetTopologySuite.Geometries.Geometry>();
+        void Add(IReadOnlyList<V2> pts, bool closed)
+        {
+            if (pts.Count < 2) return;
+            var cs = pts.Select(q => new Coordinate(q.X, q.Y)).ToList();
+            if (closed && V2.Dist(pts[0], pts[^1]) > 1e-9) cs.Add(cs[0]);
+            var ls = AreaGf.CreateLineString(cs.ToArray());
+            if (ls.EnvelopeInternal.Intersects(env)) lines.Add(ls);
+        }
+        if (Data != null)
+            foreach (var l in Data.Layers.Where(l => l.Visible && l.Role != (int)LayerRole.Edifici3D))
+                foreach (var r in l.Rings)
+                    if (r.Box.Intersects(box)) Add(r.Pts, r.Closed);
+        foreach (var e in Project.Built)
+            if (e.Polygon.Count >= 3) Add(e.Polygon, true);
+        if (lines.Count == 0) return null;
+        // bordo dei 120 m: serve a chiudere le facce, ma una faccia che lo tocca non è un'area chiusa
+        var frame = AreaGf.ToGeometry(env);
+        lines.Add(frame.Boundary);
+        try
+        {
+            var noded = AreaGf.BuildGeometry(lines).Union();
+            var pz = new NetTopologySuite.Operation.Polygonize.Polygonizer();
+            pz.Add(noded);
+            var pt = AreaGf.CreatePoint(new Coordinate(w.X, w.Y));
+            var face = pz.GetPolygons().OfType<Polygon>().Where(pg => pg.Contains(pt)).OrderBy(pg => pg.Area).FirstOrDefault();
+            if (face == null || face.Area < 0.05) return null;
+            var fe = face.EnvelopeInternal;
+            if (fe.MinX <= env.MinX + 1e-6 || fe.MaxX >= env.MaxX - 1e-6 || fe.MinY <= env.MinY + 1e-6 || fe.MaxY >= env.MaxY - 1e-6) return null;
+            return CleanRing(RingOf(face));
+        }
+        catch { return null; }
     }
 
     /// <summary>
@@ -105,7 +125,7 @@ public partial class Editor
         if (!add) { AreaParts.Clear(); MultiSel.Clear(); }
         // (un elemento già selezionato non entra nella scelta delle aree: gli elementi disegnati vanno nei gruppi)
         Selected = null;
-        if (ElementAt(w) is { } e)
+        if (ElementAt(w) is { IsRoad: false } e)   // dentro una strada si scelgono le aree della mappa, non la strada
         {
             if (!MultiSel.Remove(e)) MultiSel.Add(e);
         }
@@ -114,6 +134,7 @@ public partial class Editor
             int i = AreaParts.FindIndex(r => PL.PointInRing(r, w));
             if (i >= 0) AreaParts.RemoveAt(i);
             else if (AreaAt(w) is { } ring) AreaParts.Add(ring);
+            else { Message = "Qui le linee della mappa non chiudono un'area: disegnala con «Poligono»."; NotifyAll(); return; }
         }
         UpdatePick();
         Message = HasPick && PickBlocker() is { } why && why != "Niente di scelto." ? why

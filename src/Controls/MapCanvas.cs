@@ -112,6 +112,7 @@ public partial class MapCanvas : Control
         ElementType.CorsiaCiclabile => (B("#E8906F", alpha), B("#B0553A")),
         ElementType.CorsiaDoppia => (B("#7D8696", alpha), B("#4A5260")),
         ElementType.Indefinito => (B("#C9C2D6", alpha), B("#7A6F8C")),
+        ElementType.Strada => (B("#B8C4D6", alpha), B("#5B6B82")),
         _ => (B("#999999", alpha), B("#555555"))
     };
 
@@ -120,7 +121,7 @@ public partial class MapCanvas : Control
         ElementType.Marciapiede => "#BBA781", ElementType.Ciclabile or ElementType.CiclabileMono => "#D6603F", ElementType.Carreggiata => "#6B7280",
         ElementType.Corsia => "#93A3B8", ElementType.Parcheggio => "#6E9BC9", ElementType.ParcheggioPettine => "#5A86BF", ElementType.ParcheggioLisca => "#86AED8", ElementType.Aiuola => "#86B068",
         ElementType.Separatore => "#F2C318", ElementType.CorsiaCiclabile => "#E8906F", ElementType.CorsiaDoppia => "#7D8696", ElementType.Indefinito => "#C9C2D6", ElementType.Ciclopedonale => "#C99A7C", ElementType.SostaBus => "#8C7BB8",
-        ElementType.Albero or ElementType.FilareAlberi => "#4E8A3A", ElementType.Arbusto => "#8DBF5A", ElementType.Rotatoria => "#6B7280", ElementType.Intersezione => "#93A3B8", _ => "#999999"
+        ElementType.Albero or ElementType.FilareAlberi => "#4E8A3A", ElementType.Arbusto => "#8DBF5A", ElementType.Rotatoria => "#6B7280", ElementType.Intersezione => "#93A3B8", ElementType.Strada => "#B8C4D6", _ => "#999999"
     };
 
     StreamGeometry? _gBuild, _gSide, _gOther;
@@ -675,9 +676,15 @@ public partial class MapCanvas : Control
             // prima gli elementi più grandi, poi quelli più piccoli: un parcheggio disegnato dentro la carreggiata resta visibile
             // la carreggiata sta sempre sotto a tutti gli altri elementi, anche se disegnata per ultima
             // gli alberi stanno sopra a tutto (le chiome coprono marciapiedi e strade)
-            foreach (var e in ed.Project.Shown.OrderBy(x => x.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione ? 0 : x.IsTree ? 2 : 1).ThenByDescending(x => x.Metrics.Area))
+            // la strada sta sotto a tutto: campitura leggera e bordo tratteggiato (contiene gli altri elementi)
+            foreach (var e in ed.Project.Shown.OrderBy(x => x.IsTree ? 3 : x.Under).ThenByDescending(x => x.Metrics.Area))
             {
                 if (e.Polygon.Count < 3) continue;
+                if (e.IsRoad)
+                {
+                    ctx.DrawGeometry(Colors(e.Type, 70).fill, P(Colors(e.Type).stroke, 1.4, new DashStyle(new double[] { 6, 4 }, 0), PenLineCap.Flat), Line(e.Polygon, true, true));
+                    continue;
+                }
                 if (e.IsTree) { DrawTrees(ctx, e); continue; }
                 var (f, s) = Colors(e.Type);
                 // parcheggi: blu solo sugli stalli interi; lo spezzone che non è un posto auto resta trasparente
@@ -857,8 +864,9 @@ public partial class MapCanvas : Control
         DrawSections(ctx, ed);
         if (Print) return;
 
-        // elemento tracciato selezionato: verso della linea (frecce, inizio/fine) e lati destro/sinistro,
-        // per «Aggiungi a destra / a sinistra»
+        // elemento tracciato selezionato: verso della linea (frecce, inizio/fine) e i pulsanti «+» sui due lati,
+        // per aggiungere un elemento a destra o a sinistra
+        _sideBtns.Clear();
         if (ed.Mode == Mode.Idle && ed.CanAddAlongside && ed.Selected is { } se && se.Guide.Count >= 2)
             DrawDirection(ctx, se);
 
@@ -1152,6 +1160,23 @@ public partial class MapCanvas : Control
 
     static readonly IBrush SecInk = new SolidColorBrush(Color.Parse("#FF111111"));
     static readonly IBrush SecHalo = new SolidColorBrush(Color.Parse("#CCFFFFFF"));
+    static readonly IBrush SecAlarm = new SolidColorBrush(Color.Parse("#FFE53935"));
+
+    /// <summary>Icona di allarme (triangolo rosso con il punto esclamativo) centrata in p.</summary>
+    static void DrawAlarm(DrawingContext ctx, Point p, double r = 11)
+    {
+        var g = new StreamGeometry();
+        using (var c = g.Open())
+        {
+            c.BeginFigure(new Point(p.X, p.Y - r), true);
+            c.LineTo(new Point(p.X + r * 1.05, p.Y + r * 0.8));
+            c.LineTo(new Point(p.X - r * 1.05, p.Y + r * 0.8));
+            c.EndFigure(true);
+        }
+        ctx.DrawGeometry(SecAlarm, new Pen(Brushes.White, 2, lineJoin: PenLineJoin.Round), g);
+        ctx.DrawLine(new Pen(Brushes.White, 2.2, lineCap: PenLineCap.Round), new Point(p.X, p.Y - r * 0.45), new Point(p.X, p.Y + r * 0.2));
+        ctx.DrawEllipse(Brushes.White, null, new Point(p.X, p.Y + r * 0.52), 1.4, 1.4);
+    }
 
     /// <summary>Sezioni: linea nera A–B con, ai due capi, una freccia verso cui si guarda la sezione.</summary>
     void DrawSections(DrawingContext ctx, Editor ed)
@@ -1159,14 +1184,16 @@ public partial class MapCanvas : Control
         foreach (var s in ed.Project.Sections)
         {
             if (PrintSections != null && !PrintSections.Contains(s)) continue;
-            if (PrintSections == null && !ShowSections && s != ed.SelectedSection) continue;
+            if (PrintSections == null && !ShowSections && s != ed.SelectedSection && s != ed.PinnedSection) continue;
             bool sel = s == ed.SelectedSection;
             var a = ToScreen(s.A); var b = ToScreen(s.B);
             double w = sel ? 3.2 : 2.2;
+            bool alarm = s.HasAlarm;   // larghezze fuori norma: linea rossa e icona di allarme
             ctx.DrawLine(new Pen(SecHalo, w + 3, lineCap: PenLineCap.Round), a, b);
-            ctx.DrawLine(new Pen(SecInk, w, lineCap: PenLineCap.Round), a, b);
+            ctx.DrawLine(new Pen(alarm ? SecAlarm : SecInk, w, lineCap: PenLineCap.Round), a, b);
             var v = ScreenDir(s.ViewDir);
             foreach (var e in new[] { a, b }) DrawSectionArrow(ctx, e, v, w);
+            if (alarm) DrawAlarm(ctx, new Point((a.X + b.X) / 2, (a.Y + b.Y) / 2) - v * 18);
             // nome vicino ad A, dalla parte opposta alla freccia
             var lab = a - v * 16 - new Vector(0, 8);
             Label(ctx, lab, s.Name, TextBrush, sel);
@@ -1181,6 +1208,17 @@ public partial class MapCanvas : Control
         if (ed.Mode == Mode.PickSection)
         {
             var m = ed.Snap?.P ?? ed.Mouse;
+            // anteprima: la sezione perpendicolare all'elemento sotto il puntatore
+            if (ed.SectionA == null && m is { } hm && ed.SectionAt(hm) is { } pv)
+            {
+                var pa = ToScreen(pv.a); var pb = ToScreen(pv.b);
+                ctx.DrawLine(new Pen(SecInk, 2, new DashStyle(new double[] { 4, 3 }, 0)), pa, pb);
+                foreach (var (pt, lab) in new[] { (pa, "A"), (pb, "B") })
+                {
+                    ctx.DrawEllipse(Brushes.White, new Pen(SecInk, 2), pt, 6.5, 6.5);
+                    var ft = Text(lab, 9.5, SecInk, true); ctx.DrawText(ft, pt - new Vector(ft.Width / 2, ft.Height / 2));
+                }
+            }
             if (ed.SectionA is { } a0)
             {
                 var a = ToScreen(a0);
@@ -1408,13 +1446,32 @@ public partial class MapCanvas : Control
         var nl = tm.LeftNormal;
         double wl = e.Centered ? e.WidthAt(L / 2) / 2 : Math.Max(0, e.HiAt(L / 2));
         double wr = e.Centered ? e.WidthAt(L / 2) / 2 : Math.Max(0, -e.LoAt(L / 2));
-        foreach (var (txt, side, w) in new[] { ("sinistra", 1.0, wl), ("destra", -1.0, wr) })
+        foreach (var (left, side, w) in new[] { (true, 1.0, wl), (false, -1.0, wr) })
         {
             var sp = ToScreen(pm + nl * (side * w));
-            var off = ScreenDir(nl) * (side * 26);
-            var ft = Text(txt, 11.5, TextBrush, false);
-            Label(ctx, sp + off - new Vector(ft.Width / 2, ft.Height / 2), txt, TextBrush);
+            var c = sp + ScreenDir(nl) * (side * 24);
+            _sideBtns.Add((c, left));
+            bool hot = _hoverAddSide == left;
+            // pulsante tondo «+»: aggiunge un elemento da quel lato
+            ctx.DrawEllipse(hot ? SideBtnHot : SideBtnFill, new Pen(Brushes.White, 2), c, SideBtnR, SideBtnR);
+            var pp = new Pen(Brushes.White, 2.4, lineCap: PenLineCap.Round);
+            ctx.DrawLine(pp, c + new Vector(-6, 0), c + new Vector(6, 0));
+            ctx.DrawLine(pp, c + new Vector(0, -6), c + new Vector(0, 6));
         }
+    }
+
+    // pulsanti «+» ai lati del tracciato selezionato (posizioni sullo schermo dell'ultimo disegno)
+    const double SideBtnR = 13;
+    static readonly IBrush SideBtnFill = B("#1FA34A"), SideBtnHot = B("#27C25A");
+    readonly List<(Point c, bool left)> _sideBtns = new();
+    bool? _hoverAddSide;
+    /// <summary>Clic su un pulsante «+» a lato del tracciato selezionato: true = a sinistra.</summary>
+    public event Action<bool>? AddSideRequested;
+    bool? HitSideBtn(Point sp)
+    {
+        foreach (var (c, left) in _sideBtns)
+            if (Point.Distance(c, sp) <= SideBtnR + 2) return left;
+        return null;
     }
 
     static void Label(DrawingContext ctx, Point at, string s, IBrush brush, bool bold = false)

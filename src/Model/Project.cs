@@ -4,7 +4,7 @@ using NetTopologySuite.Geometries;
 namespace CicloCAD.Model;
 
 /// <summary>Indefinito: poligono appena disegnato, il tipo si sceglie dopo (sempre ultimo nell'elenco).</summary>
-public enum ElementType { Marciapiede, Ciclabile, Carreggiata, Corsia, Parcheggio, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Intersezione, Arbusto, CiclabileMono, Indefinito }
+public enum ElementType { Marciapiede, Ciclabile, Carreggiata, Corsia, Parcheggio, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Intersezione, Arbusto, CiclabileMono, Strada, Indefinito }
 
 /// <summary>Offset = larghezza impostata; Fill = riempie lo spazio fino a un secondo bordo.</summary>
 /// <summary>Offset/Fill = elementi «a tracciato» (bordo o interasse / riempimento); Polygon = poligono chiuso disegnato a mano.</summary>
@@ -322,6 +322,19 @@ public class Element
     // ── alberi e rotatoria ──
     /// <summary>Albero e rotatoria si mettono con un punto (il centro); il loro contorno è un cerchio.</summary>
     public bool IsPoint => Type is ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria;
+    /// <summary>Strada: contiene gli altri elementi e ne porta le regole (tipo, velocità, bus, ZTL); sta sotto a tutto,
+    /// non è una superficie da costruire (niente 3D, niente totali).</summary>
+    public bool IsRoad => Type == ElementType.Strada;
+    /// <summary>Ordine sulla mappa dal basso: 0 la strada, 1 carreggiata/rotatoria/intersezione, 2 gli altri.</summary>
+    public int Under => Type switch { ElementType.Strada => 0, ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione => 1, _ => 2 };
+
+    // regole della strada (solo per la strada): usate dalle verifiche delle sezioni
+    public RoadCategory RoadCategory { get; set; } = RoadCategory.F;
+    public int RoadSpeed { get; set; } = 50;
+    public bool RoadOneWay { get; set; }
+    public bool RoadBus { get; set; }
+    public bool RoadZtl { get; set; }
+
     public bool IsTree => Type is ElementType.Albero or ElementType.Arbusto or ElementType.FilareAlberi;
     /// <summary>Altezza massima di un arbusto (m).</summary>
     public const double ShrubMaxHeight = 1.2;
@@ -679,6 +692,7 @@ public class Element
         ElementType.FilareAlberi => "Filare di alberi",
         ElementType.Rotatoria => "Rotatoria",
         ElementType.Intersezione => "Intersezione",
+        ElementType.Strada => "Strada",
         ElementType.Indefinito => "Indefinito",
         _ => t.ToString()
     };
@@ -702,6 +716,7 @@ public class Element
         ElementType.Albero or ElementType.FilareAlberi => 6.00,   // diametro della chioma
         ElementType.Arbusto => 1.50,
         ElementType.Rotatoria => 14.00,                           // raggio esterno
+        ElementType.Strada => 12.00,                              // da un fronte all'altro
         _ => 1.5
     };
 }
@@ -751,6 +766,11 @@ public class Project
     public bool IsShown(Element e) => !HiddenTypes.Contains(e.Type) && IsShownByGroup(e);
     bool IsShownByGroup(Element e) => OnlyGroup is { } og ? e.Group == og || OnlyGroupWithBase && e.Group == 0 : e.Group == 0 || Groups.FirstOrDefault(g => g.Id == e.Group) is not { Visible: false };
     public IEnumerable<Element> Shown => Elements.Where(IsShown);
+    /// <summary>Elementi visibili da costruire: tutti tranne le strade (che contengono gli altri e ne danno le regole).</summary>
+    public IEnumerable<Element> Built => Shown.Where(e => !e.IsRoad);
+    /// <summary>La strada sotto il punto (la più piccola se più d'una), per le regole delle verifiche.</summary>
+    public Element? RoadAt(V2 w) => Shown.Where(e => e.IsRoad && e.Error == null && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, w))
+        .OrderBy(e => e.Metrics.Area).FirstOrDefault();
     /// <summary>La linea è visibile (non appartiene a un elemento nascosto).</summary>
     public bool IsShown(RoadEdge ed) => ed.Owner < 0 || Find(ed.Owner) is not { } o || IsShown(o);
     public string NewGroupName()
@@ -833,6 +853,8 @@ public class Project
         foreach (var e in Elements.Where(x => x.Type == ElementType.FilareAlberi && x.Error == null))
             e.Metrics.Area = e.TreePositions().Count * Math.PI * e.Radius * e.Radius;
         ComputeOverlaps();
+        // le sezioni restano perpendicolari agli elementi su cui sono state create
+        foreach (var s in Sections) s.Sync(this);
     }
 
     /// <summary>Parti in cui un elemento sconfina dentro un altro (in rosso sulla mappa). Non contano la carreggiata, la rotatoria,
@@ -849,7 +871,7 @@ public class Project
         foreach (var e in Elements)
         {
             if (e.Error != null || e.Polygon.Count < 3 || e.IsTree || !IsShown(e)
-                || e.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione) continue;
+                || e.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione or ElementType.Strada) continue;
             try
             {
                 var cs = e.Polygon.Select(v => new Coordinate(v.X, v.Y)).ToList();
@@ -939,6 +961,29 @@ public class Project
     }
 
     /// <summary>Tratto del bordo esterno tra due punti (il più breve, se il bordo è chiuso), senza gli estremi.</summary>
+    /// <summary>
+    /// Toglie i passi indietro minuscoli di un percorso (es. dove finisce un variatore vicino a uno spigolo il bordo fa un
+    /// dentino di pochi cm all'indietro): spostandolo di lato per l'interasse, quel dentino diventerebbe una punta di metri.
+    /// </summary>
+    static List<V2> NoBackSteps(List<V2> path, double maxStep = 0.5)
+    {
+        var r = new List<V2>(path);
+        bool changed = true;
+        while (changed && r.Count > 2)
+        {
+            changed = false;
+            for (int k = 1; k + 1 < r.Count; k++)
+            {
+                var d0 = r[k] - r[k - 1]; var d1 = r[k + 1] - r[k];
+                double l0 = d0.Len, l1 = d1.Len;
+                if (l0 < 1e-9 || l1 < 1e-9) { r.RemoveAt(k); changed = true; break; }
+                // svolta di oltre 120° su un tratto corto: il punto è un dentino, si salta
+                if (V2.Dot(d0, d1) / (l0 * l1) < -0.5 && Math.Min(l0, l1) < maxStep) { r.RemoveAt(k); changed = true; break; }
+            }
+        }
+        return r;
+    }
+
     static List<V2> OuterPath(Element e, V2 a, V2 b, int sd = 1)
     {
         var o = SideLine(e, sd); double L = PL.Length(o);
@@ -1067,7 +1112,7 @@ public class Project
                     // «segui»: tra due nodi di bordo agganciati allo stesso bordo, il bordo dell'elemento segue quello dell'altro
                     // (spigoli e curve compresi); l'interasse sta a metà larghezza, verso l'interno
                     var path = new List<V2> { q0 }; path.AddRange(OuterPath(el, q0, q1, a.Sd)); path.Add(q1);
-                    path = PL.Dedup(path);
+                    path = NoBackSteps(PL.Dedup(path));
                     if (path.Count > 2)
                     {
                         double w0 = ownC.WidthAt(ownC.Miter(new V2(an[i - 1].X, an[i - 1].Y)).t) / 2, w1 = ownC.WidthAt(ownC.Miter(new V2(a.X, a.Y)).t) / 2;
@@ -1082,7 +1127,7 @@ public class Project
                     // «segui» su una linea dello sfondo: il bordo passa per i suoi vertici tra i due nodi
                     var path = new List<V2> { g0 };
                     for (int k = 0; k + 1 < bg.Count; k += 2) path.Add(new V2(bg[k], bg[k + 1]));
-                    path.Add(g1); path = PL.Dedup(path);
+                    path.Add(g1); path = NoBackSteps(PL.Dedup(path));
                     if (path.Count > 2)
                     {
                         double w0 = ownC.WidthAt(ownC.Miter(new V2(an[i - 1].X, an[i - 1].Y)).t) / 2, w1 = ownC.WidthAt(ownC.Miter(new V2(a.X, a.Y)).t) / 2;

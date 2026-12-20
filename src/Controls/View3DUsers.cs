@@ -379,7 +379,7 @@ public partial class View3D
             double a = e.Metrics.Area;
             // si tolgono gli elementi che stanno sopra: quelli più piccoli e, per la carreggiata (che sta sempre sotto), tutti gli altri
             bool bottom = e.Type == ElementType.Carreggiata;
-            var over = p.Shown.Where(o => o != e && o.Error == null && o.Polygon.Count >= 3
+            var over = p.Built.Where(o => o != e && o.Error == null && o.Polygon.Count >= 3
                                           && (bottom ? o.Type != ElementType.Carreggiata || o.Metrics.Area < a : o.Type != ElementType.Carreggiata && o.Metrics.Area < a))
                               .Select(o => Project.ToNts(o.Polygon)).Where(x => x != null && x.EnvelopeInternal.Intersects(g.EnvelopeInternal))
                               .Select(x => x!.IsValid ? (NetTopologySuite.Geometries.Geometry)x : x.Buffer(0)).Where(x => x.Intersects(g)).ToList();
@@ -481,10 +481,10 @@ public partial class View3D
     static Mesh BuildUsers(Project p, out int count, out List<(double x, double y, double z, double h)> pts)
     {
         var b = new Builder();
-        var laneAreas = p.Shown.Where(x => x.Type is ElementType.Corsia or ElementType.CorsiaDoppia && x.Error == null && x.Polygon.Count >= 3)
+        var laneAreas = p.Built.Where(x => x.Type is ElementType.Corsia or ElementType.CorsiaDoppia && x.Error == null && x.Polygon.Count >= 3)
                                .Select(x => Project.ToNts(x.Polygon)).Where(g => g != null).Select(g => g!.IsValid ? (NetTopologySuite.Geometries.Geometry)g : g.Buffer(0)).ToList();
         static double SafeOverlap(NetTopologySuite.Geometries.Geometry a, NetTopologySuite.Geometries.Geometry c) { try { return a.Intersection(c).Area; } catch { return 0; } }
-        foreach (var e in p.Shown)
+        foreach (var e in p.Built)
         {
             if (e.Error != null || e.Polygon.Count < 3) continue;
             if (e.Type is not (ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia or ElementType.Ciclabile or ElementType.CiclabileMono

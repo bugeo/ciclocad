@@ -210,7 +210,7 @@ public partial class MainWindow
             _projectPath = path; if (conv == 0) MarkSaved(); ResetHistory();
             RecentFiles.Add(path, "progetto");
             _lastElemCount = _ed.Project.Elements.Count;
-            _ed.Message = $"Progetto aperto: {_ed.Project.Elements.Count} elementi{(conv > 0 ? $" ({conv} tracciati a un bordo portati su interasse)" : "")}. Seleziona un elemento per modificarlo o premi «Aggiungi».";
+            _ed.Message = $"Progetto aperto: {_ed.Project.Elements.Count} elementi{(conv > 0 ? $" ({conv} tracciati a un bordo portati su interasse)" : "")}. Seleziona un elemento per modificarlo o premi «+ Elemento».";
             _ed.NotifyAll();
             Map.InvalidateBackground();
             WatchProject(path);

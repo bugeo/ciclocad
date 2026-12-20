@@ -33,6 +33,7 @@ public static class DxfWriter
         ElementType.Intersezione => "CD_INTERSEZIONE",
         ElementType.CorsiaCiclabile => "CD_CORSIA_CICLABILE",
         ElementType.CorsiaDoppia => "CD_CORSIA_DOPPIA",
+        ElementType.Strada => "CD_STRADA",
         ElementType.Indefinito => "CD_INDEFINITO",
         _ => "CD_ELEMENTI"
     };
@@ -53,6 +54,7 @@ public static class DxfWriter
         ElementType.Intersezione => 8,
         ElementType.CorsiaCiclabile => 30,
         ElementType.CorsiaDoppia => 140,
+        ElementType.Strada => 9,
         _ => 7
     };
 

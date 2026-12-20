@@ -82,7 +82,20 @@ public partial class Editor
     public event Action? StructureChanged;
     public event Action? Redraw;
 
-    public void NotifyAll() { StructureChanged?.Invoke(); Redraw?.Invoke(); }
+    public void NotifyAll() { CheckSections(); StructureChanged?.Invoke(); Redraw?.Invoke(); }
+
+    /// <summary>Verifica delle larghezze di tutte le sezioni (la linea diventa rossa se qualcosa è fuori norma).</summary>
+    public void CheckSections()
+    {
+        foreach (var s in Project.Sections)
+        {
+            // dentro una strada valgono le sue caratteristiche
+            s.Road = Project.RoadAt((s.A + s.B) * 0.5);
+            if (s.Road is { } r) { s.Category = r.RoadCategory; s.Speed = r.RoadSpeed; s.OneWay = r.RoadOneWay; s.Bus = r.RoadBus; s.Ztl = r.RoadZtl; }
+            try { s.Issues = SectionCheck.Run(s, SectionCalc.Compute(s, Project, Data)); }
+            catch { s.Issues = new(); }
+        }
+    }
     public void NotifyRedraw() => Redraw?.Invoke();
 
     // ───────────────────────── Dati ─────────────────────────
@@ -232,7 +245,7 @@ public partial class Editor
 
     public void CancelDraft(bool notify = true)
     {
-        if (Mode == Mode.PickSection) { Mode = Mode.Idle; SectionA = null; Message = "Sezione annullata."; }
+        if (Mode == Mode.PickSection) { Mode = Mode.Idle; SectionA = null; Message = MovingSection != null ? "Spostamento annullato." : "Sezione annullata."; MovingSection = null; }
         if (Mode == Mode.PlaceMarking) { Mode = Mode.Idle; CrossPts.Clear(); Message = "Segnaletica annullata."; }
         if (Mode == Mode.PlaceDriveway) { Mode = Mode.Idle; DrivewayPts.Clear(); Message = "Passo carraio annullato."; }
         if (Mode == Mode.PlacePoint) { Mode = Mode.Idle; PointCenter = null; JunctionLegs = new(); JunctionTarget = null; JunctionHover = null; Message = ""; }
@@ -258,7 +271,7 @@ public partial class Editor
     {
         if (Data?.InsideBuilding(q) == true) return true;
         foreach (var e in Project.Shown)
-            if (e.Type is not (ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione) && !e.IsTree && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, q)) return true;
+            if (e.Type is not (ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione or ElementType.Strada) && !e.IsTree && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, q)) return true;
         return false;
     }
 

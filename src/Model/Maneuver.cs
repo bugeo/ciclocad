@@ -48,7 +48,7 @@ public static class ManeuverCalc
     {
         var h = new HashCode();
         h.Add(m.Vehicle); foreach (var q in m.Path) h.Add(q);
-        foreach (var e in p.Shown) h.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e.Polygon));
+        foreach (var e in p.Built) h.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e.Polygon));
         h.Add(data?.GetHashCode() ?? 0);
         var key = h.ToHashCode();
         if (m.Key is int k && k == key) return;
@@ -136,7 +136,7 @@ public static class ManeuverCalc
         try { var sm = area.Buffer(0.1).Buffer(-0.1); if (!sm.IsEmpty) area = sm; } catch { }
         m.Area = area;
         var env = area.EnvelopeInternal;
-        foreach (var e in p.Shown.Where(x => Obstacle(x) && x.Error == null && x.Polygon.Count >= 3))
+        foreach (var e in p.Built.Where(x => Obstacle(x) && x.Error == null && x.Polygon.Count >= 3))
         {
             var pg = Project.ToNts(e.Polygon); if (pg == null) continue;
             NtsGeometry pv = pg.IsValid ? pg : pg.Buffer(0);

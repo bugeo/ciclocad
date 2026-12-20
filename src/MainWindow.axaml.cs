@@ -78,7 +78,6 @@ public partial class MainWindow : Window
             if (_ed.Mode != Mode.Idle) Avalonia.Threading.Dispatcher.UIThread.Post(() => { _ed.SetDraftType(t); UpdatePanels(); });
             else UpdatePanels();
         };
-        SelTypeCombo.ItemsSource = Element.Choosable.Select(TypeItem.Of).ToList();
         foreach (var tb in new[] { GroupSearch, PhotoSearch, SectionSearch, ElemSearch })
             tb.TextChanged += (_, _) => UpdatePanels();
         LeftTabs.SelectionChanged += (_, _) => { if (!_updating && LeftTabs.SelectedIndex >= 0 && LeftTabs.SelectedIndex != _leftTab) SetLeftTab(LeftTabs.SelectedIndex); };
@@ -105,14 +104,16 @@ public partial class MainWindow : Window
             int id = i == 0 ? 0 : _ed.Project.Groups[i - 1].Id;
             Avalonia.Threading.Dispatcher.UIThread.Post(() => _ed.SetSelectedGroup(id));
         };
-        SelTypeCombo.SelectionChanged += (_, _) =>
+        // tipo dell'elemento selezionato: la scelta si apre con i gruppi di «Aggiungi»
+        SelTypeBtn.Click += (_, _) =>
         {
-            if (_updating || SelTypeCombo.SelectedIndex < 0) return;
-            if (SelTypeCombo.SelectedIndex >= Element.Choosable.Length) return;   // «Indefinito»
-            var t = Element.Choosable[SelTypeCombo.SelectedIndex];
-            // applicato dopo che la tendina si è chiusa
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ed.SetSelectedType(t));
+            if (_ed.Selected is not { } s) return;
+            OpenTypePicker($"Cambia il tipo di «{s.Name}»", t => TypeChangeOk(s, t), t => _ed.SetSelectedType(t), s.Type);
         };
+        TypePickCloseBtn.Click += (_, _) => CloseTypePicker();
+        TypePickVeil.PointerPressed += (_, e) => { CloseTypePicker(); e.Handled = true; };
+        MapAddPhotoBtn.Click += (_, _) => _ = NewPhoto();
+        MapAddSectionBtn.Click += (_, _) => { _ed.StartSection(); Map.Focus(); UpdatePanels(); };
         DivCountBox.ValueChanged += (_, _) =>
         {
             if (_updating || _ed.Selected is not { } se || DivCountBox.Value is not { } v) return;
@@ -167,8 +168,8 @@ public partial class MainWindow : Window
             _layersConfirmed = true;
             var p = _ed.Project;
             _ed.Message = p.Edges.All(e => e.Points.Count >= 2)
-                ? "Livelli confermati. Premi «Aggiungi» in alto sulla mappa per disegnare un elemento."
-                : "Livelli confermati. Premi «Aggiungi» in alto sulla mappa per disegnare un elemento.";
+                ? "Livelli confermati. Premi «+ Elemento» in alto sulla mappa per disegnare un elemento."
+                : "Livelli confermati. Premi «+ Elemento» in alto sulla mappa per disegnare un elemento.";
             _ed.NotifyAll();
         };
         // mappa appena aperta: riepilogo dei livelli riconosciuti
@@ -197,9 +198,11 @@ public partial class MainWindow : Window
         _ed.StructureChanged += ScheduleHistory;
         NewSectionBtn.Click += (_, _) => { _ed.StartSection(); Map.Focus(); };
         FlipSectionBtn.Click += (_, _) => _ed.FlipSection();
+        MoveSectionBtn.Click += (_, _) => { _ed.StartMoveSection(); Map.Focus(); };
         SaveSectionPngBtn.Click += async (_, _) => await SaveSectionPng();
-        DeleteSectionBtn.Click += (_, _) => { if (_ed.SelectedSection is { } s) _ed.DeleteSection(s); };
-        CloseSectionBtn.Click += (_, _) => _ed.SelectSection(null);
+        DeleteSectionBtn.Click += (_, _) => { if (_ed.ShownSection is { } s) _ed.DeleteSection(s); };
+        CloseSectionBtn.Click += (_, _) => { _ed.PinnedSection = null; _ed.SelectSection(null); };
+        PinSectionBtn.IsCheckedChanged += (_, _) => PinSection(PinSectionBtn.IsChecked == true);
         SectionNameBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) { RenameSection(); Map.Focus(); } };
         SectionNameBox.LostFocus += (_, _) => RenameSection();
         Closing += async (_, e) => await OnClosingAsk(e);
@@ -334,20 +337,10 @@ public partial class MainWindow : Window
                 _ed.PickType = null; _addOpen = false; _kind = 0;
                 _ed.CreateFromPick(pt); SetSelTab(0); Map.Focus(); return;
             }
-            // si sceglie solo il tipo: poi ogni gruppo di parti che si toccano diventa un elemento di quel tipo
-            var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
-            foreach (var t in Element.Choosable)
-            {
-                var tt = t;
-                var mi = new MenuItem
-                {
-                    Header = Element.TypeLabel(t),
-                    Icon = new Border { Width = 12, Height = 12, CornerRadius = new Avalonia.CornerRadius(2), Background = MapCanvas.Colors(t).fill }
-                };
-                mi.Click += (_, _) => { _lastPolyType = tt; _ed.CreateFromPick(tt); SetSelTab(0); Map.Focus(); };
-                menu.Items.Add(mi);
-            }
-            menu.ShowAt(CreateAreaBtn);
+            // si sceglie solo il tipo (la scelta di sempre, con i gruppi): poi ogni gruppo di parti che si toccano diventa
+            // un elemento poligono di quel tipo
+            OpenTypePicker("Crea elemento: scegli il tipo", PolygonOk,
+                t => { _lastPolyType = t; _ed.CreateFromPick(t); SetSelTab(0); Map.Focus(); }, null);
         };
         NewElemListBtn.Click += (_, _) => OpenAddCard();
         CloseAddBtn.Click += (_, _) =>
@@ -377,8 +370,6 @@ public partial class MainWindow : Window
         FollowCheck.IsCheckedChanged += (_, _) => _ed.FollowOn = FollowCheck.IsChecked == true;
 
         DraftWidthBox.ValueChanged += (_, _) => { if (!_updating && DraftWidthBox.Value is { } v) _ed.SetDraftWidth((double)v); };
-        DraftSmoothBox.ValueChanged += (_, _) => { if (!_updating && DraftSmoothBox.Value is { } v) _ed.SetDraftSmooth((double)v); };
-        SelSmoothBox.ValueChanged += (_, _) => { if (!_updating && SelSmoothBox.Value is { } v) _ed.SetSelectedSmooth((double)v); };
         FlipDraftBtn.Click += (_, _) => _ed.FlipDraftSide();
         CommitBtn.Click += (_, _) => { if (_typeChosen) _ed.Commit(); };
         CancelDraftBtn.Click += (_, _) => _ed.CancelDraft();
@@ -440,8 +431,14 @@ public partial class MainWindow : Window
         SelTo.ValueChanged += (_, _) => { if (!_updating) _ed.SetSelectedRange((double)(SelFrom.Value ?? 0), (double)(SelTo.Value ?? 0)); };
         DeleteBtn.Click += (_, _) => _ed.DeleteSelected();
         ToPolygonBtn.Click += async (_, _) => await ConvertToPolygon();
-        AddLeftBtn.Click += (_, _) => { _ed.AddAlongside(true); Map.Focus(); };
-        AddRightBtn.Click += (_, _) => { _ed.AddAlongside(false); Map.Focus(); };
+        // prima si sceglie il tipo: il nuovo elemento nasce con la larghezza predefinita di quel tipo
+        void Alongside(bool left)
+        {
+            if (_ed.Selected is not { } s) return;
+            OpenTypePicker($"Aggiungi a {(left ? "sinistra" : "destra")} di «{s.Name}»: che elemento?", AlongsideOk,
+                t => { _ed.AddAlongside(left, t); Map.Focus(); }, null);
+        }
+        Map.AddSideRequested += Alongside;   // i pulsanti «+» ai lati del tracciato selezionato
 
         _ed.AutoCommit = true;   // finito il disegno si salva subito e si passa a «Elemento selezionato»
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
@@ -510,6 +507,7 @@ public partial class MainWindow : Window
         switch (e.Key)
         {
             case Key.Escape:
+                if (TypePickCard.IsVisible) { CloseTypePicker(); e.Handled = true; break; }
                 if (_startOverlay) { CloseStartOverlay(); e.Handled = true; break; }
                 if (OrthoBtn.IsChecked == true) { OrthoBtn.IsChecked = false; e.Handled = true; break; }
                 if (WmsBtn.IsChecked == true) { WmsBtn.IsChecked = false; e.Handled = true; break; }
@@ -586,82 +584,110 @@ public partial class MainWindow : Window
     void BuildTypeList()
     {
         TypeList.Children.Clear();
-        var cmp = StringComparer.Create(new System.Globalization.CultureInfo("it-IT"), true);
         (string label, Avalonia.Media.IBrush color, Action act) El(ElementType t) => (Element.TypeLabel(t), MapCanvas.Colors(t, 255).fill, () => ChooseType(t));
-        // «icon:…» al posto del colore: al posto del quadratino si disegna un'icona
-        var iconOf = new Dictionary<Avalonia.Media.IBrush, string>();
-        Avalonia.Media.IBrush Br(string hex)
-        {
-            if (!hex.StartsWith("icon:")) return new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(hex));
-            var b = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Colors.Transparent); iconOf[b] = hex[5..]; return b;
-        }
+        Avalonia.Media.IBrush Br(string hex) => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(hex));
         void Other(Action a) { _addOpen = false; ResetTypeStep(); a(); Map.Focus(); UpdatePanels(); }
-        var groups = new (string title, List<(string label, Avalonia.Media.IBrush color, Action act)> items)[]
+        var groups = ElementGroups.Select(g => (g.title, g.types.Select(El).ToList())).ToList();
+        // segnaletica e ingombri non sono elementi: compaiono solo qui (fotoinserimento e sezione hanno i loro pulsanti sulla mappa)
+        groups.First(g => g.title == "SEGNALETICA").Item2.AddRange(new List<(string, Avalonia.Media.IBrush, Action)>
         {
-            ("STRADALE", new[] { ElementType.Carreggiata, ElementType.Corsia, ElementType.Intersezione, ElementType.Rotatoria }.Select(El).ToList()),
-            ("MOBILITÀ DEBOLE", new[] { ElementType.Ciclabile, ElementType.CiclabileMono, ElementType.Ciclopedonale, ElementType.CorsiaCiclabile, ElementType.Marciapiede }.Select(El).ToList()),
-            ("SOSTA", new[] { ElementType.Parcheggio, ElementType.ParcheggioPettine, ElementType.ParcheggioLisca, ElementType.SostaBus }.Select(El).ToList()),
-            ("VERDE", new[] { ElementType.Aiuola, ElementType.Albero, ElementType.FilareAlberi, ElementType.Arbusto }.Select(El).ToList()),
-            ("SEGNALETICA", new List<(string, Avalonia.Media.IBrush, Action)>
-            {
-                El(ElementType.Separatore),
-                ("Stop", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.Stop))),
-                ("Freccia dritto", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.Dritto))),
-                ("Freccia a destra", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.Destra))),
-                ("Freccia dritto e a destra", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.DrittoDestra))),
-                ("Strisce pedonali", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.Pedonale))),
-            }),
-            ("INGOMBRI", new List<(string, Avalonia.Media.IBrush, Action)>
-            {
-                ("Passo carraio · senso unico", Br("#F59E0B"), () => Other(() => _ed.StartDriveway(false))),
-                ("Passo carraio · doppio senso", Br("#F59E0B"), () => Other(() => _ed.StartDriveway(true))),
-                ("Manovra mezzo", Br("#A855F7"), () => Other(() => _ed.StartManeuver())),
-            }),
-            ("ALTRO", new List<(string, Avalonia.Media.IBrush, Action)>
-            {
-                ("Fotoinserimento", Br("icon:eye"), () => { _addOpen = false; ResetTypeStep(); UpdatePanels(); _ = NewPhoto(); }),
-                ("Sezione", Br("icon:section"), () => Other(() => _ed.StartSection())),
-            }),
-        };
-        // un'icona per ogni gruppo, a sinistra dei suoi pulsanti
-        var groupIcons = GroupIcons;
+            ("Stop", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.Stop))),
+            ("Freccia dritto", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.Dritto))),
+            ("Freccia a destra", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.Destra))),
+            ("Freccia dritto e a destra", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.DrittoDestra))),
+            ("Strisce pedonali", Br("#F4F4F0"), () => Other(() => _ed.StartMarking(MarkingKind.Pedonale))),
+        });
+        groups.Add(("INGOMBRI", new List<(string, Avalonia.Media.IBrush, Action)>
+        {
+            ("Passo carraio · senso unico", Br("#F59E0B"), () => Other(() => _ed.StartDriveway(false))),
+            ("Passo carraio · doppio senso", Br("#F59E0B"), () => Other(() => _ed.StartDriveway(true))),
+            ("Manovra mezzo", Br("#A855F7"), () => Other(() => _ed.StartManeuver())),
+        }));
+        RenderTypeGroups(TypeList, groups, null);
+    }
+
+    /// <summary>I tipi di elemento per gruppo, come nel riquadro «Aggiungi» (anche per «Aggiungi a sinistra/destra» e «Cambia tipo»).</summary>
+    static readonly (string title, ElementType[] types)[] ElementGroups =
+    {
+        ("STRADALE", new[] { ElementType.Strada, ElementType.Carreggiata, ElementType.Corsia, ElementType.Intersezione, ElementType.Rotatoria }),
+        ("MOBILITÀ DEBOLE", new[] { ElementType.Ciclabile, ElementType.CiclabileMono, ElementType.Ciclopedonale, ElementType.CorsiaCiclabile, ElementType.Marciapiede }),
+        ("SOSTA", new[] { ElementType.Parcheggio, ElementType.ParcheggioPettine, ElementType.ParcheggioLisca, ElementType.SostaBus }),
+        ("VERDE", new[] { ElementType.Aiuola, ElementType.Albero, ElementType.FilareAlberi, ElementType.Arbusto }),
+        ("SEGNALETICA", new[] { ElementType.Separatore }),
+    };
+
+    /// <summary>Disegna i gruppi: titolo, icona a sinistra e pulsanti su tre colonne, in ordine alfabetico per colonna.
+    /// <paramref name="current"/>: il pulsante di quel nome è evidenziato (il tipo attuale).</summary>
+    void RenderTypeGroups(Panel target, List<(string title, List<(string label, Avalonia.Media.IBrush color, Action act)> items)> groups, string? current)
+    {
+        var cmp = StringComparer.Create(new System.Globalization.CultureInfo("it-IT"), true);
         foreach (var (title, items0) in groups)
         {
+            if (items0.Count == 0) continue;
             var items = items0.OrderBy(i => i.label, cmp).ToList();
-            TypeList.Children.Add(new TextBlock { Text = title, Classes = { "step" }, Margin = new Avalonia.Thickness(38, TypeList.Children.Count == 0 ? 0 : 8, 0, 2) });
+            target.Children.Add(new TextBlock { Text = title, Classes = { "step" }, Margin = new Avalonia.Thickness(38, target.Children.Count == 0 ? 0 : 8, 0, 2) });
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 6, RowSpacing = 6 };
-            int rows = (items.Count + 2) / 3;   // tre colonne, in ordine alfabetico per colonna
+            int rows = (items.Count + 2) / 3;
             for (int r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             for (int i = 0; i < items.Count; i++)
             {
                 var (label, color, act) = items[i];
                 var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
-                if (iconOf.TryGetValue(color, out var ic))
-                    row.Children.Add(new PathIcon
-                    {
-                        Width = 15, Height = 15, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                        // occhio (fotoinserimento) o «|←» (sezione: la linea e il verso in cui si guarda)
-                        Data = ic == "eye" ? (Avalonia.Media.Geometry)this.FindResource("IconEye")!
-                             : Avalonia.Media.Geometry.Parse("M3,3H6V21H3Z M21,10.5V13.5H12.5L16,17L13.9,19.1L6.8,12L13.9,4.9L16,7L12.5,10.5Z")
-                    });
-                else
-                    row.Children.Add(new Border { Width = 14, Height = 14, CornerRadius = new Avalonia.CornerRadius(3), Background = color,
-                        BorderBrush = Br("#55FFFFFF"), BorderThickness = new Avalonia.Thickness(1), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
-                row.Children.Add(new TextBlock { Text = label, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis });
+                row.Children.Add(new Border { Width = 14, Height = 14, CornerRadius = new Avalonia.CornerRadius(3), Background = color,
+                    BorderBrush = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#55FFFFFF")), BorderThickness = new Avalonia.Thickness(1),
+                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+                row.Children.Add(new TextBlock { Text = label, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
+                    FontWeight = label == current ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal });
                 var b = new Button { Classes = { "wide" }, Content = row, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Left, Padding = new Avalonia.Thickness(10, 6) };
-                ToolTip.SetTip(b, label);
+                if (label == current) { b.BorderBrush = (Avalonia.Media.IBrush)this.FindResource("AccentBrush")!; b.BorderThickness = new Avalonia.Thickness(2); }
+                ToolTip.SetTip(b, label == current ? label + " (tipo attuale)" : label);
                 b.Click += (_, _) => act();
                 Grid.SetRow(b, i % rows); Grid.SetColumn(b, i / rows);
                 grid.Children.Add(b);
             }
             var wrap = new Grid { ColumnDefinitions = new ColumnDefinitions("38,*") };
-            if (groupIcons.TryGetValue(title, out var gi))
+            if (GroupIcons.TryGetValue(title, out var gi))
                 wrap.Children.Add(new PathIcon { Data = Avalonia.Media.Geometry.Parse(gi), Width = 22, Height = 22, Opacity = 0.75,
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
             Grid.SetColumn(grid, 1); wrap.Children.Add(grid);
-            TypeList.Children.Add(wrap);
+            target.Children.Add(wrap);
         }
+    }
+
+    /// <summary>Scelta del tipo in un riquadro al centro (velo sulla mappa): solo i tipi ammessi, il tipo attuale evidenziato.</summary>
+    void OpenTypePicker(string title, Func<ElementType, bool> allowed, Action<ElementType> pick, ElementType? current)
+    {
+        TypePickTitle.Text = title;
+        TypePickList.Children.Clear();
+        var groups = ElementGroups.Select(g => (g.title, g.types.Where(t => t == current || allowed(t))
+            .Select(t => (Element.TypeLabel(t), MapCanvas.Colors(t, 255).fill, (Action)(() =>
+            {
+                CloseTypePicker();
+                if (t != current) pick(t);
+            }))).ToList())).ToList();
+        RenderTypeGroups(TypePickList, groups, current is { } c ? Element.TypeLabel(c) : null);
+        TypePickVeil.IsVisible = TypePickCard.IsVisible = true;
+    }
+
+    void CloseTypePicker() { TypePickVeil.IsVisible = TypePickCard.IsVisible = false; Map.Focus(); }
+
+    /// <summary>Tipi che possono essere un poligono (aree scelte sulla mappa): non quelli che si mettono con un clic, né il filare.</summary>
+    static bool PolygonOk(ElementType t) => t is not (ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione or ElementType.FilareAlberi or ElementType.Indefinito);
+
+    /// <summary>Tipi che si possono affiancare a un tracciato: quelli che si sviluppano lungo una linea.</summary>
+    static bool AlongsideOk(ElementType t) => t is not (ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione or ElementType.Indefinito);
+
+    /// <summary>In che tipo si può trasformare un elemento: alberi e arbusti tra loro; tracciati e poligoni in ogni tipo
+    /// che non si mette con un clic (il filare solo da un tracciato: gli alberi stanno lungo la linea).</summary>
+    static bool TypeChangeOk(Element e, ElementType t)
+    {
+        if (t == ElementType.Indefinito) return false;
+        if (e.IsJunction || e.Type is ElementType.Rotatoria) return false;
+        if (e.Type is ElementType.Albero or ElementType.Arbusto) return t is ElementType.Albero or ElementType.Arbusto;
+        if (t is ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione) return false;
+        if (t == ElementType.FilareAlberi) return e.Mode == ElementMode.Offset;
+        return true;
     }
 
     /// <summary>Primo passo: il tipo di elemento. Poi si sceglie come disegnarlo.</summary>
@@ -903,6 +929,8 @@ public partial class MainWindow : Window
             // «Elimina ultimo punto»: pulsante di contesto mentre si disegna una linea, dal primo punto
             UndoPointBtn.IsVisible = _ed.Mode == Mode.Trace && _ed.TracePts.Count > 0 || _ed.CanDrawUndo;
             MapAddBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && _ed.Mode == Mode.Idle && !groupSel && !editGroup && _ed.SelectedMarking == null && _ed.SelectedDriveway == null && _ed.SelectedManeuver == null && !_ed.HasPick;
+            // in navigazione (niente selezionato): anche fotoinserimento e sezione
+            MapAddPhotoBtn.IsVisible = MapAddSectionBtn.IsVisible = MapAddBtn.IsVisible && _ed.Selected == null && _ed.SelectedSection == null && !Map3D.IsVisible;
             MapDriveBtn.IsVisible = false;   // segnaletica e ingombri stanno nel riquadro «Aggiungi»
             // in basso a sinistra: che cosa mostrare (sempre, con i dati aperti e la mappa in 2D)
             ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible;
@@ -961,7 +989,7 @@ public partial class MainWindow : Window
             TrackOptions.IsVisible = _typeChosen && _kind == 1 && _sub == 0;
             AddSep0.IsVisible = AddCrumbTypeBtn.IsVisible = _typeChosen;
             if (_typeChosen) AddCrumbTypeBtn.Content = Element.TypeLabel(addBusy && _ed.Mode != Mode.PlacePoint ? _ed.DraftType : _chosenType);
-            AddTitle.Text = "Aggiungi";
+            AddTitle.Text = _typeChosen ? "Elemento" : "Seleziona il tipo di elemento";   // poi il percorso: Elemento › tipo › …
             AddSep1.IsVisible = AddCrumbKindBtn.IsVisible = _kind != 0;
             AddCrumbKindBtn.Content = _kind == 4 && _chosenType == ElementType.Intersezione ? "Testate" : _kind == 4 ? "Clic sulla mappa" : _kind == 3 ? "Poligoni esistenti" : _kind == 2 ? "Poligono" : "Tracciato";
             AddSep2.IsVisible = AddCrumbSubBtn.IsVisible = _kind == 1 && _sub > 0;
@@ -1007,7 +1035,6 @@ public partial class MainWindow : Window
             FlipDraftBtn.IsVisible = WidthPanel.IsVisible && !(_ed.Preview?.Centered ?? false);
             EqualRow(DraftBtnRow, FlipDraftBtn, EditDraftLineBtn, CancelDraftBtn);
             DraftWidthBox.Value = (decimal)_ed.DraftWidth;
-            DraftSmoothBox.Value = (decimal)_ed.DraftSmooth;
             CommitPanel.IsVisible = drafting;
             ViewHelp.IsVisible = !drafting && _ed.Mode != Mode.Trace;
             CommitBtn.IsVisible = _ed.Mode == Mode.SetWidth;
@@ -1084,7 +1111,7 @@ public partial class MainWindow : Window
             NoteTools.Margin = new Avalonia.Thickness(0, 0, 14, 14);   // il riquadro della sezione si apre sopra di loro
             RightHintText.Text = !hasData ? "Apri un progetto o dei dati per iniziare."
                 : !_layersConfirmed ? "Conferma i livelli a sinistra: poi qui potrai aggiungere e modificare gli elementi."
-                : "Nessun elemento selezionato. Clicca un elemento sulla mappa o nell'elenco a sinistra per modificarlo, oppure premi «Aggiungi».";
+                : "Nessun elemento selezionato. Clicca un elemento sulla mappa o nell'elenco a sinistra per modificarlo, oppure premi «+ Elemento».";
             bool leftOn = _ed.Data != null && _layersConfirmed;
             // una sezione aperta (dalla mappa o appena disegnata) mostra la scheda delle sezioni
             if (_ed.SelectedSection?.Id != _lastSecTab) { _lastSecTab = _ed.SelectedSection?.Id; if (_lastSecTab != null) _leftTab = 2; }
@@ -1102,11 +1129,9 @@ public partial class MainWindow : Window
             {
                 if (NameBox.Text != s.Name && !NameBox.IsFocused) NameBox.Text = s.Name;
                 // «Indefinito» compare in fondo solo per gli elementi che lo sono ancora
-                bool undef = s.Type == ElementType.Indefinito;
-                if (SelTypeCombo.ItemCount != Element.Choosable.Length + (undef ? 1 : 0))
-                    SelTypeCombo.ItemsSource = Element.Choosable.Select(TypeItem.Of).Concat(undef ? new[] { TypeItem.Of(ElementType.Indefinito) } : Array.Empty<TypeItem>()).ToList();
-                int ti = undef ? Element.Choosable.Length : Array.IndexOf(Element.Choosable, s.Type);
-                if (SelTypeCombo.SelectedIndex != ti) SelTypeCombo.SelectedIndex = ti;
+                SelTypeSwatch.Background = MapCanvas.Colors(s.Type, 255).fill;
+                SelTypeText.Text = Element.TypeLabel(s.Type);
+                SelTypeBtn.IsEnabled = Element.Choosable.Any(t => t != s.Type && TypeChangeOk(s, t));
                 // titolo: come è disegnato l'elemento
                 // titolo: come è disegnato l'elemento, con un'icona davanti a ogni voce
                 var (t1, i1, t2, i2) = s.IsJunction ? ("Intersezione", GroupIcons["STRADALE"], "Testate", "IconPick")
@@ -1151,6 +1176,8 @@ public partial class MainWindow : Window
                 MixedBtn.IsChecked = !s.Separated; SeparatedBtn.IsChecked = s.Separated;
                 HeightPanel.IsVisible = s.HasHeight;
                 if (s.HasHeight) HeightBox.Value = (decimal)Math.Round(s.Height, 2);
+                RoadPanel.IsVisible = s.IsRoad;
+                if (s.IsRoad) FillRoadRules(s);
                 OneWayPanel.IsVisible = s.SupportsOneWay;
                 OneWayCheck.IsChecked = s.OneWay;
                 KeepTreesCheck.IsVisible = s.Type == ElementType.Aiuola;
@@ -1176,7 +1203,7 @@ public partial class MainWindow : Window
                     InnerRadiusBox.Value = (decimal)Math.Round(s.IslandRadius, 1);
                     RoundInfo.Text = $"Anello largo {M(s.Radius - s.IslandRadius)}, diametro esterno {M(2 * s.Radius)}. Sulla mappa: trascina il centro per spostarla, il cerchio esterno o quello dell'isola per cambiare i raggi.";
                 }
-                OptNone.IsVisible = !DividerPanel.IsVisible && !StallPanel.IsVisible && !HeightPanel.IsVisible && !SepPanel.IsVisible && !OneWayPanel.IsVisible && !TreePanel.IsVisible && !RoundPanel.IsVisible && !KeepTreesCheck.IsVisible;
+                OptNone.IsVisible = !DividerPanel.IsVisible && !StallPanel.IsVisible && !HeightPanel.IsVisible && !SepPanel.IsVisible && !OneWayPanel.IsVisible && !TreePanel.IsVisible && !RoundPanel.IsVisible && !KeepTreesCheck.IsVisible && !RoadPanel.IsVisible;
                 if (s.SupportsDividers)
                 {
                     int nd = s.EffectiveDividers;
@@ -1237,7 +1264,6 @@ public partial class MainWindow : Window
                 PairRow(EditLineRow, EditSelLineBtn, EditSelLine2Btn);
                 if (s.IsPoint) { EditSelLineBtn.IsVisible = false; PairRow(EditLineRow, EditSelLineBtn, EditSelLine2Btn); }
                 if (s.IsTree) { ConvPanel.IsVisible = false; }
-                AlongPanel.IsVisible = _ed.CanAddAlongside && !s.IsTree && !s.IsPoint;
                 SelRangeLabel.IsVisible = SelRangeGrid.IsVisible = own == null && !s.IsJunction;
                 FlipSelBtn.IsVisible = !s.Centered && s.Mode == ElementMode.Offset;
                 ReverseSelBtn.IsVisible = s.Mode != ElementMode.Polygon;
@@ -1245,7 +1271,6 @@ public partial class MainWindow : Window
                 SelError.IsVisible = s.Error != null; SelError.Text = s.Error;
                 SelWidthPanel.IsVisible = s.Mode == ElementMode.Offset || s.IsPoint;
                 SelWidthLabel.Text = s.Type == ElementType.Arbusto ? "Diametro (m)" : s.IsTree ? "Diametro della chioma (m)" : s.Type == ElementType.Rotatoria ? "Raggio esterno (m)" : "Larghezza (m)";
-                SmoothRow.IsVisible = !s.IsPoint && !s.IsTree;
                 UpdateVariators(s);
                 TabVarText.Text = $"Variatori ({s.Variators.Count})";
                 bool canVar = s.Mode == ElementMode.Offset && !s.IsTree;
@@ -1255,7 +1280,6 @@ public partial class MainWindow : Window
                 var mw = s.Centered && s.Mode != ElementMode.Offset ? null : Element.MinWidth(s.Type);
                 MinWidthBtn.IsVisible = mw != null && !s.IsPoint && !s.IsTree;
                 if (mw is { } mwv) MinWidthBtn.Content = $"minima {mwv.ToString("0.00", It)} m";
-                SelSmoothBox.Value = (decimal)Math.Round(s.Smooth, 2);
                 double L = p.GetEdge(s.Base) is { } bl ? PL.Length(bl) : 0;
                 SelFrom.Maximum = SelTo.Maximum = (decimal)Math.Ceiling(L * 100) / 100;
                 SelFrom.Value = (decimal)Math.Round(Math.Min(s.Start, L), 2);
@@ -1270,7 +1294,7 @@ public partial class MainWindow : Window
             }
 
             _totals.Clear();
-            foreach (var g in p.Shown.Where(e => e.Error == null).GroupBy(e => e.Type).OrderBy(g => g.Key))
+            foreach (var g in p.Built.Where(e => e.Error == null).GroupBy(e => e.Type).OrderBy(g => g.Key))
                 _totals.Add(new TotalRow(Element.TypeLabel(g.Key),
                     $"{M(g.Sum(e => e.Metrics.Area), "m²")}  ·  {M(g.Sum(e => e.Metrics.Length))}",
                     MapCanvas.Colors(g.Key).fill));

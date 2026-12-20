@@ -151,6 +151,7 @@ public partial class MapCanvas
                 if (ed.PickType != null) { ed.PickAt(w, true); return; }   // scelta dei poligoni per «Aggiungi elemento»
                 if (ed.AssignGroup != 0) { ed.AssignAt(w); return; }   // aggiunta di elementi a un blocco
                 if (HitPhoto(sp) is { } ph) { PhotoClicked?.Invoke(ph); return; }
+                if (HitSideBtn(sp) is { } sideLeft) { AddSideRequested?.Invoke(sideLeft); e.Handled = true; return; }
                 if (ed.HitCrossVertex(w, 7 / _s) is var cv and >= 0)
                 {
                     if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)) { ed.RemoveCrossVertex(cv); return; }
@@ -183,13 +184,13 @@ public partial class MapCanvas
                 // sui poligoni della mappa (aree senza elementi) si scelgono le aree per «Crea elemento»
                 if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
                 {
-                    if (ed.ElementAt(w) != null) ed.ToggleGroupSel(w); else ed.PickAt(w, true);
+                    if (ed.ElementAt(w) is { IsRoad: false }) ed.ToggleGroupSel(w); else ed.PickAt(w, true);
                     return;
                 }
                 if (e.ClickCount >= 2)
                 {
                     // doppio clic su un elemento: modifica della sua linea o del suo contorno; altrove: scelta di un'area
-                    if (ed.ElementAt(w) is { } hit) { ed.Select(hit); if (ed.EditableLine() != null) ed.StartEditLine(); return; }
+                    if (ed.ElementAt(w) is { IsRoad: false } hit) { ed.Select(hit); if (ed.EditableLine() != null) ed.StartEditLine(); return; }
                     ed.PickAt(w, false); return;
                 }
                 // con un elemento selezionato il trascinamento sposta la mappa; un clic (senza trascinare) sceglie ciò che c'è sotto
@@ -253,8 +254,11 @@ public partial class MapCanvas
                 ed.Snap = new SnapInfo(ed.TracePts[0], null, -1, 0, true);
                 break;
             case Mode.Trace:
-            case Mode.PickSection:
                 ed.Snap = ed.FindSnap(w, Tol);
+                break;
+            case Mode.PickSection:
+                ed.Snap = null;
+                Cursor = ed.SectionElementAt(w) != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
                 break;
             case Mode.PlaceManeuver:
             case Mode.PlaceDriveway:
@@ -292,7 +296,8 @@ public partial class MapCanvas
                 Cursor = ed.HitKeyPoint(w, Tol) >= 0 || ed.EditExtend == 0 && ed.HitAxisSide(w, Tol) != null ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
                 break;
             case Mode.Idle:
-                Cursor = HitPhoto(sp) != null || (ShowSections ? ed.HitSection(w, Tol) : null) != null ? new Cursor(StandardCursorType.Hand)
+                _hoverAddSide = HitSideBtn(sp);
+                Cursor = _hoverAddSide != null || HitPhoto(sp) != null || (ShowSections ? ed.HitSection(w, Tol) : null) != null ? new Cursor(StandardCursorType.Hand)
                     : ed.HitPointHandle(w, 7 / _s) >= 0 || ed.HitCrossVertex(w, 7 / _s) >= 0 || ed.HitMarking(w, 2 / _s) != null || ed.HitDrivewayHandle(w, 8 / _s) >= 0 || ed.HitManeuverVertex(w, 7 / _s) >= 0 || ed.HitManeuver(w, 5 / _s) != null || ed.HitDriveway(w, 4 / _s) != null ? new Cursor(StandardCursorType.SizeAll) : ed.HitSectionEnd(w, Tol) >= 0 || ed.HitVarHandle(w, Tol) != null || ed.HitCp(w, Tol) >= 0 ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
                 break;
         }

@@ -459,7 +459,7 @@ public partial class Editor
     /// dal lato scelto (destra e sinistra secondo il verso in cui è stata disegnata la linea, dall'inizio alla fine).
     /// La linea del nuovo elemento resta agganciata al contorno e lo segue se l'elemento cambia.
     /// </summary>
-    public void AddAlongside(bool left)
+    public void AddAlongside(bool left, ElementType? type = null)
     {
         if (!CanAddAlongside || Selected is not { } e) return;
         int dir = left ? 1 : -1;
@@ -480,7 +480,7 @@ public partial class Editor
         edge.Anchors = an;
         edge.Points = an.Select(a => new V2(a.X, a.Y)).ToList();
         Project.UpdateLinkedEdges();
-        var t = e.Type;
+        var t = type ?? e.Type;   // il tipo scelto (o lo stesso): larghezza predefinita di quel tipo
         var ne = new Element
         {
             Type = t, Mode = ElementMode.Offset, Base = new EdgeRef(EdgeKind.Road, edge.Id),
@@ -502,7 +502,7 @@ public partial class Editor
                     over.Add(o.Name);
         Message = ne.Error != null
             ? $"{ne.Name} aggiunto a {(left ? "sinistra" : "destra")} di {e.Name}, ma: {ne.Error}"
-            : $"{ne.Name} aggiunto a {(left ? "sinistra" : "destra")} di {e.Name} ({ne.Metrics.Length:0.00} m, {ne.Metrics.Area:0.00} m²). Cambia tipo, larghezza o linea qui sotto."
+            : $"{ne.Name} aggiunto a {(left ? "sinistra" : "destra")} di {e.Name} ({ne.Metrics.Length:0.00} m, {ne.Metrics.Area:0.00} m²). Cambia larghezza o linea qui sotto."
               + (over.Count > 0 ? $" Attenzione: si sovrappone a {string.Join(", ", over)} (da quel lato c'era già un elemento: puoi eliminarlo o usare l'altro lato)." : "");
         NotifyAll();
     }

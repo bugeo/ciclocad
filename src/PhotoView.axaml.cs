@@ -206,8 +206,8 @@ public partial class PhotoView : UserControl
         };
         AttachedToVisualTree += (_, _) =>
         {
-            if (_ed?.Data != null) PickMap.ZoomTo(_ed.Project.Shown.Any()
-                ? _ed.Project.Shown.Where(e => e.Polygon.Count > 0).Select(e => BBox.Of(e.Polygon)).Aggregate((a, b) => a.Union(b))
+            if (_ed?.Data != null) PickMap.ZoomTo(_ed.Project.Built.Any()
+                ? _ed.Project.Built.Where(e => e.Polygon.Count > 0).Select(e => BBox.Of(e.Polygon)).Aggregate((a, b) => a.Union(b))
                 : _ed.Extent());
             UpdateSliderTexts();
         };
@@ -455,7 +455,7 @@ public partial class PhotoView : UserControl
                     for (int i = 0; i + 1 < c.Length; i++) Seg(new V2(c[i].X, c[i].Y), new V2(c[i + 1].X, c[i + 1].Y), lp.Height, yellow, 1);
                 }
         }
-        foreach (var e in _ed.Project.Shown.Where(e => e.Polygon.Count >= 3))
+        foreach (var e in _ed.Project.Built.Where(e => e.Polygon.Count >= 3))
             for (int i = 0; i < e.Polygon.Count; i++) Seg(e.Polygon[i], e.Polygon[(i + 1) % e.Polygon.Count], 0.02, blue, 2);
     }
 
@@ -725,7 +725,7 @@ public partial class PhotoView : UserControl
     {
         if (_removing) return false;
         if (_cam == null || _photo == null || _photoPath == null || _ed == null) { Status("Per riconoscere le auto sul progetto serve la fotocamera: inserisci prima i punti di controllo."); return false; }
-        if (!_ed.Project.Shown.Any(e => e.Polygon.Count >= 3)) { Status("Nel progetto non ci sono ancora elementi disegnati: nessuna auto da togliere."); return false; }
+        if (!_ed.Project.Built.Any(e => e.Polygon.Count >= 3)) { Status("Nel progetto non ci sono ancora elementi disegnati: nessuna auto da togliere."); return false; }
         var dir = CarRemoval.FindModels();
         if (dir == null)
         {

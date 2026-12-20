@@ -452,7 +452,8 @@ public partial class Editor
     public List<(int i, int sd, V2 at, bool on)> FollowIcons()
     {
         var res = new List<(int, int, V2, bool)>();
-        if (AxisEditElement == null && EditIsPolygon) return PlainFollowIcons();
+        // poligono o linea senza vertebre (le due linee di un elemento a due bordi): calamita tra punti consecutivi
+        if (AxisEditElement == null && EditEdge != null) return PlainFollowIcons();
         if (AxisEditElement is not { } e || EditEdge?.Anchors is not { } an) return res;
         var line = new Dictionary<int, List<V2>>();
         for (int i = 0; i + 1 < an.Count; i++)
@@ -470,18 +471,20 @@ public partial class Editor
     }
 
     /// <summary>
-    /// Poligono in modifica: due punti consecutivi (anche l'ultimo e il primo) agganciati allo stesso bordo dello stesso
-    /// elemento possono seguirne il contorno (calamita) o andare dritti (calamita barrata).
+    /// Poligono o linea di un elemento a due bordi in modifica: due punti consecutivi (nel poligono anche l'ultimo e il
+    /// primo) agganciati allo stesso bordo dello stesso elemento, o alla stessa linea della mappa, possono seguirne il
+    /// contorno (calamita) o andare dritti (calamita barrata).
     /// </summary>
     List<(int i, int sd, V2 at, bool on)> PlainFollowIcons()
     {
         var res = new List<(int, int, V2, bool)>();
         if (EditEdge is not { Anchors: { Count: >= 2 } an } eg) return res;
-        var outline = new List<V2>(eg.Points); if (outline.Count >= 2) outline.Add(outline[0]);
+        bool closed = EditIsPolygon;
+        var outline = new List<V2>(eg.Points); if (closed && outline.Count >= 2) outline.Add(outline[0]);
         for (int i = 0; i < an.Count; i++)
         {
             int j = i + 1 < an.Count ? i + 1 : 0;
-            if (j == 0 && an.Count < 3) break;
+            if (j == 0 && (!closed || an.Count < 3)) break;
             if (!PlainPair(an[i], an[j]) && !PlainBgPair(an[i], an[j])) continue;
             var mid = (new V2(an[i].X, an[i].Y) + new V2(an[j].X, an[j].Y)) * 0.5;
             // sul contorno disegnato, vicino a metà del tratto
@@ -504,7 +507,7 @@ public partial class Editor
     /// <summary>Clic sulla calamita: il tratto segue il bordo dell'altro elemento; clic sulla calamita barrata: torna dritto.</summary>
     public void ToggleFollowSide(int i)
     {
-        if (AxisEditElement == null && EditIsPolygon && EditEdge?.Anchors is { } pan && i >= 0 && i < pan.Count)
+        if (AxisEditElement == null && EditEdge?.Anchors is { } pan && i >= 0 && i < pan.Count)
         {
             var pa = pan[i];
             pa.Follow = !pa.Follow;

@@ -15,6 +15,42 @@ public class CrossSection
     public V2 A { get; set; }
     public V2 B { get; set; }
     public bool Flip { get; set; }
+    /// <summary>
+    /// Elemento a cui la sezione è perpendicolare (null: sezione libera). La sezione sta alla progressiva T della sua guida;
+    /// A e B sono a distanza OffA e OffB (con segno, + a sinistra della guida) lungo la perpendicolare, e la seguono
+    /// se l'elemento viene modificato.
+    /// </summary>
+    public int? ElementId { get; set; }
+
+    // descrizione della strada, per le verifiche delle larghezze (SectionCheck)
+    public RoadCategory Category { get; set; } = RoadCategory.F;
+    public int Speed { get; set; } = 50;
+    public bool OneWay { get; set; }
+    public bool Bus { get; set; }
+    public bool Ztl { get; set; }
+    /// <summary>Esito dell'ultima verifica (ricalcolato a ogni modifica del progetto).</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public List<SectionIssue> Issues { get; set; } = new();
+    public bool HasAlarm => Issues.Any(i => i.Alarm);
+    /// <summary>Strada su cui sta la sezione (al centro della linea): ne dà le caratteristiche. Null: sezione fuori dalle strade.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public Element? Road { get; set; }
+    public double T { get; set; }
+    public double OffA { get; set; }
+    public double OffB { get; set; }
+
+    /// <summary>Punto sulla guida e perpendicolare (verso sinistra) alla progressiva T, se l'elemento c'è ancora.</summary>
+    public (V2 p, V2 n)? Frame(Project pr)
+    {
+        if (ElementId is not { } id || pr.Elements.FirstOrDefault(e => e.Id == id) is not { } el || el.Guide.Count < 2) return null;
+        double t = Math.Clamp(T, 0, PL.Length(el.Guide));
+        return (PL.PointAt(el.Guide, t), PL.TangentAt(el.Guide, t).LeftNormal);
+    }
+
+    /// <summary>Rimette A e B sulla perpendicolare all'elemento (dopo una sua modifica).</summary>
+    public void Sync(Project pr)
+    {
+        if (Frame(pr) is not { } f) return;
+        A = f.p + f.n * OffA; B = f.p + f.n * OffB;
+    }
 
     public double Length => V2.Dist(A, B);
     /// <summary>Direzione in cui guarda chi osserva la sezione (unitaria, in pianta).</summary>
@@ -114,7 +150,7 @@ public static class SectionCalc
         for (int k = 0; k < p.Elements.Count; k++)
         {
             var e = p.Elements[k];
-            if (e.Error != null || e.Polygon.Count < 3 || !p.IsShown(e) || e.IsTree) continue;   // le chiome non sono una fascia della strada
+            if (e.Error != null || e.Polygon.Count < 3 || !p.IsShown(e) || e.IsTree || e.IsRoad) continue;   // la strada contiene la sezione, non è una fascia   // le chiome non sono una fascia della strada
             // la carreggiata si dipinge per prima: sta sotto agli altri elementi anche se disegnata dopo
             int ord = e.Type == ElementType.Carreggiata ? k - 1_000_000 : k;
             foreach (var (a, b) in Cut(Project.ToNts(e.Polygon))) raw.Add((e, ord, a, b));

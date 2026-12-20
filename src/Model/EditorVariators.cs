@@ -264,39 +264,105 @@ public partial class Editor
 
     /// <summary>Sezione aperta (si vede il disegno in sezione e si possono trascinare A e B).</summary>
     public CrossSection? SelectedSection;
+    /// <summary>Sezione fissata con la puntina: il suo riquadro resta aperto anche selezionando o modificando gli elementi.</summary>
+    public CrossSection? PinnedSection;
+    /// <summary>Sezione mostrata nel riquadro: quella aperta, altrimenti quella fissata con la puntina.</summary>
+    public CrossSection? ShownSection => SelectedSection ?? (PinnedSection != null && Project.Sections.Contains(PinnedSection) ? PinnedSection : null);
     /// <summary>Mentre si traccia una sezione: il punto A già cliccato.</summary>
     public V2? SectionA;
+
+    /// <summary>Sezione che si sta spostando con «Sposta» (il prossimo clic su un elemento la rimette lì).</summary>
+    public CrossSection? MovingSection;
+
+    public void StartMoveSection()
+    {
+        if (ShownSection is not { } s || Data == null) return;
+        if (Mode == Mode.Trace) TraceCancel(); else if (Mode != Mode.Idle) CancelDraft(false);
+        MovingSection = s; SectionA = null;
+        Mode = Mode.PickSection;
+        Message = $"Sposta {s.Name}: clic su un elemento tracciato nel punto dove metterla. Esc annulla.";
+        NotifyAll();
+    }
 
     public void StartSection()
     {
         if (Data == null) return;
         if (Mode == Mode.Trace) TraceCancel(); else if (Mode != Mode.Idle) CancelDraft(false);
-        Selected = null; SelectedSection = null; SectionA = null;
+        Selected = null; SelectedSection = null; SectionA = null; MovingSection = null;
         Mode = Mode.PickSection;
-        Message = "Nuova sezione: clic sul punto A (da un lato della strada), poi sul punto B (dall'altro lato). Esc annulla.";
+        Message = "Nuova sezione: clic su un elemento tracciato (non sui poligoni): la sezione gli sarà perpendicolare. Esc annulla.";
         NotifyAll();
+    }
+
+    /// <summary>Elemento tracciato (non poligono) sotto il punto: su questo si può appoggiare una sezione.</summary>
+    public Element? SectionElementAt(V2 w) =>
+        Project.Shown.Where(e => e.Mode != ElementMode.Polygon && e.Error == null && e.Guide.Count >= 2 && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, w))
+            .OrderByDescending(e => e.Under).ThenBy(e => e.Metrics.Area).FirstOrDefault();
+
+    /// <summary>Distanze (con segno) dal punto w ai bordi del poligono lungo la direzione n: la più vicina indietro e quella avanti.</summary>
+    static (double lo, double hi)? RingCut(IReadOnlyList<V2> ring, V2 w, V2 n)
+    {
+        double lo = double.NegativeInfinity, hi = double.PositiveInfinity;
+        for (int i = 0; i < ring.Count; i++)
+        {
+            var a = ring[i]; var b = ring[(i + 1) % ring.Count]; var d = b - a;
+            double den = n.X * d.Y - n.Y * d.X;   // w + n·s = a + d·u
+            if (Math.Abs(den) < 1e-12) continue;
+            var q = a - w;
+            double s = (q.X * d.Y - q.Y * d.X) / den, u = (q.X * n.Y - q.Y * n.X) / den;
+            if (u < 0 || u > 1) continue;
+            if (s < 0 && s > lo) lo = s; else if (s >= 0 && s < hi) hi = s;
+        }
+        return double.IsInfinity(lo) || double.IsInfinity(hi) ? null : (lo, hi);
+    }
+
+    /// <summary>La sezione che nascerebbe con un clic in w (anche per l'anteprima sotto il puntatore).</summary>
+    public (Element el, double t, double offA, double offB, V2 a, V2 b)? SectionAt(V2 w)
+    {
+        if (SectionElementAt(w) is not { } el) return null;
+        var pr = PL.Project(el.Guide, w);
+        var n0 = PL.TangentAt(el.Guide, pr.Station).LeftNormal;
+        // estremi: i bordi della carreggiata sotto il punto, altrimenti quelli dell'elemento cliccato
+        var road = Project.Shown.Where(e => e.Type == ElementType.Carreggiata && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, w))
+            .OrderBy(e => e.Metrics.Area).FirstOrDefault() ?? Project.RoadAt(w) ?? el;
+        double offW = V2.Dot(w - pr.Point, n0);
+        var cut = RingCut(road.Polygon, w, n0) ?? RingCut(el.Polygon, w, n0) ?? (-el.Width / 2, el.Width / 2);
+        double offA = offW + cut.lo, offB = offW + cut.hi;
+        if (offB - offA < 0.5) { offA -= 1; offB += 1; }
+        return (el, pr.Station, offA, offB, pr.Point + n0 * offA, pr.Point + n0 * offB);
     }
 
     public void ClickSection(V2 w, double tol)
     {
         if (Mode != Mode.PickSection) return;
-        var p = FindSnap(w, tol)?.P ?? w;
-        if (SectionA is not { } a) { SectionA = p; Message = "Ora clic sul punto B, dall'altra parte della strada."; NotifyAll(); return; }
-        if (V2.Dist(a, p) < 0.5) { Message = "A e B sono troppo vicini: clic più lontano."; NotifyAll(); return; }
+        if (SectionAt(w) is not { } sa)
+        {
+            Message = "Clic dentro un elemento tracciato (carreggiata, marciapiede, ciclabile…): sui poligoni la sezione non si appoggia.";
+            NotifyAll(); return;
+        }
+        var (el, t, offA, offB, _, _) = sa;
+        if (MovingSection is { } ms)
+        {
+            ms.ElementId = el.Id; ms.T = t; ms.OffA = offA; ms.OffB = offB; ms.Sync(Project);
+            Mode = Mode.Idle; MovingSection = null; Selected = null; SelectedSection = ms;
+            Message = $"{ms.Name} spostata: {ms.Length:0.00} m.";
+            NotifyAll(); return;
+        }
         int n = 1; while (Project.Sections.Any(s => s.Name == $"Sezione {n}")) n++;
-        var sec = new CrossSection { Id = Project.NextId++, Name = $"Sezione {n}", A = a, B = p };
+        var sec = new CrossSection { Id = Project.NextId++, Name = $"Sezione {n}", ElementId = el.Id, T = t, OffA = offA, OffB = offB };
+        sec.Sync(Project);
         Project.Sections.Add(sec);
         Mode = Mode.Idle; SectionA = null; Selected = null; SelectedSection = sec;
         var r = SectionCalc.Compute(sec, Project, Data);
-        Message = $"{sec.Name}: {r.Pieces.Count} tratti di elementi, larghezza complessiva {r.ElementsWidth:0.00} m. «Inverti verso» cambia il lato da cui la guardi.";
+        Message = $"{sec.Name}: {r.Pieces.Count} tratti di elementi, larghezza complessiva {r.ElementsWidth:0.00} m. Trascina A e B per allungarla o accorciarla; «Inverti verso» cambia il lato da cui la guardi.";
         NotifyAll();
     }
 
-    public void SelectSection(CrossSection? s) { SelectedSection = s; if (s != null) { Selected = null; SelectedMarking = null; SelectedDriveway = null; SelectedManeuver = null; } NotifyAll(); }
+    public void SelectSection(CrossSection? s) { SelectedSection = s; if (s != null && PinnedSection != null) PinnedSection = s; if (s != null) { Selected = null; SelectedMarking = null; SelectedDriveway = null; SelectedManeuver = null; } NotifyAll(); }
 
     public void FlipSection()
     {
-        if (SelectedSection is not { } s) return;
+        if (ShownSection is not { } s) return;
         s.Flip = !s.Flip; Message = $"{s.Name}: ora la guardi dall'altro lato."; NotifyAll();
     }
 
@@ -304,6 +370,7 @@ public partial class Editor
     {
         Project.Sections.Remove(s);
         if (SelectedSection == s) SelectedSection = null;
+        if (PinnedSection == s) PinnedSection = null;
         Message = $"{s.Name} eliminata."; NotifyAll();
     }
 
@@ -324,9 +391,20 @@ public partial class Editor
     {
         if (SelectedSection is not { } s) return;
         var p = FindSnap(w, tol)?.P ?? w;
-        var other = end == 0 ? s.B : s.A;
-        if (V2.Dist(p, other) < 0.5) return;
-        if (end == 0) s.A = p; else s.B = p;
+        if (s.Frame(Project) is { } f)
+        {
+            // sezione appoggiata a un elemento: A e B scorrono sulla perpendicolare
+            double off = V2.Dot(p - f.p, f.n), oth = end == 0 ? s.OffB : s.OffA;
+            if (Math.Abs(off - oth) < 0.5) return;
+            if (end == 0) s.OffA = off; else s.OffB = off;
+            s.Sync(Project);
+        }
+        else
+        {
+            var other = end == 0 ? s.B : s.A;
+            if (V2.Dist(p, other) < 0.5) return;
+            if (end == 0) s.A = p; else s.B = p;
+        }
         if (final) { Message = $"{s.Name}: {s.Length:0.00} m."; NotifyAll(); } else NotifyRedraw();
     }
 }

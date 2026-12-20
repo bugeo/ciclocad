@@ -106,6 +106,16 @@ public static class ProjectFile
         public double[] A { get; set; } = new double[2];
         public double[] B { get; set; } = new double[2];
         public bool Flip { get; set; }
+        /// <summary>Elemento a cui la sezione è perpendicolare, progressiva e distanze di A e B dalla sua guida.</summary>
+        public int? ElementId { get; set; }
+        public double T { get; set; }
+        public double OffA { get; set; }
+        public double OffB { get; set; }
+        public RoadCategory Category { get; set; } = RoadCategory.F;
+        public int Speed { get; set; } = 50;
+        public bool OneWay { get; set; }
+        public bool Bus { get; set; }
+        public bool Ztl { get; set; }
     }
     public class PhotoDto
     {
@@ -164,6 +174,16 @@ public static class ProjectFile
         public bool? Separated { get; set; }
         public bool? OneWay { get; set; }
         public bool? Reverse { get; set; }
+        /// <summary>Strada: [tipo, velocità, senso unico, bus, ZTL].</summary>
+        public RoadRulesDto? Road { get; set; }
+    }
+    public class RoadRulesDto
+    {
+        public RoadCategory Category { get; set; }
+        public int Speed { get; set; }
+        public bool OneWay { get; set; }
+        public bool Bus { get; set; }
+        public bool Ztl { get; set; }
     }
 
     static readonly JsonSerializerOptions Opts = new()
@@ -206,7 +226,8 @@ public static class ProjectFile
             Groups = p.Groups.Count == 0 ? null : p.Groups.Select(g => new GroupDto { Id = g.Id, Name = g.Name, Visible = g.Visible, Color = g.Color }).ToList(),
             Sections = p.Sections.Count == 0 ? null : p.Sections.Select(s => new SectionDto
             {
-                Id = s.Id, Name = s.Name, Flip = s.Flip,
+                Id = s.Id, Name = s.Name, Flip = s.Flip, ElementId = s.ElementId, T = s.T, OffA = s.OffA, OffB = s.OffB,
+                Category = s.Category, Speed = s.Speed, OneWay = s.OneWay, Bus = s.Bus, Ztl = s.Ztl,
                 A = new[] { s.A.X + o.X, s.A.Y + o.Y }, B = new[] { s.B.X + o.X, s.B.Y + o.Y }
             }).ToList(),
             Photos = p.Photos.Count == 0 ? null : p.Photos.Select(f => new PhotoDto
@@ -230,7 +251,7 @@ public static class ProjectFile
                 Group = e.Group,
                 Id = e.Id, Name = e.Name, Type = e.Type, Mode = e.Mode,
                 BaseKind = e.Base.Kind, BaseId = e.Base.Id, Start = e.Start, End = e.End,
-                Side = e.Side, Width = e.Width, Smooth = e.Smooth, ToEnd = e.ToEnd,
+                Side = e.Side, Width = e.Width, Smooth = 0 /* «Ignora irregolarità» tolto: si segue sempre la linea */, ToEnd = e.ToEnd,
                 Profile = e.Profile.Select(w => new[] { w.T, w.W }).ToList(),
                 Variators = e.Variators.Count == 0 ? null : e.Variators.Select(v => v.DivDelta != 0 ? new[] { v.T1, v.T2, v.Delta, v.DivDelta } : new[] { v.T1, v.T2, v.Delta }).ToList(),
                 OtherKind = e.Other?.Kind, OtherId = e.Other?.Id, Centered = e.Centered, RefSide = e.RefSide,
@@ -249,7 +270,8 @@ public static class ProjectFile
                 Height = e.HasHeight ? e.Height : null,
                 Separated = e.Type == ElementType.Ciclopedonale ? e.Separated : null,
                 OneWay = e.Type == ElementType.Corsia ? e.OneWay : e.OneWay ? true : null,   // corsia: sempre scritto (di norma è a senso unico)
-                Reverse = e.Reverse ? true : null
+                Reverse = e.Reverse ? true : null,
+                Road = e.IsRoad ? new RoadRulesDto { Category = e.RoadCategory, Speed = e.RoadSpeed, OneWay = e.RoadOneWay, Bus = e.RoadBus, Ztl = e.RoadZtl } : null
             }).ToList()
         };
         return JsonSerializer.Serialize(dto, Opts);
@@ -341,6 +363,8 @@ public static class ProjectFile
                 Separated = d.Separated ?? false,
                 OneWay = d.OneWay ?? d.Type == ElementType.Corsia,
                 Reverse = d.Reverse ?? false,
+                RoadCategory = d.Road?.Category ?? RoadCategory.F, RoadSpeed = d.Road?.Speed is > 0 ? d.Road.Speed : 50,
+                RoadOneWay = d.Road?.OneWay ?? false, RoadBus = d.Road?.Bus ?? false, RoadZtl = d.Road?.Ztl ?? false,
                 Legs = d.Legs?.Where(a => a.Length >= 4).Select(a => new JunctionLeg { El = (int)a[0], End = (int)a[1], X = a[2] - origin.X, Y = a[3] - origin.Y }).ToList() ?? new()
             });
             p.NextId = Math.Max(p.NextId, d.Id + 1);
@@ -390,7 +414,8 @@ public static class ProjectFile
                     Path = md.Path is { Count: >= 2 } mp ? mp.Where(a => a.Length >= 2).Select(a => new V2(a[0], a[1])).ToList() : null });
         foreach (var sd in dto.Sections ?? new())
             if (sd.A is { Length: 2 } && sd.B is { Length: 2 })
-                p.Sections.Add(new CrossSection { Id = sd.Id, Name = sd.Name, Flip = sd.Flip, A = new V2(sd.A[0] - origin.X, sd.A[1] - origin.Y), B = new V2(sd.B[0] - origin.X, sd.B[1] - origin.Y) });
+                p.Sections.Add(new CrossSection { Id = sd.Id, Name = sd.Name, Flip = sd.Flip, ElementId = sd.ElementId, T = sd.T, OffA = sd.OffA, OffB = sd.OffB,
+                    Category = sd.Category, Speed = sd.Speed, OneWay = sd.OneWay, Bus = sd.Bus, Ztl = sd.Ztl, A = new V2(sd.A[0] - origin.X, sd.A[1] - origin.Y), B = new V2(sd.B[0] - origin.X, sd.B[1] - origin.Y) });
         p.Regenerate();
         return p;
     }

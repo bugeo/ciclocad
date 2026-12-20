@@ -38,7 +38,7 @@ public sealed class VrScene
         if (opt.Radius > 0)
         {
             var box = BBox.Empty;
-            foreach (var e in project.Shown.Where(e => e.Polygon.Count >= 3)) box = box.Union(BBox.Of(e.Polygon));
+            foreach (var e in project.Built.Where(e => e.Polygon.Count >= 3)) box = box.Union(BBox.Of(e.Polygon));
             if (!box.IsEmpty) o.Area = new BBox(box.MinX - opt.Radius, box.MinY - opt.Radius, box.MaxX + opt.Radius, box.MaxY + opt.Radius);
         }
         var root = Export3D.BuildScene(project, data, o, out _, out _, out _);
@@ -112,7 +112,7 @@ public sealed class VrScene
 
         // partenza: quota della superficie sotto il punto (marciapiede rialzato o strada)
         start = StartPoint(project, start);
-        var under = project.Shown.Where(x => x.Error == null && x.Polygon.Count >= 3 && PL.PointInRing(x.Polygon, start)).OrderBy(x => x.Metrics.Area).FirstOrDefault();
+        var under = project.Built.Where(x => x.Error == null && x.Polygon.Count >= 3 && PL.PointInRing(x.Polygon, start)).OrderBy(x => x.Metrics.Area).FirstOrDefault();
         double z0 = under is { HasHeight: true } u ? u.Height : 0;
         var lk = look.Len < 1e-9 ? new V2(0, 1) : look * (1 / look.Len);
         var j = new JsonObject
@@ -133,7 +133,7 @@ public sealed class VrScene
     /// </summary>
     static V2 StartPoint(Project project, V2 c)
     {
-        var els = project.Shown.Where(x => x.Error == null && x.Polygon.Count >= 3).ToList();
+        var els = project.Built.Where(x => x.Error == null && x.Polygon.Count >= 3).ToList();
         if (els.Count == 0 || els.Any(x => PL.PointInRing(x.Polygon, c))) return c;
         var ring = (Element e) => { var r = new List<V2>(e.Polygon) { e.Polygon[0] }; return r; };
         var near = els.Select(e => (e, pr: PL.Project(ring(e), c))).OrderBy(t => t.pr.Distance).ToList();

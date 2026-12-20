@@ -93,7 +93,7 @@ public partial class View3D : Control
     public void Fit()
     {
         if (_ed == null) return;
-        var pts = _ed.Project.Shown.Where(e => e.Polygon.Count >= 3).SelectMany(e => e.Polygon).ToList();
+        var pts = _ed.Project.Built.Where(e => e.Polygon.Count >= 3).SelectMany(e => e.Polygon).ToList();
         if (pts.Count == 0 && _ed.Data != null) pts = new() { new V2(_ed.Data.Box.MinX, _ed.Data.Box.MinY), new V2(_ed.Data.Box.MaxX, _ed.Data.Box.MaxY) };
         if (pts.Count == 0) return;
         var b = BBox.Of(pts);
@@ -109,7 +109,7 @@ public partial class View3D : Control
     static string Signature(Project p)
     {
         var h = new HashCode();
-        foreach (var e in p.Shown)
+        foreach (var e in p.Built)
         {
             h.Add(e.Id); h.Add((int)e.Type); h.Add(e.Polygon.Count); h.Add(e.Height); h.Add(e.Separated); h.Add(e.Dividers); h.Add((int)e.DividerStyle); h.Add(e.OneWay);
             h.Add(e.StallLines); h.Add((int)e.StallColor); h.Add(e.StallLength); h.Add(e.StallWidth); h.Add(e.StallAngle); h.Add(e.TreeHeight); h.Add(e.TreeSpacing); h.Add(e.InnerRadius); h.Add(e.KeepTrees); h.Add(e.Width);
@@ -412,7 +412,7 @@ public partial class View3D : Control
     static List<(double, double, double)> SamplesOf(Project p)
     {
         var res = new List<(double, double, double)>();
-        var els = p.Shown.Where(e => e.Error == null && e.Polygon.Count >= 3).ToList();
+        var els = p.Built.Where(e => e.Error == null && e.Polygon.Count >= 3).ToList();
         double per = els.Sum(e => PL.Length(e.Polygon) + V2.Dist(e.Polygon[^1], e.Polygon[0]));
         double step = Math.Max(2, per / 2500);
         foreach (var e in els)

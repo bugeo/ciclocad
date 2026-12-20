@@ -380,6 +380,9 @@ public class SectionView : Control
             int n = 0;
             // con corsie disegnate le auto vanno sulle corsie, non sulla carreggiata sotto
             bool lanesDrawn = r.Pieces.Any(q => q.Element?.Type is ElementType.Corsia or ElementType.CorsiaDoppia);
+            // elementi con larghezza fuori norma: contorno, numero e quota in rosso
+            var bad = s.Issues.Where(i => i.Alarm && i.Element != null).Select(i => i.Element!).ToHashSet();
+            var alarmBrush = new SolidColorBrush(Color.Parse("#FFE53935"));
             foreach (var p in r.Pieces)
             {
                 n++;
@@ -388,33 +391,37 @@ public class SectionView : Control
                 var rect = new Rect(X(p.From), top, Math.Max(1, (p.To - p.From) * sc), yRoad + 0.30 * vsc - top);
                 ctx.FillRectangle(fill, rect);
                 ctx.DrawRectangle(new Pen(stroke, 1), rect);
+                if (bad.Contains(p.Element)) ctx.DrawRectangle(new Pen(alarmBrush, 2.2 * TextScale), rect.Deflate(1));
                 // chi usa l'elemento: pedoni sul marciapiede, ciclisti sulla ciclabile, auto sulle corsie (una per corsia)
                 double figH = DrawUsers(ctx, p, X(p.From), X(p.To), top, fs, sc, lanesDrawn);
                 // numero dell'elemento sopra la fascia (e sopra le figure)
                 var c = new Point(rect.Center.X, Math.Max(12 * TextScale, top - 14 * TextScale - figH));
-                ctx.DrawEllipse(Badge, null, c, 9 * TextScale, 9 * TextScale);
-                var ft = T(n.ToString(), 10, Brushes.Black, true);
+                bool wrong = bad.Contains(p.Element);
+                ctx.DrawEllipse(wrong ? alarmBrush : Badge, null, c, 9 * TextScale, 9 * TextScale);
+                var ft = T(n.ToString(), 10, wrong ? Brushes.White : Brushes.Black, true);
                 ctx.DrawText(ft, c - new Vector(ft.Width / 2, ft.Height / 2));
             }
 
             // quote: una per elemento, poi il totale degli elementi e la distanza tra gli edifici
             double ks = TextScale;
             double yDim = yRoad + 0.30 * vsc + 22 * ks;
-            var pen = new Pen(Dim, 1);
-            void DimLine(double a, double b, double y, string text, bool bold)
+            var pen0 = new Pen(Dim, 1);
+            void DimLine(double a, double b, double y, string text, bool bold, IBrush? alarm = null)
             {
                 var pa = new Point(X(a), y); var pb = new Point(X(b), y);
+                var pen = alarm != null ? new Pen(alarm, 1.6) : pen0;
                 ctx.DrawLine(pen, pa, pb);
                 foreach (var q in new[] { pa, pb })
                 {
                     ctx.DrawLine(pen, q + new Vector(0, -5), q + new Vector(0, 5));
                     ctx.DrawLine(pen, q + new Vector(-3, 3), q + new Vector(3, -3));
                 }
-                var ft = T(text, bold ? 11.5 : 10.5, bold ? TextStrong : Dim, bold);
-                if (ft.Width + 4 <= pb.X - pa.X || bold)
+                var ft = T(text, bold ? 11.5 : 10.5, alarm ?? (bold ? TextStrong : Dim), bold || alarm != null);
+                if (ft.Width + 4 <= pb.X - pa.X || bold || alarm != null)
                     ctx.DrawText(ft, new Point((pa.X + pb.X) / 2 - ft.Width / 2, y - ft.Height - 2));
             }
-            foreach (var p in r.Pieces) DimLine(p.From, p.To, yDim, p.Width.ToString("0.00", It), false);
+            foreach (var p in r.Pieces)
+                DimLine(p.From, p.To, yDim, (bad.Contains(p.Element!) ? "⚠ " : "") + p.Width.ToString("0.00", It), false, bad.Contains(p.Element!) ? alarmBrush : null);
             if (r.Pieces.Count > 0)
                 DimLine(r.Pieces.Min(p => p.From), r.Pieces.Max(p => p.To), yDim + 30 * ks, $"Totale elementi {r.ElementsWidth.ToString("0.00", It)} m", true);
             if (r.BetweenBuildings is { } bb && r.Pieces.Count > 0)

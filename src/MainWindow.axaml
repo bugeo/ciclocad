@@ -165,7 +165,7 @@
                     <TextBlock Classes="sectionTitle" Text="Elementi" VerticalAlignment="Center" IsVisible="False" />
                     <TextBox x:Name="ElemSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" VerticalAlignment="Center" Margin="0,0,8,0" />
                   </DockPanel>
-                  <TextBlock x:Name="NoElemText" Classes="note" Text="Nessun elemento. Premi «+ Nuovo» (o «Aggiungi» in alto sulla mappa) per disegnare il primo." />
+                  <TextBlock x:Name="NoElemText" Classes="note" Text="Nessun elemento. Premi «+ Nuovo» (o «+ Elemento» in alto sulla mappa) per disegnare il primo." />
                   <ListBox x:Name="ElementsList" MaxHeight="320">
                     <ListBox.ItemTemplate>
                       <DataTemplate x:DataType="local:ElementRow">
@@ -310,7 +310,10 @@
       <!-- in alto a sinistra: adatta la vista a tutto il disegno -->
       <!-- in alto al centro: apre il riquadro «Aggiungi elemento» -->
       <StackPanel x:Name="TopBtns" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0">
-        <Button x:Name="MapAddBtn" Classes="primary" Content="＋  Aggiungi" IsVisible="False" Padding="16,9" FontSize="13.5" />
+        <Button x:Name="MapAddBtn" Classes="primary" Content="＋  Elemento" IsVisible="False" Padding="16,9" FontSize="13.5" />
+        <!-- in navigazione: fotoinserimento e sezione, che non sono elementi -->
+        <Button x:Name="MapAddPhotoBtn" Classes="mapbtn" Content="＋  Fotoinserimento" IsVisible="False" Padding="14,9" FontSize="13.5" ToolTip.Tip="Nuovo fotoinserimento: scegli la foto" />
+        <Button x:Name="MapAddSectionBtn" Classes="mapbtn" Content="＋  Sezione" IsVisible="False" Padding="14,9" FontSize="13.5" ToolTip.Tip="Nuova sezione: clic su un elemento tracciato" />
         <!-- mentre si disegna una linea (dal primo punto): toglie l'ultimo punto messo (anche Backspace) -->
         <Button x:Name="UndoPointBtn" Classes="mapbtn" IsVisible="False" Padding="14,9" ToolTip.Tip="Toglie l'ultimo punto (anche con Backspace)">
           <StackPanel Orientation="Horizontal" Spacing="7">
@@ -601,7 +604,7 @@
                 <DockPanel>
                   <Button x:Name="CloseAddBtn" DockPanel.Dock="Right" Classes="transparent" Content="✕" Padding="8,2" VerticalAlignment="Center" ToolTip.Tip="Chiudi" />
                   <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" ItemSpacing="6">
-                    <TextBlock x:Name="AddTitle" Classes="sectionTitle" Text="Aggiungi" VerticalAlignment="Center" />
+                    <TextBlock x:Name="AddTitle" Classes="sectionTitle" Text="Seleziona il tipo di elemento" VerticalAlignment="Center" />
                     <TextBlock x:Name="AddSep0" Classes="sectionTitle" Text="›" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" IsVisible="False" />
                     <Button x:Name="AddCrumbTypeBtn" Classes="link" IsVisible="False" VerticalAlignment="Center" Padding="0" FontSize="13.5" ToolTip.Tip="Torna alla scelta del tipo" />
                     <TextBlock x:Name="AddSep1" Classes="sectionTitle" Text="›" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" IsVisible="False" />
@@ -705,10 +708,6 @@
                       <TextBlock Classes="k" Text="Larghezza (m)" VerticalAlignment="Center" />
                       <NumericUpDown x:Name="DraftWidthBox" Grid.Column="1" Width="130" Increment="0.1" FormatString="0.00" Minimum="0.05" Maximum="100" FontSize="12" />
                     </Grid>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                      <TextBlock Classes="k" Text="Ignora irregolarità (m)" VerticalAlignment="Center" />
-                      <NumericUpDown x:Name="DraftSmoothBox" Grid.Column="1" Width="130" Increment="0.1" FormatString="0.00" Minimum="0" Maximum="10" FontSize="12" />
-                    </Grid>
                   </StackPanel>
 
 
@@ -743,28 +742,20 @@
 
             <Border x:Name="SelPanel" Classes="card" IsVisible="False">
               <StackPanel Spacing="8">
+                <!-- in alto il nome e la chiusura; come è disegnato l'elemento sta in fondo, sotto al gruppo -->
                 <DockPanel>
-                  <Button x:Name="CloseSelBtn" DockPanel.Dock="Right" Classes="transparent" Content="✕" Padding="8,2" VerticalAlignment="Center" ToolTip.Tip="Chiudi" />
-                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <PathIcon x:Name="SelTitleIcon" Width="15" Height="15" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
-                    <TextBlock x:Name="SelTitle" Classes="sectionTitle" Text="Tracciato" VerticalAlignment="Center" />
-                    <TextBlock x:Name="SelTitleSep" Classes="sectionTitle" Text="›" Margin="2,0" VerticalAlignment="Center" />
-                    <PathIcon x:Name="SelTitleIcon2" Width="15" Height="15" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
-                    <TextBlock x:Name="SelTitle2" Classes="sectionTitle" VerticalAlignment="Center" />
-                  </StackPanel>
+                  <Button x:Name="CloseSelBtn" DockPanel.Dock="Right" Classes="transparent" Content="✕" Padding="8,2" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip.Tip="Chiudi" />
+                  <TextBox x:Name="NameBox" FontSize="13" FontWeight="SemiBold" />
                 </DockPanel>
-                <TextBox x:Name="NameBox" FontSize="13" FontWeight="SemiBold" />
                 <Grid x:Name="SelTypeRow">
-                  <ComboBox x:Name="SelTypeCombo" HorizontalAlignment="Stretch" FontSize="12.5" ToolTip.Tip="Tipo di elemento">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="local:TypeItem">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                          <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Swatch}" VerticalAlignment="Center" />
-                          <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-                        </StackPanel>
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
+                  <!-- il tipo: un clic apre la scelta, con i gruppi di «Aggiungi» -->
+                  <Button x:Name="SelTypeBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,7" FontSize="12.5" ToolTip.Tip="Cambia il tipo di elemento">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                      <Border x:Name="SelTypeSwatch" Width="12" Height="12" CornerRadius="2" VerticalAlignment="Center" />
+                      <TextBlock x:Name="SelTypeText" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <PathIcon Grid.Column="2" Width="10" Height="10" Opacity="0.7" Data="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z" VerticalAlignment="Center" />
+                    </Grid>
+                  </Button>
                 </Grid>
                 <!-- schede dell'elemento (TabbedPage di Avalonia 12) -->
                 <TabbedPage x:Name="SelTabs" Classes="sel" TabPlacement="Top">
@@ -784,10 +775,6 @@
                           <NumericUpDown x:Name="SelWidthBox" Grid.Column="2" Increment="0.1" FormatString="0.00" Minimum="0.05" Maximum="100" ShowButtonSpinner="False" FontSize="12" HorizontalContentAlignment="Center" />
                           <Button x:Name="WPlus10" Grid.Column="3" Content="+0,1" FontSize="11.5" Padding="6,4" />
                           <Button x:Name="WPlus50" Grid.Column="4" Content="+0,5" FontSize="11.5" Padding="6,4" />
-                        </Grid>
-                        <Grid x:Name="SmoothRow" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                          <TextBlock Classes="k" TextWrapping="Wrap" Text="Ignora irregolarità (m)" VerticalAlignment="Center" />
-                          <NumericUpDown x:Name="SelSmoothBox" Grid.Column="1" Width="110" Increment="0.1" FormatString="0.00" Minimum="0" Maximum="10" FontSize="12" />
                         </Grid>
                       </StackPanel>
 
@@ -826,10 +813,6 @@
                         <TextBlock Grid.Column="2" Classes="k" Text="A" VerticalAlignment="Center" />
                         <NumericUpDown x:Name="SelTo" Grid.Column="3" Increment="1" FormatString="0.00" Minimum="0" FontSize="12" />
                       </Grid>
-                      <Grid x:Name="AlongPanel" ColumnDefinitions="*,*" ColumnSpacing="6" ToolTip.Tip="Nuovo elemento affiancato, lungo come questo (destra e sinistra guardando la linea dall'inizio verso la fine)">
-                        <Button VerticalAlignment="Stretch" x:Name="AddLeftBtn" Classes="wide" Content="◀ Aggiungi a sinistra" />
-                        <Button VerticalAlignment="Stretch" x:Name="AddRightBtn" Grid.Column="1" Classes="wide" Content="Aggiungi a destra ▶" />
-                      </Grid>
                       <!-- converti ed elimina sulla stessa riga, a tutta larghezza -->
                       <Grid x:Name="EndBtns" ColumnDefinitions="*,*" ColumnSpacing="6">
                         <Button VerticalAlignment="Stretch" x:Name="DeleteBtn" Grid.ColumnSpan="2" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
@@ -842,6 +825,17 @@
                       <Grid x:Name="SelGroupRow" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                         <TextBlock Classes="k" Text="Gruppo" VerticalAlignment="Center" />
                         <ComboBox x:Name="SelGroupCombo" Grid.Column="1" HorizontalAlignment="Stretch" FontSize="12.5" />
+                      </Grid>
+                      <!-- come è disegnato l'elemento (Tracciato › Interasse, Poligono…) -->
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <TextBlock Classes="k" Text="Disegnato come" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                          <PathIcon x:Name="SelTitleIcon" Width="14" Height="14" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
+                          <TextBlock x:Name="SelTitle" Text="Tracciato" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          <TextBlock x:Name="SelTitleSep" Text="›" FontSize="13" Margin="2,0" VerticalAlignment="Center" />
+                          <PathIcon x:Name="SelTitleIcon2" Width="14" Height="14" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
+                          <TextBlock x:Name="SelTitle2" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
                       </Grid>
                       <!-- conversione tra le modalità del tracciato -->
                       <StackPanel x:Name="ConvPanel" Spacing="4">
@@ -883,6 +877,22 @@
                   </ContentPage>
                   <ContentPage Header="Opzioni">
                     <StackPanel x:Name="TabOpt" Spacing="8">
+                        <!-- strada: le regole valgono per gli elementi che contiene (verifiche delle larghezze nelle sezioni) -->
+                        <StackPanel x:Name="RoadPanel" Spacing="8">
+                          <TextBlock Classes="k" Text="Caratteristiche della strada" />
+                          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                            <TextBlock Text="Tipo" Classes="k" VerticalAlignment="Center" />
+                            <ComboBox x:Name="RoadCatBox" Grid.Column="1" HorizontalAlignment="Stretch" FontSize="12" />
+                            <TextBlock Grid.Row="1" Text="Limite" Classes="k" VerticalAlignment="Center" />
+                            <ComboBox x:Name="RoadSpeedBox" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" FontSize="12" />
+                          </Grid>
+                          <WrapPanel>
+                            <CheckBox x:Name="RoadOneWayCheck" Content="Senso unico" FontSize="12.5" Margin="0,0,12,0" />
+                            <CheckBox x:Name="RoadBusCheck" Content="Passa il bus" FontSize="12.5" Margin="0,0,12,0" />
+                            <CheckBox x:Name="RoadZtlCheck" Content="ZTL" FontSize="12.5" />
+                          </WrapPanel>
+                          <TextBlock Classes="note" Text="Valgono per tutti gli elementi dentro la strada: le sezioni le usano per verificare le larghezze." />
+                        </StackPanel>
                         <StackPanel x:Name="OneWayPanel" Spacing="4">
                           <CheckBox x:Name="OneWayCheck" Content="Senso unico" FontSize="12.5" />
                           <TextBlock Classes="note" Text="Si percorre dall'inizio alla fine della linea (frecce sulla mappa). Per cambiare verso: «Inverti inizio e fine» nella scheda Disegna." />
@@ -1206,7 +1216,7 @@
       <Border x:Name="SectionPanel" Classes="floating" VerticalAlignment="Bottom" Height="310" Margin="12,0,12,12" IsVisible="False">
         <Border Classes="card" Margin="0" Padding="14,12">
           <DockPanel>
-            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,10">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,10">
               <TextBox x:Name="SectionNameBox" Width="190" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
               <TextBlock x:Name="SectionInfo" Grid.Column="1" Classes="note" VerticalAlignment="Center" Margin="6,0,0,0" />
               <Button x:Name="SaveSectionPngBtn" Grid.Column="2" ToolTip.Tip="Salva la sezione come immagine PNG (disegno e legenda con le misure)">
@@ -1215,22 +1225,56 @@
                   <TextBlock Text="Salva PNG" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <Button x:Name="FlipSectionBtn" Grid.Column="3" ToolTip.Tip="Guarda la sezione dall'altro lato della linea">
+              <Button x:Name="MoveSectionBtn" Grid.Column="3" ToolTip.Tip="Rimetti la sezione in un altro punto: clic su un elemento tracciato">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="M13,6V11H18V7.75L22.25,12L18,16.25V13H13V18H16.25L12,22.25L7.75,18H11V13H6V16.25L1.75,12L6,7.75V11H11V6H7.75L12,1.75L16.25,6H13Z" Width="13" Height="13" />
+                  <TextBlock Text="Sposta" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="FlipSectionBtn" Grid.Column="4" ToolTip.Tip="Guarda la sezione dall'altro lato della linea">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Text="⇄" VerticalAlignment="Center" />
                   <TextBlock Text="Inverti verso" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <Button x:Name="DeleteSectionBtn" Grid.Column="4" ToolTip.Tip="Elimina la sezione">
+              <Button x:Name="DeleteSectionBtn" Grid.Column="5" ToolTip.Tip="Elimina la sezione">
                 <PathIcon Data="{StaticResource IconTrash}" Width="13" Height="13" />
               </Button>
-              <Button x:Name="CloseSectionBtn" Grid.Column="5" Classes="transparent" Content="✕" Padding="8,2" ToolTip.Tip="Chiudi" />
+              <ToggleButton x:Name="PinSectionBtn" Grid.Column="6" Classes="maptool" Padding="7,5" ToolTip.Tip="Tieni aperta la sezione anche mentre selezioni o modifichi gli elementi">
+                <PathIcon Data="M16,12V4H17V2H7V4H8V12L6,14V16H11.2V22H12.8V16H18V14L16,12Z" Width="14" Height="14" />
+              </ToggleButton>
+              <Button x:Name="CloseSectionBtn" Grid.Column="7" Classes="transparent" Content="✕" Padding="8,2" ToolTip.Tip="Chiudi" />
             </Grid>
-            <Grid ColumnDefinitions="*,340" ColumnSpacing="14">
+            <Grid ColumnDefinitions="*,330,290" ColumnSpacing="14">
               <c:SectionView x:Name="SectionDrawing" />
+              <!-- misure: gli elementi tagliati dalla linea e i totali -->
               <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-                <StackPanel x:Name="SectionTable" Spacing="3" />
+                <StackPanel Spacing="10">
+                  <StackPanel x:Name="SectionTable" Spacing="3" />
+                  <!-- verifica delle larghezze -->
+                  <StackPanel x:Name="SectionIssues" Spacing="5" />
+                </StackPanel>
               </ScrollViewer>
+              <!-- la strada: tipo, limite, senso unico, bus, ZTL (servono alla verifica delle larghezze) -->
+              <Border Grid.Column="2" Background="#FF2B313A" BorderBrush="{StaticResource CardBorder}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="Caratteristiche della strada" FontSize="13" FontWeight="SemiBold" />
+                    <TextBlock x:Name="SectionRoadNote" Classes="note" TextWrapping="Wrap" IsVisible="False" />
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                      <TextBlock Text="Tipo" Classes="k" VerticalAlignment="Center" />
+                      <ComboBox x:Name="SectionCatBox" Grid.Column="1" HorizontalAlignment="Stretch" FontSize="12" />
+                      <TextBlock Grid.Row="1" Text="Limite" Classes="k" VerticalAlignment="Center" />
+                      <ComboBox x:Name="SectionSpeedBox" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" FontSize="12" />
+                    </Grid>
+                    <WrapPanel>
+                      <CheckBox x:Name="SectionOneWayCheck" Content="Senso unico" FontSize="12" Margin="0,0,12,0" />
+                      <CheckBox x:Name="SectionBusCheck" Content="Passa il bus" FontSize="12" Margin="0,0,12,0" />
+                      <CheckBox x:Name="SectionZtlCheck" Content="ZTL" FontSize="12" />
+                    </WrapPanel>
+                  </StackPanel>
+                </ScrollViewer>
+              </Border>
             </Grid>
           </DockPanel>
         </Border>
@@ -1238,6 +1282,20 @@
 
       <!-- fotoinserimento aperto: occupa esattamente l'area della mappa -->
       <Border x:Name="PhotoHost" IsVisible="False" Background="{StaticResource WindowBackground}" />
+      <!-- scelta del tipo di elemento (aggiungi a sinistra/destra, cambia tipo): stessi gruppi di «Aggiungi» -->
+      <Border x:Name="TypePickVeil" Background="#99151820" IsVisible="False" />
+      <Border x:Name="TypePickCard" Classes="card active" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Width="760" Background="#FF262B33" Padding="20,16" BoxShadow="0 8 30 0 #40000000">
+        <StackPanel Spacing="10">
+          <DockPanel>
+            <Button x:Name="TypePickCloseBtn" DockPanel.Dock="Right" Classes="transparent" Content="✕" Padding="8,2" VerticalAlignment="Center" ToolTip.Tip="Chiudi (Esc)" />
+            <TextBlock x:Name="TypePickTitle" Classes="sectionTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
+          <ScrollViewer MaxHeight="600" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="TypePickList" />
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
     </Panel>
     </DockPanel>
     <!-- ritaglio dei livelli di un nuovo progetto: dentro la finestra, sopra a tutto tranne il menu -->
