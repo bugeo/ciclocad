@@ -141,7 +141,7 @@ public partial class MapCanvas : Control
     static readonly bool NoBgCache = Environment.GetEnvironmentVariable("CICLOCAD_NO_BG_CACHE") == "1";   // solo per le misure
     Avalonia.Media.Imaging.RenderTargetBitmap? _bgBmp;
     bool _bgBmpValid, _bgWeb;
-    double _bgS, _bgCx, _bgCy, _bgRot; Size _bgSize; Matrix _bgM = Matrix.Identity;
+    double _bgS, _bgCx, _bgCy, _bgRot, _bgScale = 1; Size _bgSize; Matrix _bgM = Matrix.Identity;
     Avalonia.Threading.DispatcherTimer? _bgTimer;
 
     void DrawBackground(DrawingContext ctx)
@@ -167,12 +167,25 @@ public partial class MapCanvas : Control
     void RebuildBackgroundBitmap()
     {
         if (Bounds.Width < 2 || Bounds.Height < 2) return;
-        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        double scale = ScreenScale;
         var px = new PixelSize(Math.Max(1, (int)Math.Ceiling(Bounds.Width * scale)), Math.Max(1, (int)Math.Ceiling(Bounds.Height * scale)));
-        var bmp = new Avalonia.Media.Imaging.RenderTargetBitmap(px, new Vector(96 * scale, 96 * scale));
-        using (var c = bmp.CreateDrawingContext()) DrawBackground(c);
+        // immagine in pixel (96 dpi) e scala dello schermo applicata qui: con i dpi dello schermo veniva applicata due volte,
+        // e con Windows al 125% o 150% lo sfondo risultava ingrandito e non combaciava più con disegno e aggancio
+        var bmp = new Avalonia.Media.Imaging.RenderTargetBitmap(px, new Vector(96, 96));
+        using (var c = bmp.CreateDrawingContext())
+        using (c.PushTransform(Matrix.CreateScale(scale, scale))) DrawBackground(c);
         _bgBmp?.Dispose();
-        _bgBmp = bmp; _bgS = _s; _bgCx = _cx; _bgCy = _cy; _bgRot = RotDeg; _bgM = WorldToScreen; _bgSize = Bounds.Size; _bgBmpValid = true;
+        _bgBmp = bmp; _bgS = _s; _bgCx = _cx; _bgCy = _cy; _bgRot = RotDeg; _bgM = WorldToScreen; _bgSize = Bounds.Size; _bgScale = scale; _bgBmpValid = true;
+    }
+
+    /// <summary>Scala dello schermo (1,25 = Windows al 125%).</summary>
+    double ScreenScale => TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+
+    /// <summary>L'immagine dello sfondo: un suo pixel per ogni pixel dello schermo.</summary>
+    void DrawBackgroundBitmap(DrawingContext ctx)
+    {
+        var px = _bgBmp!.PixelSize;
+        ctx.DrawImage(_bgBmp, new Rect(0, 0, px.Width, px.Height), new Rect(0, 0, px.Width / _bgScale, px.Height / _bgScale));
     }
 
     void ScheduleBackgroundRefresh()
@@ -656,16 +669,16 @@ public partial class MapCanvas : Control
         if (NoBgCache || Print) { DrawBackground(ctx); goto elements; }
         if (_bgWeb != HasWebLayers) { _bgWeb = HasWebLayers; _bgBmpValid = false; }
         bool sameView = _bgBmpValid && _bgBmp != null && _bgS == _s && _bgCx == _cx && _bgCy == _cy && _bgRot == RotDeg && _bgSize == Bounds.Size;
-        if (!_bgBmpValid || _bgBmp == null || _bgSize != Bounds.Size) { RebuildBackgroundBitmap(); sameView = _bgBmp != null; }
+        if (!_bgBmpValid || _bgBmp == null || _bgSize != Bounds.Size || _bgScale != ScreenScale) { RebuildBackgroundBitmap(); sameView = _bgBmp != null; }
         if (_bgBmp != null)
         {
-            if (sameView) ctx.DrawImage(_bgBmp, new Rect(_bgSize));
+            if (sameView) DrawBackgroundBitmap(ctx);
             else
             {
                 // dall'immagine (schermo di allora) al mondo, e dal mondo allo schermo di adesso
                 if (_bgM.TryInvert(out var inv))
                     using (ctx.PushTransform(inv * WorldToScreen))
-                        ctx.DrawImage(_bgBmp, new Rect(_bgSize));
+                        DrawBackgroundBitmap(ctx);
                 ScheduleBackgroundRefresh();
             }
         }
