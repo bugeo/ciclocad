@@ -180,6 +180,13 @@ public partial class MapCanvas
                     ed.DragCp = cp; _dragging = true; e.Pointer.Capture(this); ed.NotifyRedraw();
                     return;
                 }
+                // bordo di uno stack: clic lo seleziona (trascinando si sposta la mappa), doppio clic ne modifica le linee
+                if (e.KeyModifiers == KeyModifiers.None && HitStackBand(ed, w) is { } sk0)
+                {
+                    if (!ReferenceEquals(ed.Selected, sk0)) ed.Select(sk0);
+                    if (e.ClickCount >= 2) { if (ed.EditableLine() != null) ed.StartEditLine(); return; }
+                    _panLast = sp; e.Pointer.Capture(this); break;
+                }
                 if (e.ClickCount >= 2 && ed.TryAddCp(w, Tol)) { _dragging = true; e.Pointer.Capture(this); return; }
                 // Maiusc o Ctrl (⌘) + clic: sugli elementi disegnati si scelgono per i gruppi («Crea gruppo», «Aggiungi a gruppo»),
                 // sui poligoni della mappa (aree senza elementi) si scelgono le aree per «Crea elemento»
@@ -300,6 +307,8 @@ public partial class MapCanvas
                 _hoverAddSide = HitSideBtn(sp); _hoverStackBtn = HitStackBtn(sp);
                 Cursor = _hoverAddSide != null || _hoverStackBtn != null || HitPhoto(sp) != null || (ShowSections ? ed.HitSection(w, Tol) : null) != null ? new Cursor(StandardCursorType.Hand)
                     : ed.HitPointHandle(w, 7 / _s) >= 0 || ed.HitCrossVertex(w, 7 / _s) >= 0 || ed.HitMarking(w, 2 / _s) != null || ed.HitDrivewayHandle(w, 8 / _s) >= 0 || ed.HitManeuverVertex(w, 7 / _s) >= 0 || ed.HitManeuver(w, 5 / _s) != null || ed.HitDriveway(w, 4 / _s) != null ? new Cursor(StandardCursorType.SizeAll) : ed.HitSectionEnd(w, Tol) >= 0 || ed.HitVarHandle(w, Tol) != null || ed.HitCp(w, Tol) >= 0 ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
+                _hoverStack = Cursor == Cursor.Default && ed.PickType == null && ed.AssignGroup == 0 ? HitStackBand(ed, w) : null;
+                if (_hoverStack != null) Cursor = new Cursor(StandardCursorType.Hand);
                 break;
         }
         InvalidateVisual();

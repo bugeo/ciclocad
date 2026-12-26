@@ -744,6 +744,8 @@ public partial class MapCanvas : Control
                 }
             }
 
+            if (!Print) DrawStackBands(ctx, ed);
+
             // senso unico: frecce lungo la carreggiata
             foreach (var e in ed.Project.Shown)
             {

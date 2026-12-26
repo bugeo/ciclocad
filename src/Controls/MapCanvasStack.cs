@@ -26,6 +26,57 @@ public partial class MapCanvas
     /// <summary>Il nome dello stack si scrive solo finché è vuoto o quando è selezionato: sotto ci sono i nomi degli elementi.</summary>
     static bool StackLabelOn(Editor ed, Element e) => !e.IsStack || e.Stack is not { Lines.Count: > 0 };
 
+    /// <summary>Fascia cliccabile fuori dai due bordi dello stack (px dello schermo: uguale a ogni zoom).</summary>
+    const double StackBand = 10;
+    static readonly IBrush StackLine = B("#6A4FA0"), StackBandFill = B("#6A4FA0", 105), StackBandHot = B("#6A4FA0", 190);
+    Element? _hoverStack;
+
+    /// <summary>I bordi sinistro e destro di ogni stack: una linea sul bordo vero e una fascia che si estende solo verso l'esterno.
+    /// Si vede anche quando gli elementi riempiono lo stack; non fa parte del disegno (niente stampe né esportazioni).</summary>
+    void DrawStackBands(DrawingContext ctx, Editor ed)
+    {
+        foreach (var e in ed.Project.Shown)
+        {
+            if (!e.IsStack || e.Error != null || e.Polygon.Count < 3 || EditingThis(ed, e)) continue;
+            // tutto tranne l'interno dello stack: la fascia resta fuori anche in curva e sugli spigoli
+            var bb = BBox.Of(e.Polygon); double m = 3 * StackBand / _s;
+            var outside = new StreamGeometry();
+            using (var c = outside.Open())
+            {
+                c.SetFillRule(FillRule.EvenOdd);
+                void Fig(IEnumerable<Point> ps) { bool first = true; foreach (var q in ps) { if (first) c.BeginFigure(q, true); else c.LineTo(q); first = false; } c.EndFigure(true); }
+                Fig(new[] { new Point(bb.MinX - m, bb.MinY - m), new Point(bb.MaxX + m, bb.MinY - m), new Point(bb.MaxX + m, bb.MaxY + m), new Point(bb.MinX - m, bb.MaxY + m) });
+                Fig(e.Polygon.Select(v => new Point(v.X, v.Y)));
+            }
+            bool hot = ReferenceEquals(e, _hoverStack) || ReferenceEquals(e, ed.Selected);
+            using (ctx.PushGeometryClip(outside))
+                foreach (var l in new[] { e.Inner, e.Outer })
+                    ctx.DrawGeometry(null, P(hot ? StackBandHot : StackBandFill, 2 * StackBand, null, PenLineCap.Flat), Line(l));
+            foreach (var l in new[] { e.Inner, e.Outer }) ctx.DrawGeometry(null, P(StackLine, 2, null, PenLineCap.Flat), Line(l));
+        }
+    }
+
+    /// <summary>Lo stack di cui si tocca il bordo: sulla linea o sulla fascia esterna. Un elemento vicino troppo sottile
+    /// a questo zoom (la fascia lo coprirebbe tutto) ha la precedenza.</summary>
+    Element? HitStackBand(Editor ed, V2 w)
+    {
+        Element? best = null; double bd = StackBand / _s;
+        foreach (var e in ed.Project.Shown)
+        {
+            if (!e.IsStack || e.Error != null || e.Polygon.Count < 3) continue;
+            bool inside = PL.PointInRing(e.Polygon, w);
+            foreach (var l in new[] { e.Inner, e.Outer })
+            {
+                if (l.Count < 2) continue;
+                double d = PL.Project(l, w).Distance;
+                if (d <= (inside ? 2 / _s : StackBand / _s) && d <= bd) { bd = d; best = e; }
+            }
+        }
+        if (best != null && ed.ElementAt(w) is { IsContainer: false } o && o.StackId != best.Id && o.Mode != ElementMode.Polygon
+            && o.Metrics.WMean * _s < 1.6 * StackBand && bd > 3 / _s) return null;
+        return best;
+    }
+
     void DrawStackButtons(DrawingContext ctx, StackLayout lay)
     {
         var rungs = lay.Rungs;
