@@ -30,8 +30,8 @@ partendo da un GeoPackage con i muri delle abitazioni, ed esportare il progetto 
 
 ## Flusso di lavoro
 
-0. **Dati di partenza** – dalla schermata iniziale (o da *File → Nuovo progetto*) con **Crea nuovo progetto**: si sceglie il comune e
-   il suo file già pronto, oppure si carica un proprio file (vedi *Avvio* più sotto). Si possono anche trascinare file e cartelle sulla finestra:
+0. **Dati di partenza** – dalla schermata iniziale (o da *File → Nuovo progetto*) con **Crea nuovo progetto**: si riapre uno
+   degli ultimi ritagli, si apre un proprio file di livelli o si scarica quello già pronto del comune (vedi *Avvio* più sotto). Si possono anche trascinare file e cartelle sulla finestra:
    GeoPackage, shapefile, archivi `.zip` scaricati dalla Regione (anche uno dentro l'altro: si estraggono da soli in
    una cartella temporanea, pulita dopo una settimana), cartelle intere, GeoJSON, KML/KMZ, GML, DXF ASCII.
    - Se i dati pesano più di 25 MB il programma propone di **ritagliarne solo una parte** (*Ritaglia una parte*, consigliato)
@@ -93,7 +93,9 @@ e gli strumenti penna e testo.
    **Crea nuovo progetto**. Sotto,
    **Progetti recenti**: gli ultimi 5 progetti `.ciclo` aperti (più quelli fissati con la **puntina**, che restano in alto;
    un secondo clic la toglie). Un file spostato o cancellato viene tolto dall'elenco.
-   **Crea nuovo progetto** guida passo per passo (tutti i riquadri hanno la stessa larghezza, *Indietro*, sotto il riquadro a sinistra, torna al passo prima):
+   **Crea nuovo progetto** mostra due pulsanti e, sotto, gli **Ultimi ritagli aperti** (gli ultimi 5 GeoPackage, più quelli
+   fissati con la puntina): cliccandone uno si crea il progetto da quello (se pesa più di 25 MB passa prima dal ritaglio).
+   **Apri un tuo file di livelli** sceglie un file dal PC e lo apre nel ritaglio. **Scarica file** guida passo per passo (tutti i riquadri hanno la stessa larghezza, *Indietro*, sotto il riquadro a sinistra, torna al passo prima):
    1. *In quale comune si trova la zona da progettare?* Scrivendo, sotto la casella compaiono i comuni di cui i livelli
       sono già pronti (elenco `comuni.csv` del repository *ciclocad-dati*); cliccarne uno, o **Procedi**, va avanti.
    2. Se il comune è tra quelli pronti, *Scegli uno dei file disponibili*: **Scarica** lo salva in *Documenti\CicloCAD\Comuni* e

@@ -483,7 +483,35 @@
               <StackPanel x:Name="RecentList" Spacing="2" />
             </StackPanel>
           </StackPanel>
-          <!-- nuovo progetto, 1: in quale comune -->
+          <!-- nuovo progetto, 1: un proprio file, un file da scaricare o uno degli ultimi ritagli aperti -->
+          <StackPanel x:Name="StartClipsPage" Spacing="12" IsVisible="False">
+            <TextBlock Text="Da quali livelli vuoi partire?" FontWeight="SemiBold" FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+              <Button x:Name="OwnLayersBtn" Classes="wide primary" Padding="12,13" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                      ToolTip.Tip="Scegli un file dal PC (.gpkg, .shp, .dxf, .geojson, .kml, .gml, zip)">
+                <StackPanel Spacing="5" VerticalAlignment="Center">
+                  <PathIcon Data="{StaticResource IconFolderOpen}" Width="22" Height="22" HorizontalAlignment="Center" />
+                  <TextBlock Text="Apri un tuo file di livelli" FontSize="13.5" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="DownloadLayersBtn" Grid.Column="1" Classes="wide primary" Padding="12,13" VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                      ToolTip.Tip="Cerca il comune e scarica i suoi livelli già pronti">
+                <StackPanel Spacing="5" VerticalAlignment="Center">
+                  <PathIcon Data="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" Width="22" Height="22" HorizontalAlignment="Center" />
+                  <TextBlock Text="Scarica file" FontSize="13.5" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </Grid>
+            <StackPanel Spacing="4" Margin="0,6,0,0">
+              <Rectangle Height="1" Fill="{StaticResource CardBorder}" Margin="0,0,0,6" />
+              <TextBlock Classes="step" Text="ULTIMI RITAGLI APERTI" />
+              <TextBlock x:Name="RecentClipsEmpty" Classes="note" TextWrapping="Wrap" Text="Nessun ritaglio aperto finora: i prossimi compariranno qui." />
+              <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="RecentClipsList" Spacing="2" />
+              </ScrollViewer>
+            </StackPanel>
+          </StackPanel>
+          <!-- nuovo progetto, «Scarica file»: in quale comune -->
           <StackPanel x:Name="StartNewPage" Spacing="12" IsVisible="False">
             <TextBlock Text="In quale comune si trova la zona da progettare?" FontWeight="SemiBold" FontSize="15" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
             <TextBox x:Name="ComuneSearch" Watermark="Scrivi il nome del comune…" />
@@ -526,6 +554,12 @@
         </StackPanel>
       </Border>
       <!-- «Indietro» fuori dal riquadro, sotto a sinistra: uno per pagina -->
+      <Button x:Name="ClipsBackBtn" Classes="startBack" IsVisible="False" HorizontalAlignment="Left" ToolTip.Tip="Torna al passo prima">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Width="14" Height="14" />
+          <TextBlock Text="Indietro" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
       <Button x:Name="StartBackBtn" Classes="startBack" IsVisible="False" HorizontalAlignment="Left" ToolTip.Tip="Torna al passo prima">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <PathIcon Data="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z" Width="14" Height="14" />

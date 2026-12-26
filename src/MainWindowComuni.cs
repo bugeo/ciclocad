@@ -8,7 +8,8 @@ using CicloCAD.IO;
 namespace CicloCAD;
 
 /// <summary>
-/// Crea nuovo progetto, passo per passo: 1) in quale comune; 2A) se il comune è tra quelli pronti (comuni.csv del
+/// Crea nuovo progetto: si riapre uno degli ultimi ritagli, si apre un proprio file di livelli oppure «Scarica file», passo per
+/// passo: 1) in quale comune; 2A) se il comune è tra quelli pronti (comuni.csv del
 /// repository ciclocad-dati) i suoi file, da scaricare una volta e poi selezionare; 2B) altrimenti si carica un proprio
 /// file. Il file scelto si apre nel ritaglio, dentro la finestra principale.
 /// </summary>
@@ -23,12 +24,15 @@ public partial class MainWindow
         StartMainPage.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) SupportBtn.IsVisible = StartMainPage.IsVisible; };
         SupportBtn.IsVisible = StartMainPage.IsVisible;
         // «Indietro» sotto il riquadro: uno per pagina, visibile con la sua pagina
-        foreach (var (page, back) in new (Control, Control)[] { (StartNewPage, StartBackBtn), (StartComunePage, ComuneBackBtn), (StartUploadPage, UploadBackBtn) })
+        foreach (var (page, back) in new (Control, Control)[] { (StartClipsPage, ClipsBackBtn), (StartNewPage, StartBackBtn), (StartComunePage, ComuneBackBtn), (StartUploadPage, UploadBackBtn) })
         {
             page.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) back.IsVisible = page.IsVisible; };
             back.IsVisible = page.IsVisible;
         }
-        StartBackBtn.Click += (_, _) => { if (_startOverlay) CloseStartOverlay(); else ShowStartPage(false); };
+        ClipsBackBtn.Click += (_, _) => { if (_startOverlay) CloseStartOverlay(); else ShowStartPage(false); };
+        StartBackBtn.Click += (_, _) => ShowClipsPage();
+        OwnLayersBtn.Click += async (_, _) => await UploadLayers();
+        DownloadLayersBtn.Click += (_, _) => BeginComuneSearch();
         ComuneBackBtn.Click += (_, _) => { if (_comuneCts == null) ShowNewPage(); };
         UploadBackBtn.Click += (_, _) => ShowNewPage();
         ComuneSitesBtn.Click += async (_, _) => await OpenLink(DataSourcesUrl);
@@ -49,13 +53,21 @@ public partial class MainWindow
     void ShowOnly(Control page)
     {
         StartMainPage.IsVisible = page == StartMainPage;
+        StartClipsPage.IsVisible = page == StartClipsPage;
         StartNewPage.IsVisible = page == StartNewPage;
         StartComunePage.IsVisible = page == StartComunePage;
         StartUploadPage.IsVisible = page == StartUploadPage;
     }
 
-    /// <summary>Si arriva qui da «Crea nuovo progetto»: si riparte dalla domanda sul comune.</summary>
-    void BeginNewProject()
+    /// <summary>Si arriva qui da «Crea nuovo progetto»: gli ultimi ritagli aperti e, sopra, «Apri un tuo file di livelli» e «Scarica file».</summary>
+    void ShowClipsPage()
+    {
+        UpdateRecentList();
+        ShowOnly(StartClipsPage);
+    }
+
+    /// <summary>«Scarica file»: si riparte dalla domanda sul comune.</summary>
+    void BeginComuneSearch()
     {
         _suggestLock = true;
         ComuneSearch.Text = "";

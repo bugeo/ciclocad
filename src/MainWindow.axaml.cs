@@ -227,7 +227,7 @@ public partial class MainWindow : Window
             new Export3DWindow(_ed.Project, _ed.Data).ShowDialog(this);
         };
         OpenProjBtn.Click += async (_, _) => await OpenProject();
-        // schermata di avvio: «Crea nuovo progetto» porta alla scelta dei livelli di base, «Indietro» torna
+        // schermata di avvio: «Crea nuovo progetto» porta agli ultimi ritagli aperti e alla scelta dei livelli, «Indietro» torna
         NewProjBtn.Click += (_, _) => ShowStartPage(true);
         SaveProjMenu.Click += async (_, _) => await SaveProject(direct: true);
         SaveAsProjMenu.Click += async (_, _) => await SaveProject();
@@ -831,7 +831,7 @@ public partial class MainWindow : Window
             if (!hasData && !_noDataChrome) { _noDataChrome = true; LeftColumn.IsVisible = false; MainStatusBar.IsVisible = false; ShowStartBg(true); }
             else if (hasData && _noDataChrome) { _noDataChrome = false; LeftColumn.IsVisible = true; MainStatusBar.IsVisible = true; ShowStartBg(false); }
             StartVeil.IsVisible = _startOverlay;
-            if (hasData && !_startOverlay && (StartNewPage.IsVisible || StartComunePage.IsVisible || StartUploadPage.IsVisible)) ShowStartPage(false);
+            if (hasData && !_startOverlay && (StartClipsPage.IsVisible || StartNewPage.IsVisible || StartComunePage.IsVisible || StartUploadPage.IsVisible)) ShowStartPage(false);
             if (!hasData) UpdateRecentList();
             UpdateUndoMenu();
             // nessun elemento ancora: «+ Nuovo» verde e cornice verde sul riquadro Elementi
@@ -847,8 +847,8 @@ public partial class MainWindow : Window
             TopBtns.IsVisible = !Map3D.IsVisible;
             Top3DBtns.IsVisible = Map3D.IsVisible;
             UpdateRotationLabel();
-            LayersFoundCard.IsVisible = hasData && _layersFound && !_layersConfirmed;
-            LayersCard.IsVisible = hasData && !LayersFoundCard.IsVisible;
+            LayersFoundCard.IsVisible = ShowLayersFoundCard && !_startOverlay;
+            LayersCard.IsVisible = hasData && !ShowLayersFoundCard;
             SetActive(LayersCard, hasData && !_layersConfirmed);
             LayersBody.IsVisible = !_layersConfirmed;
             LayersSummary.IsVisible = EditLayersBtn.IsVisible = _layersConfirmed;
@@ -1589,7 +1589,11 @@ public partial class MainWindow : Window
         UpdateRecentList();
         ShowStartPage(true);
         StartCard.IsVisible = StartVeil.IsVisible = true;
+        LayersFoundCard.IsVisible = false;   // non deve coprire «Nuovo progetto»: torna se si annulla
     }
+
+    /// <summary>Mappa appena aperta: c'è ancora da confermare il riepilogo dei livelli riconosciuti.</summary>
+    bool ShowLayersFoundCard => _ed.Data != null && _layersFound && !_layersConfirmed;
 
     void CloseStartOverlay()
     {
@@ -1597,18 +1601,16 @@ public partial class MainWindow : Window
         _startOverlay = false;
         StartVeil.IsVisible = false;
         StartCard.IsVisible = _ed.Data == null;
+        LayersFoundCard.IsVisible = ShowLayersFoundCard;
         ShowStartPage(false);
     }
 
     void ShowStartPage(bool newProject)
     {
-        StartMainPage.IsVisible = !newProject;
-        StartNewPage.IsVisible = newProject;
-        StartComunePage.IsVisible = StartUploadPage.IsVisible = false;
-        if (newProject) BeginNewProject();
+        if (newProject) ShowClipsPage(); else ShowOnly(StartMainPage);
     }
 
-    /// <summary>Elenchi della schermata di avvio: i progetti (.ciclo) nella prima pagina, le mappe di base nella seconda.</summary>
+    /// <summary>Elenchi della schermata di avvio: i progetti (.ciclo) nella prima pagina, gli ultimi ritagli e mappe (.gpkg) in «Crea nuovo progetto».</summary>
     void UpdateRecentList()
     {
         var all = RecentFiles.Visible();
@@ -1618,6 +1620,9 @@ public partial class MainWindow : Window
         var proj = all.Where(e => e.Kind != "geopackage" && e.Path.EndsWith(".ciclo", StringComparison.OrdinalIgnoreCase)).ToList();
         RecentPanel.IsVisible = proj.Count > 0;
         FillRecent(RecentList, proj);
+        var clips = all.Where(e => e.Kind == "geopackage").ToList();
+        RecentClipsEmpty.IsVisible = clips.Count == 0;
+        FillRecent(RecentClipsList, clips);
     }
 
     void FillRecent(StackPanel panel, List<RecentFiles.Entry> list)
