@@ -4,7 +4,7 @@ using NetTopologySuite.Geometries;
 namespace CicloCAD.Model;
 
 /// <summary>Indefinito: poligono appena disegnato, il tipo si sceglie dopo (sempre ultimo nell'elenco).</summary>
-public enum ElementType { Marciapiede, Ciclabile, Carreggiata, Corsia, Parcheggio, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Intersezione, Arbusto, CiclabileMono, Strada, Indefinito }
+public enum ElementType { Marciapiede, Ciclabile, Carreggiata, Corsia, Parcheggio, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Intersezione, Arbusto, CiclabileMono, Strada, Stack, Indefinito }
 
 /// <summary>Offset = larghezza impostata; Fill = riempie lo spazio fino a un secondo bordo.</summary>
 /// <summary>Offset/Fill = elementi «a tracciato» (bordo o interasse / riempimento); Polygon = poligono chiuso disegnato a mano.</summary>
@@ -144,7 +144,7 @@ public class ElementGroup
         { "#E6194B", "#3C8DFF", "#F58231", "#2BB673", "#B04FD8", "#00B8C4", "#F032B4", "#9BC53D", "#8C5A3C", "#FFC20E" };
 }
 
-public class Element
+public partial class Element
 {
     public int Id { get; set; }
     /// <summary>Blocco dell'elemento (0 = nessun blocco).</summary>
@@ -326,7 +326,7 @@ public class Element
     /// non è una superficie da costruire (niente 3D, niente totali).</summary>
     public bool IsRoad => Type == ElementType.Strada;
     /// <summary>Ordine sulla mappa dal basso: 0 la strada, 1 carreggiata/rotatoria/intersezione, 2 gli altri.</summary>
-    public int Under => Type switch { ElementType.Strada => 0, ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione => 1, _ => 2 };
+    public int Under => Type switch { ElementType.Strada or ElementType.Stack => 0, ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione => 1, _ => 2 };
 
     // regole della strada (solo per la strada): usate dalle verifiche delle sezioni
     public RoadCategory RoadCategory { get; set; } = RoadCategory.F;
@@ -351,7 +351,7 @@ public class Element
         c.Variators = Variators.Select(v => new SectionVariator { T1 = v.T1, T2 = v.T2, Delta = v.Delta, DivDelta = v.DivDelta }).ToList();
         c.Legs = Legs.Select(l => new JunctionLeg { El = l.El, End = l.End, X = l.X, Y = l.Y }).ToList();
         c.Inner = new(); c.Guide = new(); c.Outer = new(); c.Polygon = new(); c.Metrics = new();
-        c.LabelCache = null; c.LabelKey = null; c._divCache = null;
+        c.LabelCache = null; c.LabelKey = null; c._divCache = null; c.Stack = null; c.StackW = null;
         return c;
     }
     /// <summary>Aiuola: gli alberi dei livelli di base che ci cadono dentro restano (sì, se non indicato).</summary>
@@ -575,7 +575,7 @@ public class Element
     public List<SectionVariator> Variators { get; set; } = new();
 
     /// <summary>Progressive in cui la larghezza cambia andamento (punti del profilo e capi dei variatori).</summary>
-    public IEnumerable<double> WidthBreaks => Profile.Select(x => x.T).Concat(Variators.SelectMany(v => new[] { v.T1, v.T2 }));
+    public IEnumerable<double> WidthBreaks => StackW != null ? StackW.Select(x => x.t) : Profile.Select(x => x.T).Concat(Variators.SelectMany(v => new[] { v.T1, v.T2 }));
 
     /// <summary>Distanze (con segno, + a sinistra della linea) dei due lati dell'elemento alla progressiva t.</summary>
     public double LoAt(double t, double? w = null) => (Side - 1) / 2.0 * (w ?? WidthAt(t));
@@ -603,6 +603,7 @@ public class Element
 
     public double WidthAt(double t)
     {
+        if (StackW is { Count: > 0 }) return Math.Max(0.05, StackWidthAt(t));   // nello stack la larghezza cambia lungo il percorso
         double w = BaseWidthAt(t);
         foreach (var v in Variators) w += v.Delta * v.Ramp(t);
         return Math.Max(0.05, w);
@@ -646,7 +647,7 @@ public class Element
         return PL.OffsetProfile(Guide, t => WidthAt(t) / 2, Side, WidthBreaks, 5);
     }
 
-    public double MaxProfileWidth => (Profile.Count == 0 ? Width : Math.Max(Width, Profile.Max(p => p.W))) + Variators.Sum(v => Math.Max(0, v.Delta));
+    public double MaxProfileWidth => StackW is { Count: > 0 } ? StackW.Max(x => x.w) : (Profile.Count == 0 ? Width : Math.Max(Width, Profile.Max(p => p.W))) + Variators.Sum(v => Math.Max(0, v.Delta));
 
     /// <summary>Tipi che si possono scegliere, in ordine alfabetico (la corsia doppia non c'è più: è una carreggiata con una mezzeria).</summary>
     public static readonly ElementType[] Choosable = Enum.GetValues<ElementType>()
@@ -693,6 +694,7 @@ public class Element
         ElementType.Rotatoria => "Rotatoria",
         ElementType.Intersezione => "Intersezione",
         ElementType.Strada => "Strada",
+        ElementType.Stack => "Stack",
         ElementType.Indefinito => "Indefinito",
         _ => t.ToString()
     };
@@ -716,7 +718,7 @@ public class Element
         ElementType.Albero or ElementType.FilareAlberi => 6.00,   // diametro della chioma
         ElementType.Arbusto => 1.50,
         ElementType.Rotatoria => 14.00,                           // raggio esterno
-        ElementType.Strada => 12.00,                              // da un fronte all'altro
+        ElementType.Strada or ElementType.Stack => 12.00,         // da un fronte all'altro
         _ => 1.5
     };
 }
@@ -766,8 +768,8 @@ public class Project
     public bool IsShown(Element e) => !HiddenTypes.Contains(e.Type) && IsShownByGroup(e);
     bool IsShownByGroup(Element e) => OnlyGroup is { } og ? e.Group == og || OnlyGroupWithBase && e.Group == 0 : e.Group == 0 || Groups.FirstOrDefault(g => g.Id == e.Group) is not { Visible: false };
     public IEnumerable<Element> Shown => Elements.Where(IsShown);
-    /// <summary>Elementi visibili da costruire: tutti tranne le strade (che contengono gli altri e ne danno le regole).</summary>
-    public IEnumerable<Element> Built => Shown.Where(e => !e.IsRoad);
+    /// <summary>Elementi visibili da costruire: tutti tranne le strade e gli stack (che contengono gli altri).</summary>
+    public IEnumerable<Element> Built => Shown.Where(e => !e.IsContainer);
     /// <summary>La strada sotto il punto (la più piccola se più d'una), per le regole delle verifiche.</summary>
     public Element? RoadAt(V2 w) => Shown.Where(e => e.IsRoad && e.Error == null && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, w))
         .OrderBy(e => e.Metrics.Area).FirstOrDefault();
@@ -841,11 +843,24 @@ public class Project
     /// <summary>Ricalcola tutti gli elementi nell'ordine di creazione (gli agganci puntano sempre a elementi precedenti).</summary>
     public void Regenerate()
     {
+        // elementi rimasti senza il loro stack: restano tracciati da un bordo, dove sono
+        foreach (var e in Elements)
+            if (e.InStack && Find(e.StackId) is not { IsStack: true })
+            {
+                e.StackId = 0; e.StackW = null;
+                if (e.Metrics.WMean > 0.05) e.Width = Math.Round(e.Metrics.WMean, 2);
+            }
         // i bordi agganciati agli elementi seguono le loro modifiche, e gli elementi agganciati a quei bordi si ricalcolano
         for (int pass = 0; pass < 4; pass++)
         {
             // le intersezioni dopo gli altri: leggono le testate delle corsie già ricalcolate
-            foreach (var e in Elements) if (!e.IsJunction) Build(e);
+            // gli elementi di uno stack si costruiscono con lui
+            foreach (var e in Elements)
+            {
+                if (e.IsJunction || e.InStack) continue;
+                Build(e);
+                if (e.IsStack) StackCalc.Layout(this, e);
+            }
             foreach (var e in Elements) if (e.IsJunction) Build(e);
             if (!UpdateLinkedEdges()) break;
         }
@@ -871,7 +886,7 @@ public class Project
         foreach (var e in Elements)
         {
             if (e.Error != null || e.Polygon.Count < 3 || e.IsTree || !IsShown(e)
-                || e.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione or ElementType.Strada) continue;
+                || e.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione || e.IsContainer) continue;
             try
             {
                 var cs = e.Polygon.Select(v => new Coordinate(v.X, v.Y)).ToList();
@@ -910,6 +925,8 @@ public class Project
     public bool ElementDependsOnEdge(Element e, int edgeId, int depth = 0)
     {
         if (depth > 50) return true;
+        // un elemento di uno stack dipende dalle linee dello stack
+        if (e.InStack && Find(e.StackId) is { } st && ElementDependsOnEdge(st, edgeId, depth + 1)) return true;
         foreach (var r in new[] { (EdgeRef?)e.Base, e.Other })
         {
             if (r is not { } rr) continue;

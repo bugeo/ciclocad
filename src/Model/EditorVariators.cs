@@ -14,7 +14,7 @@ public partial class Editor
     public int VarSel = -1;
 
 
-    public bool CanAddVariator => Mode == Mode.Idle && Selected is { Mode: ElementMode.Offset, Error: null } s && s.Guide.Count >= 2;
+    public bool CanAddVariator => Mode == Mode.Idle && Selected is { Mode: ElementMode.Offset, Error: null, InStack: false } s && s.Guide.Count >= 2;
 
     // ── vertebre ai capi dei variatori: tra le due il cambio di larghezza, e il lato agganciato resta dov'è ──
 
@@ -325,6 +325,7 @@ public partial class Editor
         // estremi: i bordi della carreggiata sotto il punto, altrimenti quelli dell'elemento cliccato
         var road = Project.Shown.Where(e => e.Type == ElementType.Carreggiata && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, w))
             .OrderBy(e => e.Metrics.Area).FirstOrDefault() ?? Project.RoadAt(w) ?? el;
+        if (el.InStack && Project.Find(el.StackId) is { Polygon.Count: >= 3 } st) road = st;   // si misura tutto lo stack
         double offW = V2.Dot(w - pr.Point, n0);
         var cut = RingCut(road.Polygon, w, n0) ?? RingCut(el.Polygon, w, n0) ?? (-el.Width / 2, el.Width / 2);
         double offA = offW + cut.lo, offB = offW + cut.hi;

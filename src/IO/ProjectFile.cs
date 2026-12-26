@@ -176,6 +176,15 @@ public static class ProjectFile
         public bool? Reverse { get; set; }
         /// <summary>Strada: [tipo, velocità, senso unico, bus, ZTL].</summary>
         public RoadRulesDto? Road { get; set; }
+        /// <summary>Elemento di uno stack: lo stack, il bordo da cui parte (1 sinistro, −1 destro) e la posizione da quel bordo.</summary>
+        public int? StackId { get; set; }
+        public int? StackSide { get; set; }
+        public int? StackIndex { get; set; }
+        /// <summary>Di quanto può allargarsi e restringersi: assente = libero, 0 = bloccato.</summary>
+        public double? DeltaPlus { get; set; }
+        public double? DeltaMinus { get; set; }
+        /// <summary>Stack con le larghezze adattate allo spazio.</summary>
+        public bool? Optimized { get; set; }
     }
     public class RoadRulesDto
     {
@@ -242,7 +251,8 @@ public static class ProjectFile
             Edges = p.Edges.Select(e => new EdgeDto
             {
                 Id = e.Id, Name = e.Name,
-                Points = e.Points.Select(v => new[] { v.X + o.X, v.Y + o.Y }).ToList(),
+                // le linee degli elementi di uno stack le ricalcola lo stack: salvarle farebbe sembrare diverso lo stesso progetto
+                Points = p.Find(e.Owner) is { InStack: true } ? new() : e.Points.Select(v => new[] { v.X + o.X, v.Y + o.Y }).ToList(),
                 Anchors = e.Anchors?.Select(a => new EdgeAnchor { X = a.X + o.X, Y = a.Y + o.Y, El = a.El, S = a.S, Follow = a.Follow, Sd = a.Sd, Auto = a.Auto, Curve = a.Curve, Hx = a.Hx, Hy = a.Hy, Vs = a.Vs, Fx = a.Vs != 0 && a.El < 0 ? a.Fx + o.X : 0, Fy = a.Vs != 0 && a.El < 0 ? a.Fy + o.Y : 0, SmoothNext = a.SmoothNext, Bg = a.Bg?.Select((v, j) => v + (j % 2 == 0 ? o.X : o.Y)).ToList() }).ToList(),
                 Owner = e.Owner
             }).ToList(),
@@ -250,7 +260,7 @@ public static class ProjectFile
             {
                 Group = e.Group,
                 Id = e.Id, Name = e.Name, Type = e.Type, Mode = e.Mode,
-                BaseKind = e.Base.Kind, BaseId = e.Base.Id, Start = e.Start, End = e.End,
+                BaseKind = e.Base.Kind, BaseId = e.Base.Id, Start = e.Start, End = e.InStack ? 0 : e.End,   // nello stack la lunghezza è calcolata
                 Side = e.Side, Width = e.Width, Smooth = 0 /* «Ignora irregolarità» tolto: si segue sempre la linea */, ToEnd = e.ToEnd,
                 Profile = e.Profile.Select(w => new[] { w.T, w.W }).ToList(),
                 Variators = e.Variators.Count == 0 ? null : e.Variators.Select(v => v.DivDelta != 0 ? new[] { v.T1, v.T2, v.Delta, v.DivDelta } : new[] { v.T1, v.T2, v.Delta }).ToList(),
@@ -271,6 +281,8 @@ public static class ProjectFile
                 Separated = e.Type == ElementType.Ciclopedonale ? e.Separated : null,
                 OneWay = e.Type == ElementType.Corsia ? e.OneWay : e.OneWay ? true : null,   // corsia: sempre scritto (di norma è a senso unico)
                 Reverse = e.Reverse ? true : null,
+                StackId = e.InStack ? e.StackId : null, StackSide = e.InStack ? e.StackSide : null, StackIndex = e.InStack ? e.StackIndex : null,
+                DeltaPlus = e.InStack ? e.DeltaPlus : null, DeltaMinus = e.InStack ? e.DeltaMinus : null, Optimized = e.IsStack && e.Optimized ? true : null,
                 Road = e.IsRoad ? new RoadRulesDto { Category = e.RoadCategory, Speed = e.RoadSpeed, OneWay = e.RoadOneWay, Bus = e.RoadBus, Ztl = e.RoadZtl } : null
             }).ToList()
         };
@@ -363,6 +375,8 @@ public static class ProjectFile
                 Separated = d.Separated ?? false,
                 OneWay = d.OneWay ?? d.Type == ElementType.Corsia,
                 Reverse = d.Reverse ?? false,
+                StackId = d.StackId ?? 0, StackSide = d.StackSide ?? 1, StackIndex = d.StackIndex ?? 0,
+                DeltaPlus = d.DeltaPlus, DeltaMinus = d.DeltaMinus, Optimized = d.Optimized ?? false,
                 RoadCategory = d.Road?.Category ?? RoadCategory.F, RoadSpeed = d.Road?.Speed is > 0 ? d.Road.Speed : 50,
                 RoadOneWay = d.Road?.OneWay ?? false, RoadBus = d.Road?.Bus ?? false, RoadZtl = d.Road?.Ztl ?? false,
                 Legs = d.Legs?.Where(a => a.Length >= 4).Select(a => new JunctionLeg { El = (int)a[0], End = (int)a[1], X = a[2] - origin.X, Y = a[3] - origin.Y }).ToList() ?? new()

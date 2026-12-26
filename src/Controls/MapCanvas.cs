@@ -113,6 +113,7 @@ public partial class MapCanvas : Control
         ElementType.CorsiaDoppia => (B("#7D8696", alpha), B("#4A5260")),
         ElementType.Indefinito => (B("#C9C2D6", alpha), B("#7A6F8C")),
         ElementType.Strada => (B("#B8C4D6", alpha), B("#5B6B82")),
+        ElementType.Stack => (B("#C8B8E0", alpha), B("#6A4FA0")),
         _ => (B("#999999", alpha), B("#555555"))
     };
 
@@ -121,7 +122,7 @@ public partial class MapCanvas : Control
         ElementType.Marciapiede => "#BBA781", ElementType.Ciclabile or ElementType.CiclabileMono => "#D6603F", ElementType.Carreggiata => "#6B7280",
         ElementType.Corsia => "#93A3B8", ElementType.Parcheggio => "#6E9BC9", ElementType.ParcheggioPettine => "#5A86BF", ElementType.ParcheggioLisca => "#86AED8", ElementType.Aiuola => "#86B068",
         ElementType.Separatore => "#F2C318", ElementType.CorsiaCiclabile => "#E8906F", ElementType.CorsiaDoppia => "#7D8696", ElementType.Indefinito => "#C9C2D6", ElementType.Ciclopedonale => "#C99A7C", ElementType.SostaBus => "#8C7BB8",
-        ElementType.Albero or ElementType.FilareAlberi => "#4E8A3A", ElementType.Arbusto => "#8DBF5A", ElementType.Rotatoria => "#6B7280", ElementType.Intersezione => "#93A3B8", ElementType.Strada => "#B8C4D6", _ => "#999999"
+        ElementType.Albero or ElementType.FilareAlberi => "#4E8A3A", ElementType.Arbusto => "#8DBF5A", ElementType.Rotatoria => "#6B7280", ElementType.Intersezione => "#93A3B8", ElementType.Strada => "#B8C4D6", ElementType.Stack => "#C8B8E0", _ => "#999999"
     };
 
     StreamGeometry? _gBuild, _gSide, _gOther;
@@ -693,7 +694,8 @@ public partial class MapCanvas : Control
             foreach (var e in ed.Project.Shown.OrderBy(x => x.IsTree ? 3 : x.Under).ThenByDescending(x => x.Metrics.Area))
             {
                 if (e.Polygon.Count < 3) continue;
-                if (e.IsRoad)
+                if (e.IsStack && Print) continue;   // nelle stampe solo il contenuto
+                if (e.IsContainer)
                 {
                     ctx.DrawGeometry(Colors(e.Type, 70).fill, P(Colors(e.Type).stroke, 1.4, new DashStyle(new double[] { 6, 4 }, 0), PenLineCap.Flat), Line(e.Polygon, true, true));
                     continue;
@@ -807,6 +809,12 @@ public partial class MapCanvas : Control
                     ctx.DrawGeometry(null, P(OverlapLine, 2.6), Line(el.Polygon, true));
                 foreach (var ov in ed.Project.Overlaps)
                     ctx.DrawGeometry(OverlapFill, P(OverlapLine, 1.6), Line(ov, true, true));
+                // stack: i tratti in cui le larghezze non tornano (rosso: manca spazio; arancio: ne avanza)
+                foreach (var st in ed.Project.Shown)
+                    if (st.Stack is { } sl)
+                        foreach (var si in sl.Issues)
+                            if (si.Ring.Count >= 3)
+                                ctx.DrawGeometry(si.Gap < 0 ? StackMissFill : StackExcFill, P(si.Gap < 0 ? OverlapLine : StackExcLine, 1.8), Line(si.Ring, true, true));
             }
 
 
@@ -869,7 +877,7 @@ public partial class MapCanvas : Control
             if (e.Points.Count >= 2 && e.Owner == -1) DrawEdgeDecor(ctx, e);
 
         foreach (var e in ed.Project.Shown)
-            if (e.Error == null && e.Polygon.Count >= 3) { if (ShowLabels && !EditingThis(ed, e)) DrawElementLabel(ctx, e); }   // mentre lo disegni o ne modifichi la linea, senza nome
+            if (e.Error == null && e.Polygon.Count >= 3) { if (ShowLabels && !EditingThis(ed, e) && StackLabelOn(ed, e)) DrawElementLabel(ctx, e); }   // mentre lo disegni o ne modifichi la linea, senza nome
             else if (e.Error != null && ed.Project.GetEdge(e.Base) is { } bl2)
                 Label(ctx, ToScreen(PL.PointAt(bl2, e.Start)), "⚠ " + e.Name + ": " + e.Error, ErrBrush);
 
@@ -879,7 +887,9 @@ public partial class MapCanvas : Control
 
         // elemento tracciato selezionato: verso della linea (frecce, inizio/fine) e i pulsanti «+» sui due lati,
         // per aggiungere un elemento a destra o a sinistra
-        _sideBtns.Clear();
+        _sideBtns.Clear(); _stackBtns.Clear();
+        DrawStackIssueLabels(ctx, ed);
+        if (ed.Mode == Mode.Idle && ed.GroupSel.Count == 0 && ed.AssignGroup == 0 && ed.PickType == null && ed.CurrentStack is { Error: null, Stack: { } lay } && ed.Project.IsShown(ed.CurrentStack)) DrawStackButtons(ctx, lay);
         if (ed.Mode == Mode.Idle && ed.CanAddAlongside && ed.Selected is { } se && se.Guide.Count >= 2)
             DrawDirection(ctx, se);
 

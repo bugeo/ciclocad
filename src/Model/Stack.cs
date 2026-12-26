@@ -1,0 +1,342 @@
+using CicloCAD.Geometry;
+
+namespace CicloCAD.Model;
+
+/// <summary>Traversa dello stack: un punto sul bordo sinistro, quello di fronte sul destro, la larghezza vera (misurata
+/// perpendicolarmente ai bordi) e la progressiva lungo la mezzeria.</summary>
+public readonly record struct StackRung(V2 P, V2 Q, double W, double S);
+
+/// <summary>Tratto in cui gli elementi non riempiono esattamente lo stack. Gap &lt; 0: manca spazio; &gt; 0: ne avanza (il valore peggiore del tratto).</summary>
+public sealed record StackIssue(double S0, double S1, double Gap, List<V2> Ring);
+
+/// <summary>Larghezza indicata di un elemento e limiti entro cui può cambiare.</summary>
+public readonly record struct StackItem(double W, double Lo, double Hi)
+{
+    /// <summary>Un elemento libero di restringersi non scende comunque sotto questa larghezza (m).</summary>
+    public const double MinFree = 0.10;
+    /// <param name="minus">Di quanto può restringersi (null = libero, 0 = per niente).</param>
+    /// <param name="plus">Di quanto può allargarsi (null = libero, 0 = per niente).</param>
+    public static StackItem Of(double w, double? minus, double? plus)
+    {
+        double floor = Math.Min(MinFree, w);
+        return new(w, minus is { } m ? Math.Max(floor, w - Math.Max(0, m)) : floor, plus is { } p ? w + Math.Max(0, p) : double.PositiveInfinity);
+    }
+}
+
+/// <summary>Risultato del calcolo di uno stack (si tiene per il popup, i pulsanti «+» e le segnalazioni).</summary>
+public sealed class StackLayout
+{
+    public List<StackRung> Rungs = new();
+    public List<StackIssue> Issues = new();
+    public double WMin, WMax, Length;
+    /// <summary>Per ogni elemento, il suo bordo interno su ciascuna traversa (lato dello stack, posizione, punti).</summary>
+    public List<(int side, int index, List<V2> pts)> Lines = new();
+    internal List<V2>? KeyA, KeyB;
+}
+
+public partial class Element
+{
+    public bool IsStack => Type == ElementType.Stack;
+    /// <summary>Contengono altri elementi e non sono una superficie da costruire: strada e stack.</summary>
+    public bool IsContainer => IsRoad || IsStack;
+    /// <summary>Stack a cui l'elemento appartiene (0 = nessuno): i suoi due bordi li calcola lo stack.</summary>
+    public int StackId { get; set; }
+    public bool InStack => StackId != 0;
+    /// <summary>Da quale bordo dello stack è agganciato: 1 = sinistro, −1 = destro.</summary>
+    public int StackSide { get; set; } = 1;
+    /// <summary>Posizione a partire da quel bordo (0 = appoggiato al bordo).</summary>
+    public int StackIndex { get; set; }
+    /// <summary>Di quanto l'elemento può allargarsi rispetto alla larghezza indicata (null = quanto serve, 0 = per niente).</summary>
+    public double? DeltaPlus { get; set; }
+    /// <summary>Di quanto può restringersi (null = quanto serve, 0 = per niente).</summary>
+    public double? DeltaMinus { get; set; }
+    /// <summary>Stack ottimizzato: le larghezze degli elementi si adattano in ogni punto allo spazio disponibile.</summary>
+    public bool Optimized { get; set; }
+
+    /// <summary>Larghezza dell'elemento nello stack lungo la sua guida (progressiva, larghezza), calcolata.</summary>
+    internal List<(double t, double w)>? StackW;
+    /// <summary>Calcolo dello stack (solo per lo stack).</summary>
+    public StackLayout? Stack;
+
+    double StackWidthAt(double t)
+    {
+        var l = StackW!;
+        if (t <= l[0].t) return l[0].w;
+        int lo = 0, hi = l.Count - 1;
+        if (t >= l[hi].t) return l[hi].w;
+        while (hi - lo > 1) { int m = (lo + hi) / 2; if (l[m].t <= t) lo = m; else hi = m; }
+        double d = l[hi].t - l[lo].t;
+        return d < 1e-9 ? l[hi].w : l[lo].w + (l[hi].w - l[lo].w) * (t - l[lo].t) / d;
+    }
+}
+
+/// <summary>Geometria e larghezze dello stack.</summary>
+public static class StackCalc
+{
+    /// <summary>
+    /// Larghezze che riempiono W restando il più vicino possibile (in proporzione) a quelle indicate, dentro i limiti.
+    /// Restituisce quanto avanza (&gt; 0) o manca (&lt; 0) quando i limiti non lasciano una soluzione.
+    /// </summary>
+    public static double Solve(double W, IReadOnlyList<StackItem> it, double[] x)
+    {
+        int n = it.Count;
+        double sLo = 0, sHi = 0;
+        for (int i = 0; i < n; i++) { sLo += it[i].Lo; sHi += it[i].Hi; }
+        if (W <= sLo) { for (int i = 0; i < n; i++) x[i] = it[i].Lo; return W - sLo; }
+        if (W >= sHi) { for (int i = 0; i < n; i++) x[i] = it[i].Hi; return W - sHi; }
+        // x = w·m tagliato nei limiti: la somma cresce con m ed è lineare tra un limite e l'altro
+        double Sum(double m) { double s = 0; for (int i = 0; i < n; i++) s += Math.Clamp(it[i].W * m, it[i].Lo, it[i].Hi); return s; }
+        var br = new List<double>(2 * n);
+        for (int i = 0; i < n; i++) { br.Add(it[i].Lo / it[i].W); if (!double.IsInfinity(it[i].Hi)) br.Add(it[i].Hi / it[i].W); }
+        br.Sort();
+        double m0 = br[0], s0 = Sum(m0), mm = double.NaN;
+        for (int k = 1; k < br.Count; k++)
+        {
+            double s1 = Sum(br[k]);
+            if (s1 >= W) { mm = s1 - s0 < 1e-12 ? br[k] : m0 + (br[k] - m0) * (W - s0) / (s1 - s0); break; }
+            m0 = br[k]; s0 = s1;
+        }
+        if (double.IsNaN(mm))
+        {
+            double free = 0; for (int i = 0; i < n; i++) if (double.IsInfinity(it[i].Hi)) free += it[i].W;
+            mm = m0 + (W - s0) / free;
+        }
+        for (int i = 0; i < n; i++) x[i] = Math.Clamp(it[i].W * mm, it[i].Lo, it[i].Hi);
+        return 0;
+    }
+
+    readonly record struct Smp(V2 P, V2 N1, V2 N2);
+
+    /// <summary>Tutti i vertici della linea più punti intermedi ogni «step», con le normali dei due lati che si incontrano lì.</summary>
+    static List<Smp> Sample(List<V2> l, double step)
+    {
+        var r = new List<Smp>();
+        for (int i = 0; i + 1 < l.Count; i++)
+        {
+            var n = PL.SegNormal(l, i);
+            r.Add(new Smp(l[i], i > 0 ? PL.SegNormal(l, i - 1) : n, n));
+            int k = Math.Max(1, (int)Math.Ceiling(V2.Dist(l[i], l[i + 1]) / step));
+            for (int j = 1; j < k; j++) r.Add(new Smp(l[i] + (l[i + 1] - l[i]) * (j / (double)k), n, n));
+        }
+        var ne = PL.SegNormal(l, l.Count - 2);
+        r.Add(new Smp(l[^1], ne, ne));
+        return r;
+    }
+
+    /// <summary>
+    /// Traverse tra i due bordi. Le coppie di punti si scelgono in modo che le traverse siano più corte possibile e non si
+    /// incrocino (programmazione dinamica): così valgono anche in curva, sugli spigoli (a ventaglio) e con i bordi irregolari.
+    /// </summary>
+    public static List<StackRung> Ladder(List<V2> left, List<V2> right)
+    {
+        double L = Math.Max(PL.Length(left), PL.Length(right)), step = Math.Max(0.25, L / 900);
+        var a = Sample(left, step); var b = Sample(right, step);
+        int n = a.Count, m = b.Count;
+        var dir = new byte[n * m];
+        var prev = new double[m]; var cur = new double[m];
+        for (int i = 0; i < n; i++)
+        {
+            double da = i > 0 ? V2.Dist(a[i - 1].P, a[i].P) : 0;
+            for (int j = 0; j < m; j++)
+            {
+                var d = b[j].P - a[i].P; double d2 = d.X * d.X + d.Y * d.Y;
+                double db = j > 0 ? V2.Dist(b[j - 1].P, b[j].P) : 0;
+                if (i == 0 && j == 0) { cur[0] = 0; continue; }
+                double best = double.MaxValue; byte k = 0;
+                if (i > 0 && j > 0) { best = prev[j - 1] + d2 * (da + db); k = 0; }
+                if (i > 0 && prev[j] + d2 * da < best) { best = prev[j] + d2 * da; k = 1; }
+                if (j > 0 && cur[j - 1] + d2 * db < best) { best = cur[j - 1] + d2 * db; k = 2; }
+                cur[j] = best; dir[i * m + j] = k;
+            }
+            (prev, cur) = (cur, prev);
+        }
+        var path = new List<(int i, int j)>();
+        for (int i = n - 1, j = m - 1; ;)
+        {
+            path.Add((i, j));
+            if (i == 0 && j == 0) break;
+            switch (dir[i * m + j]) { case 0: i--; j--; break; case 1: i--; break; default: j--; break; }
+        }
+        path.Reverse();
+        var res = new List<StackRung>(path.Count);
+        double s = 0; V2? pm = null;
+        foreach (var (i, j) in path)
+        {
+            var (p, q) = (a[i].P, b[j].P);
+            var u = q - p; double len = u.Len, c = 1;
+            if (len > 1e-9)
+            {
+                // larghezza vera: la traversa proiettata sulla perpendicolare al bordo (sugli spigoli la traversa è più lunga)
+                u = u * (1 / len);
+                c = Math.Max(Math.Max(Math.Abs(V2.Dot(u, a[i].N1)), Math.Abs(V2.Dot(u, a[i].N2))), Math.Max(Math.Abs(V2.Dot(u, b[j].N1)), Math.Abs(V2.Dot(u, b[j].N2))));
+            }
+            var mid = (p + q) * 0.5;
+            if (pm is { } o) s += V2.Dist(o, mid);
+            pm = mid;
+            res.Add(new StackRung(p, q, len * c, s));
+        }
+        return res;
+    }
+
+    /// <summary>Elementi agganciati a un bordo dello stack, dal bordo verso l'interno.</summary>
+    public static List<Element> Items(Project p, Element stack, int side) =>
+        p.Elements.Where(e => e.StackId == stack.Id && (e.StackSide >= 0) == (side >= 0)).OrderBy(e => e.StackIndex).ThenBy(e => e.Id).ToList();
+
+    /// <summary>Tutti gli elementi dello stack, da sinistra a destra.</summary>
+    public static List<Element> Items(Project p, Element stack) =>
+        Items(p, stack, 1).Concat(Enumerable.Reverse(Items(p, stack, -1))).ToList();
+
+    /// <summary>Larghezza minima e massima che ogni elemento prenderebbe, e il peggior spazio mancante o avanzato.</summary>
+    public static (List<(double min, double max)> widths, double missing, double excess) Try(StackLayout lay, IReadOnlyList<StackItem> it)
+    {
+        var x = new double[it.Count];
+        var mm = it.Select(_ => (min: double.MaxValue, max: 0.0)).ToList();
+        double miss = 0, exc = 0;
+        foreach (var r in lay.Rungs)
+        {
+            double g = Solve(r.W, it, x);
+            miss = Math.Max(miss, -g); exc = Math.Max(exc, g);
+            for (int i = 0; i < x.Length; i++) mm[i] = (Math.Min(mm[i].min, x[i]), Math.Max(mm[i].max, x[i]));
+        }
+        return (mm, miss, exc);
+    }
+
+    /// <summary>
+    /// Ricalcola i bordi di tutti gli elementi dello stack. Non ottimizzato: ogni elemento ha la larghezza indicata, a partire
+    /// dal suo bordo. Ottimizzato: in ogni punto le larghezze riempiono lo stack, nei limiti dei delta.
+    /// </summary>
+    public static void Layout(Project p, Element stack)
+    {
+        var L = Items(p, stack, 1); var R = Items(p, stack, -1);
+        for (int i = 0; i < L.Count; i++) L[i].StackIndex = i;
+        for (int i = 0; i < R.Count; i++) R[i].StackIndex = i;
+        var all = L.Concat(R).ToList();
+        foreach (var c in all) c.Group = stack.Group;
+        if (stack.Error != null || stack.Inner.Count < 2 || stack.Outer.Count < 2)
+        {
+            stack.Stack = null;
+            foreach (var c in all) { Clear(c); c.Error = $"{stack.Name} ha un errore"; }
+            return;
+        }
+        var old = stack.Stack;
+        var lay = new StackLayout { KeyA = stack.Inner, KeyB = stack.Outer };
+        if (old?.KeyA != null && old.KeyA.SequenceEqual(stack.Inner) && old.KeyB!.SequenceEqual(stack.Outer)) lay.Rungs = old.Rungs;
+        else
+        {
+            var rg = Ladder(stack.Inner, stack.Outer);
+            // il primo bordo dello stack può stare a destra della linea: le traverse vanno sempre da sinistra a destra
+            double turn = 0;
+            for (int i = 1; i < rg.Count; i++)
+                turn += V2.Cross((rg[i].P + rg[i].Q - rg[i - 1].P - rg[i - 1].Q) * 0.5, rg[i].Q - rg[i].P);
+            lay.Rungs = turn > 0 ? rg.Select(r => r with { P = r.Q, Q = r.P }).ToList() : rg;
+        }
+        var rungs = lay.Rungs;
+        lay.WMin = rungs.Min(r => r.W); lay.WMax = rungs.Max(r => r.W); lay.Length = rungs[^1].S;
+        stack.Stack = lay;
+        if (all.Count == 0) return;
+
+        var items = all.Select(c => StackItem.Of(c.Width, c.DeltaMinus, c.DeltaPlus)).ToList();
+        int n = all.Count, k = rungs.Count;
+        var x = new double[n];
+        var w = new double[n, k];
+        var gap = new double[k];
+        for (int j = 0; j < k; j++)
+        {
+            if (stack.Optimized) gap[j] = Solve(rungs[j].W, items, x);
+            else { for (int i = 0; i < n; i++) x[i] = items[i].W; gap[j] = Math.Min(0, rungs[j].W - x.Sum()); }
+            for (int i = 0; i < n; i++) w[i, j] = x[i];
+        }
+
+        void Side(List<Element> g, int first, bool left)
+        {
+            var cum = new double[k];
+            var raw = rungs.Select(r => left ? r.P : r.Q).ToList();
+            var line = PL.Dedup(raw);
+            for (int i = 0; i < g.Count; i++)
+            {
+                var next = new List<V2>(k);
+                for (int j = 0; j < k; j++)
+                {
+                    cum[j] += w[first + i, j];
+                    var r = rungs[j]; double f = r.W > 1e-6 ? cum[j] / r.W : 0;
+                    next.Add(left ? r.P + (r.Q - r.P) * f : r.Q + (r.P - r.Q) * f);
+                }
+                // 3 mm: toglie i punti allineati senza spostare i bordi in modo visibile
+                var far = PL.Simplify(PL.Dedup(next), 0.003);
+                Place(p, g[i], line, far, raw, j => w[first + i, j], left);
+                lay.Lines.Add((left ? 1 : -1, i, next));
+                raw = next; line = far;
+            }
+        }
+        // il bordo di partenza ha i vertici dello stack, senza i punti intermedi
+        Side(L, 0, true);
+        Side(R, L.Count, false);
+        FindIssues(lay, gap);
+    }
+
+    static void Clear(Element c)
+    {
+        c.Error = null; c.Inner = new(); c.Guide = new(); c.Outer = new(); c.Polygon = new(); c.Metrics = new(); c.StackW = null;
+    }
+
+    static void Place(Project p, Element c, List<V2> near, List<V2> far, List<V2> rawNear, Func<int, double> width, bool left)
+    {
+        Clear(c);
+        c.Mode = ElementMode.Offset; c.Centered = false; c.TwoLines = false; c.Other = null; c.RefSide = 0; c.Smooth = 0;
+        c.Profile.Clear(); c.Variators.Clear();
+        near = PL.Simplify(near, 0.003);
+        if (near.Count < 2 || far.Count < 2) { c.Error = "Non c'è spazio nello stack"; return; }
+        // larghezze lungo il bordo di partenza (la guida)
+        double raw = PL.Length(rawNear), L = PL.Length(near), kk = raw > 1e-9 ? L / raw : 1, t = 0;
+        var tw = new List<V2>(rawNear.Count);
+        for (int j = 0; j < rawNear.Count; j++)
+        {
+            if (j > 0) t += V2.Dist(rawNear[j - 1], rawNear[j]);
+            tw.Add(new V2(t * kk, width(j)));
+        }
+        double sum = 0, len = 0, mn = double.MaxValue, mx = 0;
+        for (int j = 0; j < tw.Count; j++)
+        {
+            mn = Math.Min(mn, tw[j].Y); mx = Math.Max(mx, tw[j].Y);
+            if (j > 0) { double d = tw[j].X - tw[j - 1].X; sum += d * (tw[j].Y + tw[j - 1].Y) / 2; len += d; }
+        }
+        tw = PL.Simplify(tw, 0.002);
+        c.Side = left ? -1 : 1;
+        if (c.Reverse)
+        {
+            near.Reverse(); far = Enumerable.Reverse(far).ToList(); tw = Enumerable.Reverse(tw).Select(v => new V2(L - v.X, v.Y)).ToList();
+            c.Side = -c.Side;
+        }
+        c.StackW = tw.Select(v => (v.X, v.Y)).ToList();
+        c.Inner = near; c.Guide = near; c.Outer = far;
+        if (p.FindEdge(c.Base.Id) is { } ed) { ed.Points = near; ed.Anchors = null; }
+        c.Start = 0; c.End = L; c.ToEnd = true;
+        var poly = new List<V2>(near); for (int i = far.Count - 1; i >= 0; i--) poly.Add(far[i]);
+        c.Polygon = PL.Dedup(poly);
+        c.Metrics = new Metrics { Length = L, Area = Math.Abs(PL.RingArea(c.Polygon)), WMin = mn, WMax = mx, WMean = len > 1e-9 ? sum / len : c.Width };
+    }
+
+    static void FindIssues(StackLayout lay, double[] gap)
+    {
+        const double Tol = 0.005;
+        var r = lay.Rungs;
+        // la striscia tra i due elementi più interni: vuota se avanza spazio, sovrapposta se manca
+        var la = lay.Lines.LastOrDefault(l => l.side > 0).pts ?? r.Select(q => q.P).ToList();
+        var lb = lay.Lines.LastOrDefault(l => l.side < 0).pts ?? r.Select(q => q.Q).ToList();
+        for (int j = 0; j < gap.Length; j++)
+        {
+            if (Math.Abs(gap[j]) <= Tol) continue;
+            int sg = Math.Sign(gap[j]), a = j; double worst = gap[j];
+            while (j + 1 < gap.Length && Math.Sign(gap[j + 1]) == sg && Math.Abs(gap[j + 1]) > Tol) { j++; if (Math.Abs(gap[j]) > Math.Abs(worst)) worst = gap[j]; }
+            int i0 = Math.Max(0, a - 1), i1 = Math.Min(gap.Length - 1, j + 1);
+            var ring = new List<V2>();
+            for (int i = i0; i <= i1; i++) ring.Add(la[i]);
+            for (int i = i1; i >= i0; i--) ring.Add(lb[i]);
+            lay.Issues.Add(new StackIssue(r[a].S, r[j].S, worst, PL.Dedup(ring)));
+        }
+    }
+
+    /// <summary>I tratti che non tornano, a parole: dove e quanto manca o avanza.</summary>
+    public static string Describe(StackIssue i) => FormattableString.Invariant($"da {i.S0:0.0} a {i.S1:0.0} m ").Replace('.', ',')
+        + (i.Gap < 0 ? "mancano" : "avanzano") + " fino a " + Math.Abs(i.Gap).ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("it-IT")) + " m";
+}

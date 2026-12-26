@@ -1,0 +1,90 @@
+using Avalonia;
+using Avalonia.Media;
+using CicloCAD.Geometry;
+using CicloCAD.Model;
+
+namespace CicloCAD.Controls;
+
+/// <summary>Stack sulla mappa: pulsanti «+» sui bordi e sul bordo interno di ogni elemento, tratti in cui le larghezze non tornano.</summary>
+public partial class MapCanvas
+{
+    static readonly IBrush StackMissFill = B("#E53935", 90), StackExcFill = B("#FB8C00", 70), StackExcLine = B("#EF6C00");
+    const double StackBtnR = 12;
+    readonly List<(Point c, int side, int index)> _stackBtns = new();
+    int? _hoverStackBtn;
+    /// <summary>Clic su un «+» dello stack: bordo (1 sinistro, −1 destro) e posizione del nuovo elemento da quel bordo.</summary>
+    public event Action<int, int>? StackAddRequested;
+    /// <summary>Spazio coperto dai riquadri ai lati della mappa (px): i «+» si mettono dove si vedono.</summary>
+    public Thickness Covered { get; set; }
+
+    int? HitStackBtn(Point sp)
+    {
+        for (int i = 0; i < _stackBtns.Count; i++) if (Point.Distance(_stackBtns[i].c, sp) <= StackBtnR + 2) return i;
+        return null;
+    }
+
+    /// <summary>Il nome dello stack si scrive solo finché è vuoto o quando è selezionato: sotto ci sono i nomi degli elementi.</summary>
+    static bool StackLabelOn(Editor ed, Element e) => !e.IsStack || e.Stack is not { Lines.Count: > 0 };
+
+    void DrawStackButtons(DrawingContext ctx, StackLayout lay)
+    {
+        var rungs = lay.Rungs;
+        if (rungs.Count == 0) return;
+        Label(ctx, ToScreen((rungs[0].P + rungs[0].Q) * 0.5) + new Vector(8, -22), "inizio", TextBrush);
+        Label(ctx, ToScreen((rungs[^1].P + rungs[^1].Q) * 0.5) + new Vector(8, 6), "fine", TextBrush);
+
+        // la traversa a metà dello stack; se non si vede, quella visibile più vicina al centro della vista
+        var view = new Rect(Bounds.Size).Deflate(Covered).Deflate(30);
+        Point Mid(int i) => ToScreen((rungs[i].P + rungs[i].Q) * 0.5);
+        int At(double s) { int lo = 0, hi = rungs.Count - 1; while (lo < hi) { int m = (lo + hi) / 2; if (rungs[m].S < s) lo = m + 1; else hi = m; } return lo; }
+        int k = At(lay.Length / 2);
+        if (!view.Contains(ToScreen(rungs[k].P)) || !view.Contains(ToScreen(rungs[k].Q)))
+        {
+            var c = view.Center; double best = double.MaxValue;
+            for (int i = 0; i < rungs.Count; i++) { double d = Point.Distance(Mid(i), c); if (d < best) { best = d; k = i; } }
+        }
+
+        // ogni «+» sta sul suo bordo; se si toccherebbero, quello dopo si sposta più avanti o più indietro lungo lo stesso bordo
+        double gap = 2 * StackBtnR + 5;
+        var btns = Editor.StackPlusPoints(lay, k).OrderBy(b => V2.Dist(b.p, rungs[k].P)).ToList();
+        for (int n = 0; n < btns.Count; n++)
+        {
+            var (p, side, index) = btns[n];
+            // i due elementi più interni si toccano: un pulsante solo
+            if (n > 0 && index > 0 && btns[n - 1].index > 0 && btns[n - 1].side != side && V2.Dist(p, btns[n - 1].p) < 0.02) continue;
+            Point c = ToScreen(p);
+            for (int tr = 0; tr < 2 * btns.Count + 2 && _stackBtns.Any(o => Point.Distance(o.c, c) < gap); tr++)
+            {
+                double s = rungs[k].S + (tr % 2 == 0 ? 1 : -1) * (tr / 2 + 1) * gap / _s;
+                if (s < 0 || s > lay.Length) continue;
+                int j = At(s);
+                c = ToScreen(Editor.StackPlusPoints(lay, j).First(o => o.side == side && o.index == index).p);
+            }
+            if (_stackBtns.Any(o => Point.Distance(o.c, c) < gap - 3)) continue;   // troppo lontani per starci tutti: avvicinandosi ricompare
+            _stackBtns.Add((c, side, index));
+        }
+        for (int i = 0; i < _stackBtns.Count; i++)
+        {
+            var c = _stackBtns[i].c;
+            ctx.DrawEllipse(_hoverStackBtn == i ? SideBtnHot : SideBtnFill, new Pen(Brushes.White, 2), c, StackBtnR, StackBtnR);
+            var pp = new Pen(Brushes.White, 2.4, lineCap: PenLineCap.Round);
+            ctx.DrawLine(pp, c + new Vector(-5.5, 0), c + new Vector(5.5, 0));
+            ctx.DrawLine(pp, c + new Vector(0, -5.5), c + new Vector(0, 5.5));
+        }
+    }
+
+    void DrawStackIssueLabels(DrawingContext ctx, Editor ed)
+    {
+        foreach (var st in ed.Project.Shown)
+            if (st.Stack is { } lay)
+                foreach (var i in lay.Issues)
+                {
+                    // al centro del tratto, spostata verso il bordo di sinistra per non coprire i «+»
+                    var r = lay.Rungs.MinBy(q => Math.Abs(q.S - (i.S0 + i.S1) / 2));
+                    if ((i.S1 - i.S0) * _s < 24 && !ReferenceEquals(st, ed.CurrentStack)) continue;
+                    var at = ToScreen(r.P); var d = ToScreen(r.P) - ToScreen(r.Q); double l = Math.Max(1, Math.Sqrt(d.X * d.X + d.Y * d.Y));
+                    Label(ctx, at + d / l * 26 + new Vector(-40, -8), (i.Gap < 0 ? "mancano " : "avanzano ") + Math.Abs(i.Gap).ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("it-IT")) + " m",
+                        i.Gap < 0 ? ErrBrush : StackExcLine, true);
+                }
+    }
+}

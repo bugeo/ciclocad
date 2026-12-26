@@ -14,7 +14,7 @@ public partial class Editor
     /// <summary>Primo punto della linea di taglio.</summary>
     public V2? CutStart;
 
-    public static bool CanCut(Element? e) => e is { Error: null, IsPoint: false, IsJunction: false } && e.Polygon.Count >= 3;
+    public static bool CanCut(Element? e) => e is { Error: null, IsPoint: false, IsJunction: false, IsStack: false, InStack: false } && e.Polygon.Count >= 3;
 
     public void StartCut()
     {

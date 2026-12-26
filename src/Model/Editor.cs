@@ -271,7 +271,7 @@ public partial class Editor
     {
         if (Data?.InsideBuilding(q) == true) return true;
         foreach (var e in Project.Shown)
-            if (e.Type is not (ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione or ElementType.Strada) && !e.IsTree && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, q)) return true;
+            if (e.Type is not (ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione) && !e.IsContainer && !e.IsTree && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, q)) return true;
         return false;
     }
 
@@ -390,7 +390,7 @@ public partial class Editor
     /// <summary>Doppio clic sul bordo esterno: spezza la linea inserendo un punto di larghezza.</summary>
     public bool TryAddCp(V2 w, double tol)
     {
-        if (Selected is not { Mode: ElementMode.Offset, Error: null, Centered: false } e) return false;
+        if (Selected is not { Mode: ElementMode.Offset, Error: null, Centered: false, InStack: false } e) return false;
         var po = PL.Project(e.Outer, w);
         if (po.Distance > tol) return false;
         double L = PL.Length(e.Guide);
@@ -439,7 +439,7 @@ public partial class Editor
     /// <summary>Cambia il tipo dell'elemento selezionato; se il nome era quello automatico («Marciapiede 2»), si aggiorna.</summary>
     public void SetSelectedType(ElementType t)
     {
-        if (Selected is not { } e || e.Type == t) return;
+        if (Selected is not { } e || e.Type == t || e.IsStack || t == ElementType.Stack || e.InStack && !StackTypeOk(t)) return;
         var old = e.Type;
         bool autoName = System.Text.RegularExpressions.Regex.IsMatch(e.Name, "^" + System.Text.RegularExpressions.Regex.Escape(Element.TypeLabel(old)) + @" \d+$");
         if (autoName) { e.Name = ""; e.Name = Project.NewName(t); }   // calcolato prima del cambio: l'elemento non conta se stesso
@@ -517,7 +517,7 @@ public partial class Editor
 
     public void FlipSelected()
     {
-        if (Selected is not { Mode: ElementMode.Offset } e) return;
+        if (Selected is not { Mode: ElementMode.Offset, InStack: false } e) return;
         e.Side = -e.Side; Project.Regenerate(); NotifyAll();
     }
 
@@ -533,6 +533,7 @@ public partial class Editor
     public string? PolygonConversionBlocker()
     {
         if (Selected is not { } e) return "Nessun elemento selezionato.";
+        if (StackBlocker(e) is { } sb) return sb;
         if (e.Mode == ElementMode.Polygon) return $"{e.Name} è già un poligono.";
         if (e.Error != null || e.Polygon.Count < 3) return $"{e.Name} ha un errore e non ha una forma da convertire.";
         var deps = Project.Elements.Where(x => x != e && Project.DependsOn(x, e.Id) && (x.Base.Kind != EdgeKind.Road || x.Other is { Kind: not EdgeKind.Road })).ToList();
@@ -602,6 +603,7 @@ public partial class Editor
     public void DeleteSelected()
     {
         if (Selected is not { } e) return;
+        if (DeleteStackPart(e)) return;
         var deps = Project.Elements.Where(x => x != e && Project.DependsOn(x, e.Id)).ToList();
         if (deps.Count > 0)
         {

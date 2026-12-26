@@ -11,6 +11,7 @@ public partial class Editor
     /// <summary>Linea modificabile ora: quella appena disegnata (in anteprima) o quella dell'elemento selezionato.</summary>
     public RoadEdge? EditableLine()
     {
+        if (Selected is { InStack: true }) return null;   // i bordi li calcola lo stack: si modifica la sua linea
         if (Mode == Mode.Idle && Selected is { IsPoint: true } or { IsJunction: true }) return null;   // albero e rotatoria si spostano con le maniglie, l'intersezione cambia le testate
         if (Mode == Mode.SetWidth && DraftBase is { Kind: EdgeKind.Road } db && Project.FindEdge(db.Id) is { Owner: -2 } d) return d;
         if (Mode == Mode.Idle && EditOtherLine && Selected is { TwoLines: true, Other: { Kind: EdgeKind.Road } o2 } s2 && Project.FindEdge(o2.Id) is { } e2 && e2.Owner == s2.Id) return e2;
@@ -452,7 +453,7 @@ public partial class Editor
     }
 
     /// <summary>Si può affiancare un nuovo elemento all'elemento selezionato (solo elementi tracciati con larghezza).</summary>
-    public bool CanAddAlongside => Mode == Mode.Idle && Selected is { Mode: ElementMode.Offset, Error: null } s && s.Guide.Count >= 2 && s.Outer.Count >= 2;
+    public bool CanAddAlongside => Mode == Mode.Idle && Selected is { Mode: ElementMode.Offset, Error: null, IsStack: false, InStack: false } s && s.Guide.Count >= 2 && s.Outer.Count >= 2;
 
     /// <summary>
     /// «Aggiungi a destra / a sinistra»: nuovo elemento tracciato, lungo quanto quello selezionato, appoggiato al suo contorno
@@ -566,12 +567,14 @@ public partial class Editor
     IEnumerable<(Ring ring, string key)> ProjectSnapLines()
     {
         int busy = Mode == Mode.Trace ? TraceEdgeId : Mode == Mode.EditLine ? EditEdgeId : -999;
+        // modificando la linea di uno stack non ci si aggancia ai suoi elementi: si muovono con lui
+        int busyStack = Project.FindEdge(busy) is { Owner: >= 0 } bo && Project.Find(bo.Owner) is { IsStack: true } bs ? bs.Id : -1;
         foreach (var el in Project.Shown)
-            if (el.Error == null && el.Polygon.Count >= 3 && !(el.Base.Kind == EdgeKind.Road && el.Base.Id == busy))
+            if (el.StackId != busyStack && el.Error == null && el.Polygon.Count >= 3 && !(el.Base.Kind == EdgeKind.Road && el.Base.Id == busy))
                 yield return (new Ring { Pts = el.Polygon, Closed = true, Box = BBox.Of(el.Polygon) }, "el:" + el.Id);
         foreach (var e in Project.Edges)
         {
-            if (e.Points.Count < 2 || e.Id == busy) continue;
+            if (e.Points.Count < 2 || e.Id == busy || busyStack > 0 && e.Owner >= 0 && Project.Find(e.Owner)?.StackId == busyStack) continue;
             bool closed = e.Points.Count >= 3 && V2.Dist(e.Points[0], e.Points[^1]) < 0.01;
             var pts = closed ? e.Points.Take(e.Points.Count - 1).ToList() : e.Points;
             yield return (new Ring { Pts = pts, Closed = closed, Box = BBox.Of(pts) }, "edge:" + e.Id);

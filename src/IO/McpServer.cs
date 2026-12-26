@@ -241,7 +241,7 @@ public static class McpServer
 
     static JsonObject IdArray(string d) => new() { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "integer" }, ["description"] = d };
 
-    static JsonArray TypeEnum() => new(Element.Choosable.Select(t => (JsonNode)t.ToString()).ToArray());
+    static JsonArray TypeEnum() => new(Element.Choosable.Where(t => t != ElementType.Stack).Select(t => (JsonNode)t.ToString()).ToArray());
 
     static JsonArray ToolList() => new(
         Tool("apri_progetto", "Apri progetto", "Apre un progetto CicloCAD (.ciclo) con il suo GeoPackage. Restituisce un riepilogo.",

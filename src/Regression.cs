@@ -12,7 +12,7 @@ namespace CicloCAD;
 /// due bordi, poligoni (chiusura, unione, calamita), salvataggio e riapertura, taglio, DXF. Scrive una riga di misure per
 /// passo: confrontando il file prima e dopo una modifica si vede se qualcosa è cambiato.
 /// </summary>
-public static class Regression
+public static partial class Regression
 {
     public static int Run(string[] a)
     {
@@ -32,7 +32,8 @@ public static class Regression
             d.Layers.Add(lay);
             return d;
         }
-        void Run(string name, Action a) { try { a(); } catch (Exception ex) { Log($"{name}: ECCEZIONE {ex.GetType().Name} {ex.Message}"); } }
+        // secondo argomento: solo le prove il cui nome contiene quel testo
+        void Run(string name, Action a0) { if (a.Length > 1 && !name.Contains(a[1])) return; try { a0(); } catch (Exception ex) { Log($"{name}: ECCEZIONE {ex.GetType().Name} {ex.Message}"); } }
 
         Run("1bordo", () => {
             foreach (var k in new[] { 1, 0, -1 })
@@ -225,6 +226,7 @@ public static class Regression
             McpServer.TestCall(d, "disegna_elemento", new JsonObject { ["tipo"] = "Aiuola", ["modalita"] = "poligono", ["punti"] = Pts((100, 40), (110, 40), (110, 50)) });
             Log($"claude: {Sum(McpServer.TestEditor.Project)}");
         });
+        RunStack(Run, Log);
         if (a.Length > 0) File.WriteAllLines(a[0], outp);
         return outp.Any(l => l.Contains("ECCEZIONE")) ? 1 : 0;
     }

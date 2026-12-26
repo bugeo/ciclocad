@@ -439,6 +439,7 @@ public partial class MainWindow : Window
                 t => { _ed.AddAlongside(left, t); Map.Focus(); }, null);
         }
         Map.AddSideRequested += Alongside;   // i pulsanti «+» ai lati del tracciato selezionato
+        InitStack();
 
         _ed.AutoCommit = true;   // finito il disegno si salva subito e si passa a «Elemento selezionato»
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
@@ -609,7 +610,7 @@ public partial class MainWindow : Window
     /// <summary>I tipi di elemento per gruppo, come nel riquadro «Aggiungi» (anche per «Aggiungi a sinistra/destra» e «Cambia tipo»).</summary>
     static readonly (string title, ElementType[] types)[] ElementGroups =
     {
-        ("STRADALE", new[] { ElementType.Strada, ElementType.Carreggiata, ElementType.Corsia, ElementType.Intersezione, ElementType.Rotatoria }),
+        ("STRADALE", new[] { ElementType.Strada, ElementType.Stack, ElementType.Carreggiata, ElementType.Corsia, ElementType.Intersezione, ElementType.Rotatoria }),
         ("MOBILITÀ DEBOLE", new[] { ElementType.Ciclabile, ElementType.CiclabileMono, ElementType.Ciclopedonale, ElementType.CorsiaCiclabile, ElementType.Marciapiede }),
         ("SOSTA", new[] { ElementType.Parcheggio, ElementType.ParcheggioPettine, ElementType.ParcheggioLisca, ElementType.SostaBus }),
         ("VERDE", new[] { ElementType.Aiuola, ElementType.Albero, ElementType.FilareAlberi, ElementType.Arbusto }),
@@ -673,16 +674,17 @@ public partial class MainWindow : Window
     void CloseTypePicker() { TypePickVeil.IsVisible = TypePickCard.IsVisible = false; Map.Focus(); }
 
     /// <summary>Tipi che possono essere un poligono (aree scelte sulla mappa): non quelli che si mettono con un clic, né il filare.</summary>
-    static bool PolygonOk(ElementType t) => t is not (ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione or ElementType.FilareAlberi or ElementType.Indefinito);
+    static bool PolygonOk(ElementType t) => t is not (ElementType.Stack or ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione or ElementType.FilareAlberi or ElementType.Indefinito);
 
     /// <summary>Tipi che si possono affiancare a un tracciato: quelli che si sviluppano lungo una linea.</summary>
-    static bool AlongsideOk(ElementType t) => t is not (ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione or ElementType.Indefinito);
+    static bool AlongsideOk(ElementType t) => t is not (ElementType.Stack or ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione or ElementType.Indefinito);
 
     /// <summary>In che tipo si può trasformare un elemento: alberi e arbusti tra loro; tracciati e poligoni in ogni tipo
     /// che non si mette con un clic (il filare solo da un tracciato: gli alberi stanno lungo la linea).</summary>
     static bool TypeChangeOk(Element e, ElementType t)
     {
-        if (t == ElementType.Indefinito) return false;
+        if (t is ElementType.Indefinito or ElementType.Stack || e.IsStack) return false;
+        if (e.InStack) return Editor.StackTypeOk(t);
         if (e.IsJunction || e.Type is ElementType.Rotatoria) return false;
         if (e.Type is ElementType.Albero or ElementType.Arbusto) return t is ElementType.Albero or ElementType.Arbusto;
         if (t is ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione) return false;
@@ -866,8 +868,7 @@ public partial class MainWindow : Window
             {
                 // ultimo elemento creato: per «ripeti» si tiene come è stato fatto (o, se non si sa, come è fatto)
                 var last = p.Elements[^1];
-                _lastRecipe = _pendingRecipe is { } pr && pr.Type == last.Type ? pr : RecipeOf(last);
-                _pendingRecipe = null;
+                if (!last.InStack) { _lastRecipe = _pendingRecipe is { } pr && pr.Type == last.Type ? pr : RecipeOf(last); _pendingRecipe = null; }
             }
             if (p.Elements.Count > _lastElemCount && _ed.Mode == Mode.Idle)
             {
@@ -925,7 +926,10 @@ public partial class MainWindow : Window
             // cutter: in «modifica elemento» (elemento selezionato, anche mentre se ne modifica la linea o i variatori)
             // nello stato «disegno tracciato» nessun pulsante di contesto in alto
             CutBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && !_ed.DrawSession && (_ed.Mode == Mode.Cut || _ed.Mode is Mode.Idle or Mode.EditLine or Mode.PickVar && Editor.CanCut(_ed.Selected) && _ed.MultiSel.Count == 0);
+            if (_ed.Mode != Mode.Cut && _ed.CurrentStack != null) CutBtn.IsVisible = false;
             CutBtn.IsChecked = _ed.Mode == Mode.Cut;
+            MapOptimizeBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && _ed.Mode == Mode.Idle && !groupSel && !editGroup && StackToOptimize() != null && _ed.CurrentStack != null && !Map3D.IsVisible;
+            OptimizeStackMenu.IsEnabled = hasData && _layersConfirmed && _ed.Mode == Mode.Idle && p.Elements.Any(x => x.InStack);
             // «Elimina ultimo punto»: pulsante di contesto mentre si disegna una linea, dal primo punto
             UndoPointBtn.IsVisible = _ed.Mode == Mode.Trace && _ed.TracePts.Count > 0 || _ed.CanDrawUndo;
             MapAddBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && _ed.Mode == Mode.Idle && !groupSel && !editGroup && _ed.SelectedMarking == null && _ed.SelectedDriveway == null && _ed.SelectedManeuver == null && !_ed.HasPick;
@@ -970,6 +974,7 @@ public partial class MainWindow : Window
             // la scelta dei poligoni finisce se si chiude il riquadro o si cambia modalità
             if (_ed.PickType != null && (!_addOpen || _kind != 3)) _ed.PickType = null;
             if (_addOpen && _kind == 3 && _ed.PickType == null && _typeChosen) _kind = 0;
+            if (_typeChosen && _chosenType == ElementType.Stack && _kind == 0) _kind = 1;   // lo stack è sempre un tracciato
             KindTrackBtn.IsChecked = _kind is 0 or 1; KindPolyBtn.IsChecked = _kind is 0 or 2; KindPickBtn.IsChecked = _kind is 0 or 3;
             bool chosen = _kind is 2 or 3 || (_kind == 1 && _sub > 0);
             PickOptions.IsVisible = _addOpen && _kind == 3;
@@ -1103,6 +1108,7 @@ public partial class MainWindow : Window
             RightPanel.HorizontalAlignment = centerAdd ? Avalonia.Layout.HorizontalAlignment.Center : Avalonia.Layout.HorizontalAlignment.Right;
             RightPanel.VerticalAlignment = centerAdd ? Avalonia.Layout.VerticalAlignment.Center : Avalonia.Layout.VerticalAlignment.Stretch;
             RightPanel.Margin = centerAdd ? new Avalonia.Thickness(0, 12, 0, 64) : new Avalonia.Thickness(0, 12, 12, 64);
+            Map.Covered = new Avalonia.Thickness(0, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, 64);
             RightPanel.Width = centerAdd && TypeList.IsVisible ? 760 : 360;   // l'elenco di «Aggiungi» ha nomi lunghi
             UpdateState();
             NoteTools.IsVisible = hasData;
@@ -1261,11 +1267,14 @@ public partial class MainWindow : Window
                     }
                 }
                 ConvPanel.IsVisible = s.Error == null && (ConvOneBtn.IsVisible || ConvTwoBtn.IsVisible || ConvAxisBtn.IsVisible || ToPolygonBtn.IsVisible);
+                if (s.InStack) { EditSelLineBtn.IsVisible = false; ConvPanel.IsVisible = false; AttachText.Text = $"{Element.TypeLabel(s.Type)} · dentro {p.Find(s.StackId)?.Name}: i bordi seguono lo stack"; }
+                if (s.IsStack && ToPolygonBtn.IsVisible) { ToPolygonBtn.IsVisible = false; EqualRow(ConvRow, ConvOneLeftBtn, ConvOneBtn, ConvTwoBtn, ConvAxisBtn, ToPolygonBtn); ConvPanel.IsVisible = s.Error == null && (ConvTwoBtn.IsVisible || ConvAxisBtn.IsVisible); }
+                UpdateStackPanels(s);
                 PairRow(EditLineRow, EditSelLineBtn, EditSelLine2Btn);
                 if (s.IsPoint) { EditSelLineBtn.IsVisible = false; PairRow(EditLineRow, EditSelLineBtn, EditSelLine2Btn); }
                 if (s.IsTree) { ConvPanel.IsVisible = false; }
                 SelRangeLabel.IsVisible = SelRangeGrid.IsVisible = own == null && !s.IsJunction;
-                FlipSelBtn.IsVisible = !s.Centered && s.Mode == ElementMode.Offset;
+                FlipSelBtn.IsVisible = !s.Centered && s.Mode == ElementMode.Offset && !s.InStack;
                 ReverseSelBtn.IsVisible = s.Mode != ElementMode.Polygon;
                 PairRow(LineBtns, FlipSelBtn, ReverseSelBtn);
                 SelError.IsVisible = s.Error != null; SelError.Text = s.Error;
@@ -1273,7 +1282,7 @@ public partial class MainWindow : Window
                 SelWidthLabel.Text = s.Type == ElementType.Arbusto ? "Diametro (m)" : s.IsTree ? "Diametro della chioma (m)" : s.Type == ElementType.Rotatoria ? "Raggio esterno (m)" : "Larghezza (m)";
                 UpdateVariators(s);
                 TabVarText.Text = $"Variatori ({s.Variators.Count})";
-                bool canVar = s.Mode == ElementMode.Offset && !s.IsTree;
+                bool canVar = s.Mode == ElementMode.Offset && !s.IsTree && !s.InStack;
                 VarNotAvail.IsVisible = !canVar; VarPanel.IsVisible = canVar;
                 if (_ed.Mode == Mode.PickVar && _selTab != 2) SetSelTab(2);
                 SelWidthBox.Value = (decimal)Math.Round(s.Width, 2);

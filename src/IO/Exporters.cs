@@ -74,11 +74,11 @@ public static class DxfWriter
             ["CD_MANOVRE"] = 30,
             ["CD_MANOVRE_TRACCIATI"] = 1,
         };
-        foreach (ElementType t in Enum.GetValues<ElementType>()) layers[LayerFor(t)] = ColorFor(t);
+        foreach (ElementType t in Enum.GetValues<ElementType>()) if (t != ElementType.Stack) layers[LayerFor(t)] = ColorFor(t);
 
         var box = BBox.Empty;
 
-        foreach (var e in p.Edges.Where(e => e.Points.Count >= 2 && p.IsShown(e) && (e.Owner == -1 || p.Find(e.Owner) is { Centered: true })))
+        foreach (var e in p.Edges.Where(e => e.Points.Count >= 2 && p.IsShown(e) && (e.Owner == -1 || p.Find(e.Owner) is { Centered: true, IsStack: false })))
         {
             Poly(ents, e.Owner == -1 ? "CD_BORDI_STRADA" : "CD_INTERASSI", e.Points, false, o);
             box = box.Union(BBox.Of(e.Points));
@@ -113,7 +113,7 @@ public static class DxfWriter
                     var pts = ring.Coordinates.Take(ring.NumPoints - 1).Select(c => new V2(c.X, c.Y)).ToList();
                     if (pts.Count >= 3) Poly(ents, "CD_SEGNALETICA", pts, true, o);
                 }
-        foreach (var el in p.Shown.Where(x => x.Error == null && x.Polygon.Count >= 3))
+        foreach (var el in p.Shown.Where(x => x.Error == null && x.Polygon.Count >= 3 && !x.IsStack))   // dello stack si esporta il contenuto
         {
             foreach (var dl in el.DividerLines())
                 if (dl.Count >= 2) Poly(ents, "CD_SEGNALETICA", dl, false, o);   // strisce di mezzeria
@@ -275,14 +275,14 @@ public static class CsvWriter
         var ci = CultureInfo.GetCultureInfo("it-IT");
         var sb = new StringBuilder();
         sb.AppendLine("Elemento;Tipo;Agganciato a;Lunghezza (m);Superficie (m²);Larghezza min (m);Larghezza max (m);Larghezza media (m)");
-        foreach (var e in p.Shown)
+        foreach (var e in p.Shown.Where(x => !x.IsStack))
         {
             var m = e.Metrics;
-            sb.AppendLine(string.Join(";", e.Name, Element.TypeLabel(e.Type), p.EdgeName(e.Base),
+            sb.AppendLine(string.Join(";", e.Name, Element.TypeLabel(e.Type), e.InStack ? p.Find(e.StackId)?.Name ?? "" : p.EdgeName(e.Base),
                 m.Length.ToString("0.00", ci), m.Area.ToString("0.00", ci), m.WMin.ToString("0.00", ci),
                 m.WMax.ToString("0.00", ci), m.WMean.ToString("0.00", ci)));
         }
-        foreach (var g in p.Shown.GroupBy(e => e.Type))
+        foreach (var g in p.Shown.Where(x => !x.IsStack).GroupBy(e => e.Type))
             sb.AppendLine($"TOTALE {Element.TypeLabel(g.Key)};;;{g.Sum(e => e.Metrics.Length).ToString("0.00", ci)};{g.Sum(e => e.Metrics.Area).ToString("0.00", ci)};;;");
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
     }

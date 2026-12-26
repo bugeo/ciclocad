@@ -150,7 +150,7 @@ public static class SectionCalc
         for (int k = 0; k < p.Elements.Count; k++)
         {
             var e = p.Elements[k];
-            if (e.Error != null || e.Polygon.Count < 3 || !p.IsShown(e) || e.IsTree || e.IsRoad) continue;   // la strada contiene la sezione, non è una fascia   // le chiome non sono una fascia della strada
+            if (e.Error != null || e.Polygon.Count < 3 || !p.IsShown(e) || e.IsTree || e.IsContainer) continue;   // strada e stack contengono la sezione, non sono una fascia   // le chiome non sono una fascia della strada
             // la carreggiata si dipinge per prima: sta sotto agli altri elementi anche se disegnata dopo
             int ord = e.Type == ElementType.Carreggiata ? k - 1_000_000 : k;
             foreach (var (a, b) in Cut(Project.ToNts(e.Polygon))) raw.Add((e, ord, a, b));

@@ -39,7 +39,7 @@ public partial class Editor
     /// <param name="keepRight">Da due bordi a uno: true = resta la linea di destra, false = quella di sinistra (null = la linea principale).</param>
     public void ConvertSelected(TrackKind to, bool? keepRight = null)
     {
-        if (Selected is not { Error: null } e) return;
+        if (Selected is not { Error: null, InStack: false } e) return;
         var from = KindOf(e);
         if (to == TrackKind.Axis) { ConvertToAxis(e); return; }
         if (from == to || from == TrackKind.None || to is TrackKind.None or TrackKind.Fill) return;
@@ -267,7 +267,7 @@ public partial class Editor
         var sel = Selected;
         foreach (var e in Project.Elements.ToList())
         {
-            if (KindOf(e) != TrackKind.OneBorder || e.Error != null || e.IsTree || e.IsPoint) continue;
+            if (KindOf(e) != TrackKind.OneBorder || e.Error != null || e.IsTree || e.IsPoint || e.InStack) continue;   // i bordi degli elementi di uno stack li calcola lo stack
             Selected = e;
             ConvertToAxis(e);
             if (e.Centered) n++;

@@ -29,7 +29,7 @@ public partial class Editor
     {
         var g = new ElementGroup { Id = NextGroupId(), Name = Project.NewGroupName(), Color = NextGroupColor() };
         Project.Groups.Add(g);
-        foreach (var e in GroupSel) e.Group = g.Id;
+        foreach (var e in GroupSel) SetGroup(e, g.Id);
         Message = $"«{g.Name}» creato con {GroupSel.Count} {(GroupSel.Count == 1 ? "elemento" : "elementi")}.";
         GroupSel.Clear();
         CurrentGroup = g.Id;
@@ -41,7 +41,7 @@ public partial class Editor
     public void AddSelectionToGroup(ElementGroup g)
     {
         int n = GroupSel.Count;
-        foreach (var e in GroupSel) e.Group = g.Id;
+        foreach (var e in GroupSel) SetGroup(e, g.Id);
         GroupSel.Clear();
         if (!g.Visible) { g.Visible = true; Project.Regenerate(); }
         Message = $"{n} {(n == 1 ? "elemento aggiunto" : "elementi aggiunti")} a «{g.Name}».";
@@ -72,7 +72,7 @@ public partial class Editor
     public void AssignAt(V2 w)
     {
         if (FindGroup(AssignGroup) is not { } g || ElementAt(w) is not { } e) return;
-        e.Group = e.Group == g.Id ? 0 : g.Id;
+        SetGroup(e, e.Group == g.Id ? 0 : g.Id);
         Message = e.Group == g.Id ? $"{e.Name} è in «{g.Name}»." : $"{e.Name} tolto da «{g.Name}».";
         NotifyAll();
     }
@@ -93,7 +93,7 @@ public partial class Editor
     {
         var g = new ElementGroup { Id = NextGroupId(), Name = Project.NewGroupName(), Color = NextGroupColor() };
         Project.Groups.Add(g);
-        foreach (var e in SelectedElements()) e.Group = g.Id;
+        foreach (var e in SelectedElements()) SetGroup(e, g.Id);
         CurrentGroup = g.Id;
         NotifyAll();
         return g;
@@ -172,7 +172,7 @@ public partial class Editor
     public void SetSelectedGroup(int id)
     {
         if (Selected is not { } e || e.Group == id) return;
-        e.Group = FindGroup(id) is { } g ? g.Id : 0;
+        SetGroup(e, FindGroup(id) is { } g ? g.Id : 0);
         if (!Project.IsShown(e)) Selected = null;
         NotifyAll();
     }
@@ -224,6 +224,7 @@ public partial class Editor
         foreach (var e in els)
         {
             e.Id = elMap[e.Id]; e.Group = ng.Id;
+            if (e.InStack) e.StackId = elMap.TryGetValue(e.StackId, out var ns) ? ns : 0;
             e.Base = Map(e.Base);
             if (e.Other is { } o) e.Other = Map(o);
             Project.Elements.Add(e);
