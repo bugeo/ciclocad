@@ -6,7 +6,7 @@
         x:Class="CicloCAD.MainWindow"
         Title="CicloCAD"
         Width="1440" Height="880" MinWidth="1080" MinHeight="660"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen" WindowState="Maximized">
   <DockPanel>
 
     <!-- Barra dei menu -->
