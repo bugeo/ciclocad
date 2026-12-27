@@ -42,7 +42,7 @@ public partial class MainWindow
     }
 
     static IEnumerable<Element> GroupElements(Project p, int g) =>
-        p.Elements.Where(e => (p.Groups.Count == 0 || e.Group == g) && e.Error == null && e.Polygon.Count >= 3);
+        p.Pieces.Where(e => (p.Groups.Count == 0 || e.Group == g) && e.Error == null && e.Polygon.Count >= 3);
 
     static bool SectionCrosses(CrossSection s, List<Element> els)
     {

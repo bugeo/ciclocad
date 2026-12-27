@@ -34,7 +34,7 @@ public static partial class Regression
         // riempie lo stack senza buchi, sovrapposizioni né uscite
         void Full(Editor ed, Element s, string what)
         {
-            var ks = Kids(ed, s); var sg = G(s.Polygon);
+            var ks = Kids(ed, s).Where(e => !(e.Optional && e.Error != null)).SelectMany(e => (e.Parts ?? new()).Prepend(e)).ToList(); var sg = G(s.Polygon);
             double sum = 0, over = 0; bool valid = true;
             NetTopologySuite.Geometries.Geometry? un = null;
             foreach (var k in ks)
@@ -146,6 +146,91 @@ public static partial class Regression
                 ed.Selected = s; ed.StartEditLine(); ed.FinishEditLine();
                 ed.Selected = Kids(ed, s)[1]; Ok(!ed.CanAddAlongside && ed.EditableLine() == null && !Editor.CanCut(ed.Selected) && !ed.CanAddVariator, "elemento dello stack: niente taglio, affianca, linea");
                 _ = Kids(ed, s).Sum(e => e.StallMarkings().Count + e.BusMarkings().Count);
+            }
+        });
+        run("stack: opzionali, calcolo", () =>
+        {
+            log("stack: opzionali, calcolo");
+            StackLayout Lay(params (double s, double w)[] p)
+            {
+                var l = new StackLayout();
+                for (int i = 0; i + 1 < p.Length; i++)
+                    for (double s = p[i].s; s < p[i + 1].s - 1e-9; s += 0.25) { double w = p[i].w + (p[i + 1].w - p[i].w) * (s - p[i].s) / (p[i + 1].s - p[i].s); l.Rungs.Add(new StackRung(new V2(s, 0), new V2(s, w), w, s)); }
+                var e = p[^1]; l.Rungs.Add(new StackRung(new V2(e.s, 0), new V2(e.s, e.w), e.w, e.s)); return l;
+            }
+            string Runs(StackPlan p, int i) { var o = new List<string>(); int k = p.Gap.Length; for (int j = 0; j < k; j++) if (p.Cut[i, j] >= 1) { int a = j; while (j + 1 < k && p.Cut[i, j + 1] >= 1) j++; o.Add($"{a * 0.25:0.0}-{j * 0.25:0.0}"); } return o.Count == 0 ? "mai" : string.Join(",", o); }
+            // strettoia tra 40 e 60: il delta − vuoto vale la larghezza indicata, non la striscia minima
+            var it = new[] { StackItem.Of(2, null, null), StackItem.Of(2, null, null, true), StackItem.Of(6, null, null) };
+            var pl = StackCalc.Plan(Lay((0, 11), (30, 11), (40, 9), (60, 9), (70, 11), (100, 11)), it, true);
+            log($"  strettoia: soppresso {Runs(pl, 1)}"); Ok(Runs(pl, 1) == "35.3-64.8" && pl.Gap.All(g => Math.Abs(g) < 1e-9), "soppresso solo dove manca spazio, senza vuoti");
+            Ok(pl.Range[1].min >= 2 - 1e-9 && pl.Range[0].len > 99.9 && pl.Range[1].len is > 69 and < 72, "dove c'è è largo almeno quanto indicato");
+            // con il delta − si stringe fin dove può, poi sparisce
+            var pd = StackCalc.Plan(Lay((0, 11), (30, 11), (40, 8), (60, 8), (70, 11), (100, 11)), new[] { StackItem.Of(2, 0, null), StackItem.Of(2, 0.5, null, true), StackItem.Of(6, 0.5, null) }, true);
+            Ok(pd.Range[1].min >= 1.5 - 1e-9 && Runs(pd, 1) != "mai" && pd.Gap.All(g => Math.Abs(g) < 1e-9), "delta − rispettato prima di sopprimere");
+            // larghezza che oscilla attorno al limite: un solo tratto
+            var osc = StackCalc.Plan(Lay(Enumerable.Range(0, 60).Select(i => (20 + i * 1.0, i % 2 == 0 ? 9.9 : 10.1)).Prepend((0.0, 11.0)).Append((100.0, 11.0)).ToArray()), it, true);
+            log($"  oscillante: soppresso {Runs(osc, 1)}"); Ok(!Runs(osc, 1).Contains(',') && Runs(osc, 1) != "mai", "larghezza oscillante: un solo tratto");
+            // due opzionali: prima il più largo; tutti e due solo se serve
+            var two = new[] { StackItem.Of(1, 0, null, true), StackItem.Of(6, 0, null), StackItem.Of(2, 0, null, true) };
+            var p2 = StackCalc.Plan(Lay((0, 10), (20, 10), (30, 7.5), (50, 7.5), (60, 6.2), (90, 6.2), (110, 10), (130, 10)), two, true);
+            log($"  due opzionali: da 1 m {Runs(p2, 0)}, da 2 m {Runs(p2, 2)}"); Ok(p2.Gap.All(g => Math.Abs(g) < 1e-9) && p2.Range[0].len > p2.Range[2].len, "prima il più largo, l'altro solo se serve");
+            var p3 = StackCalc.Plan(Lay((0, 10), (30, 5), (60, 10)), two, true); Ok(Math.Abs(p3.Gap.Min() + 1) < 1e-6, "manca spazio anche senza opzionali: segnalato");
+            Ok(Runs(StackCalc.Plan(Lay((0, 5), (50, 5)), it, false), 1) == "mai", "senza «Ottimizza» non si sopprime");
+            var rnd = new Random(9); bool all = true;
+            for (int q = 0; q < 300; q++)
+            {
+                int n = rnd.Next(1, 6); double? D() => rnd.Next(3) switch { 0 => null, 1 => 0, _ => rnd.NextDouble() * 2 };
+                var a = Enumerable.Range(0, n).Select(_ => StackItem.Of(0.3 + rnd.NextDouble() * 5, D(), D(), rnd.Next(2) == 0)).ToList(); double S = a.Sum(z => z.W);
+                var ly = Lay(Enumerable.Range(0, 9).Select(i => (i * 12.0, S * (0.4 + rnd.NextDouble()))).ToArray()); var r = StackCalc.Plan(ly, a, true);
+                for (int j = 0; j < r.Gap.Length; j++)
+                {
+                    double sum = 0; for (int i = 0; i < n; i++) { sum += r.W[i, j]; all &= r.W[i, j] >= -1e-9 && (r.Cut[i, j] < 1 || r.W[i, j] < 1e-9) && (r.Cut[i, j] > 0 || r.W[i, j] >= (a[i].Opt ? a[i].Need : a[i].Lo) - 1e-6); }
+                    all &= Math.Abs(sum + r.Gap[j] - ly.Rungs[j].W) < 1e-6;
+                }
+            }
+            Ok(all, "300 stack casuali: somma, minimi e soppressioni coerenti");
+        });
+        run("stack: opzionali, disegno", () =>
+        {
+            foreach (bool curve in new[] { false, true })
+            {
+                log($"stack: opzionali, disegno, curva={curve}");
+                double Y(double x) => curve ? 15 * Math.Sin(x / 40) : 0; double Wd(double x) => 15 - 5 * Math.Exp(-Math.Pow((x - 60) / 12, 2));
+                var xs = Enumerable.Range(0, 41).Select(i => i * 3.0).ToArray();
+                var ed = New(); var s = Two(ed, xs.Select(x => (x, Y(x))).ToArray(), xs.Select(x => (x, Y(x) + Wd(x))).ToArray());
+                foreach (var t in new[] { ElementType.Marciapiede, ElementType.Carreggiata, ElementType.Aiuola }) ed.AddToStack(s, 1, 99, t);
+                ed.AddToStack(s, -1, 0, ElementType.Marciapiede); ed.AddToStack(s, -1, 1, ElementType.Parcheggio);
+                foreach (var e in Kids(ed, s)) { e.Width = e.Type switch { ElementType.Carreggiata => 6, ElementType.Aiuola => 1.5, _ => 2 }; }
+                var pk = Kids(ed, s).First(e => e.IsParking); var au = Kids(ed, s).First(e => e.Type == ElementType.Aiuola);
+                ed.ApplyStack(s, Kids(ed, s).Select(e => (e.Id, e.Width, (double?)(e.Type == ElementType.Aiuola ? null : 0.2), (double?)null, e == pk || e == au)), true);
+                log($"  parcheggio in {1 + (pk.Parts?.Count ?? 0)} tratti, presente {F(pk.StackPresent)} su {F(s.Stack!.Length)}, posti {pk.AllStalls}; aiuola in {1 + (au.Parts?.Count ?? 0)} tratti {F(au.StackPresent)}");
+                Full(ed, s, "interrotto"); Ok(pk.Parts?.Count == 1 && au.StackPresent >= pk.StackPresent && s.Stack.Issues.Count == 0, "parcheggio interrotto in due, l'aiuola resta di più, nessun segnale");
+                Ok(pk.Metrics.WMin >= 1.8 - 1e-6 && pk.Parts![0].Metrics.WMin >= 1.8 - 1e-6, "larghezza minima rispettata nei due tratti");
+                double Out(Element e) { var g = G(e.Polygon); return e.StallMarkings().SelectMany(l => l).Max(v => g.Distance(new NetTopologySuite.Geometries.Point(v.X, v.Y))); }
+                log($"  stalli fuori dal contorno: {F(Out(pk))} {F(Out(pk.Parts![0]))}");
+                Ok(pk.AllStalls > 8 && Math.Max(Out(pk), Out(pk.Parts![0])) < (curve ? 0.72 : 0.12) && pk.StallMarkings().Count > 2, "stalli solo dove il parcheggio c'è a larghezza piena");
+                // (nel caso curvo le testate sono oblique: gli stalli sporgono di 0,7 m anche con l'elemento intero)
+                // dentro la strettoia: clic, sezione
+                var mid = new V2(60, Y(60) + 8); Ok(ed.ElementAt(mid) is { } em && em != pk && em.InStack, "clic nella strettoia");
+                var c1 = G(pk.Parts![0].Polygon).InteriorPoint; Ok(ed.ElementAt(new V2(c1.X, c1.Y)) == pk, "clic sul secondo tratto: è lo stesso elemento");
+                ed.Mode = Mode.PickSection; ed.ClickSection(new V2(c1.X, c1.Y), 0.1); var se = ed.Project.Sections[^1];
+                var rc = SectionCalc.Compute(se, ed.Project, ed.Data); Ok(se.ElementId == s.Id && rc.Pieces.Any(q => q.Element?.Real == pk), "sezione sul secondo tratto: il parcheggio c'è");
+                ed.ClickSection(mid, 0.1); ed.Mode = Mode.PickSection; ed.ClickSection(mid, 0.1); var sm = ed.Project.Sections[^1];
+                rc = SectionCalc.Compute(sm, ed.Project, ed.Data); Ok(rc.Pieces.All(q => q.Element?.Real != pk) && Math.Abs(rc.ElementsWidth - sm.Length) < 0.05, "sezione nella strettoia: il parcheggio non c'è e non restano vuoti");
+                // salvataggio: il flag resta, i tratti si ricalcolano
+                string js = ProjectFile.ToJson("x", ed.Project, ed.Data); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate();
+                var pk2 = p2.Find(pk.Id)!; Ok(pk2.Optional && pk2.Parts?.Count == 1 && Math.Abs(pk2.AllMetrics.Area - pk.AllMetrics.Area) < 0.01 && ProjectFile.ToJson("x", p2, ed.Data) == js, "salvato e riaperto uguale");
+                Ok(js.Split(new[] { "\"Optional\": true", "\"Optional\":true" }, StringSplitOptions.None).Length == 3 && !js.Contains("\"Optional\": false"), "il flag si scrive solo se acceso");
+                // esportazioni
+                string tmp = Path.GetTempFileName();
+                CsvWriter.Write(tmp, ed.Project); var csv = File.ReadAllLines(tmp); Ok(csv.Count(l => l.StartsWith(pk.Name)) == 2, "CSV: una riga per tratto"); File.Delete(tmp);
+                Export3D.BuildScene(ed.Project, null, new Export3DOptions(), out int nE, out _, out _); Ok(nE >= ed.Project.Built.Count() - 1, $"3D: {nE} volumi");
+                // spento il flag torna intero (e lo spazio manca)
+                ed.Selected = pk; ed.SetSelectedOptional(false); ed.Selected = au; ed.SetSelectedOptional(false); log($"  stalli fuori, elemento intero: {F(Out(pk))}");
+                Ok(pk.Parts == null && pk.FullSpan == null && Math.Abs(pk.StackPresent - s.Stack!.Length) < 0.01 && s.Stack.Issues.Any(q => q.Gap < 0), "flag spento: elemento intero, spazio mancante segnalato");
+                // opzionale che non ci sta mai, poi torna
+                ed.Selected = pk; ed.SetSelectedOptional(true); double w0 = pk.Width; ed.SetSelectedWidth(9); Ok(pk.Error != null && pk.Polygon.Count == 0, "mai abbastanza spazio: soppresso ovunque"); Full(ed, s, "soppresso ovunque");
+                ed.Selected = pk; ed.SetSelectedWidth(w0); Ok(pk.Error == null && pk.Polygon.Count > 3, "torna quando c'è spazio"); Full(ed, s, "tornato");
             }
         });
         run("stack: aggiunte e gruppi", () =>

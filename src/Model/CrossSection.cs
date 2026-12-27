@@ -52,6 +52,14 @@ public class CrossSection
         A = f.p + f.n * OffA; B = f.p + f.n * OffB;
     }
 
+    /// <summary>Appoggia la sezione a un altro elemento, lasciandola dov'è.</summary>
+    public void MoveTo(Element el)
+    {
+        if (el.Guide.Count < 2) return;
+        var pr = PL.Project(el.Guide, (A + B) * 0.5); var n = PL.TangentAt(el.Guide, pr.Station).LeftNormal;
+        ElementId = el.Id; T = pr.Station; OffA = V2.Dot(A - pr.Point, n); OffB = V2.Dot(B - pr.Point, n);
+    }
+
     public double Length => V2.Dist(A, B);
     /// <summary>Direzione in cui guarda chi osserva la sezione (unitaria, in pianta).</summary>
     public V2 ViewDir { get { var d = (B - A).Norm(); var n = d.LeftNormal; return Flip ? n * -1 : n; } }
@@ -147,9 +155,10 @@ public static class SectionCalc
         }
 
         var raw = new List<(Element e, int order, double a, double b)>();
-        for (int k = 0; k < p.Elements.Count; k++)
+        var pieces = p.Pieces.ToList();
+        for (int k = 0; k < pieces.Count; k++)
         {
-            var e = p.Elements[k];
+            var e = pieces[k];
             if (e.Error != null || e.Polygon.Count < 3 || !p.IsShown(e) || e.IsTree || e.IsContainer) continue;   // strada e stack contengono la sezione, non sono una fascia   // le chiome non sono una fascia della strada
             // la carreggiata si dipinge per prima: sta sotto agli altri elementi anche se disegnata dopo
             int ord = e.Type == ElementType.Carreggiata ? k - 1_000_000 : k;

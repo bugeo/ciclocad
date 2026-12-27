@@ -170,7 +170,7 @@ public partial class Editor
         (Element, int)? best = null; double bd = 0.05;
         foreach (var e in Project.Shown)
         {
-            if (e.Error != null || e.Mode != ElementMode.Offset || e.Outer.Count < 2) continue;
+            if (e.Error != null || e.Whole != null || e.Mode != ElementMode.Offset || e.Outer.Count < 2) continue;
             foreach (int sd in e.Centered ? new[] { 1, -1 } : new[] { 1 })
             {
                 var line = Project.SideLine(e, sd);

@@ -450,11 +450,12 @@ public static class Export3D
             if (o.FullStallsOnly && e.HasStalls)
             {
                 // il parcheggio finisce con l'ultimo stallo intero: lo spezzone oltre non si disegna
+                var gl = e.FullSpan != null ? e.RefLine : e.Guide;   // un tratto con i raccordi: gli stalli stanno solo dove è largo
                 double L = PL.Length(e.Guide), Lf = e.FullStallsLength;
                 if (Lf < 0.5) continue;
                 if (Lf < L - 1e-3)
                 {
-                    var sub = PL.Sub(e.Guide, 0, Lf);
+                    var sub = PL.Sub(gl, 0, Lf);
                     var keep = Gf.CreateLineString(sub.Select(q => new Coordinate(q.X, q.Y)).ToArray())
                         .Buffer(e.MaxProfileWidth + 1, new NetTopologySuite.Operation.Buffer.BufferParameters { EndCapStyle = NetTopologySuite.Operation.Buffer.EndCapStyle.Flat });
                     geom = Valid(geom.Intersection(keep));

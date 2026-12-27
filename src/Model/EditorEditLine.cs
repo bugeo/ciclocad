@@ -570,7 +570,7 @@ public partial class Editor
         // modificando la linea di uno stack non ci si aggancia ai suoi elementi: si muovono con lui
         int busyStack = Project.FindEdge(busy) is { Owner: >= 0 } bo && Project.Find(bo.Owner) is { IsStack: true } bs ? bs.Id : -1;
         foreach (var el in Project.Shown)
-            if (el.StackId != busyStack && el.Error == null && el.Polygon.Count >= 3 && !(el.Base.Kind == EdgeKind.Road && el.Base.Id == busy))
+            if (el.StackId != busyStack && el.Whole == null && el.Error == null && el.Polygon.Count >= 3 && !(el.Base.Kind == EdgeKind.Road && el.Base.Id == busy))
                 yield return (new Ring { Pts = el.Polygon, Closed = true, Box = BBox.Of(el.Polygon) }, "el:" + el.Id);
         foreach (var e in Project.Edges)
         {

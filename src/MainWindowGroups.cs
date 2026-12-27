@@ -72,7 +72,7 @@ public partial class MainWindow
         var p = _ed.Project;
         if (_ed.FindGroup(_ed.CurrentGroup) == null) _ed.CurrentGroup = 0;
         var gq = (GroupSearch.Text ?? "").Trim();
-        var sig = gq + "§" + _ed.CurrentGroup + "/" + _ed.AssignGroup + "#" + string.Join("|", p.Groups.Select(g => $"{g.Id},{g.Name},{g.Visible},{g.Color},{p.Elements.Count(e => e.Group == g.Id)},{p.Elements.Where(e => e.Group == g.Id).Sum(e => e.StallCount)}"));
+        var sig = gq + "§" + _ed.CurrentGroup + "/" + _ed.AssignGroup + "#" + string.Join("|", p.Groups.Select(g => $"{g.Id},{g.Name},{g.Visible},{g.Color},{p.Elements.Count(e => e.Group == g.Id)},{p.Elements.Where(e => e.Group == g.Id).Sum(e => e.AllStalls)}"));
         if (sig == _groupSig) return;
         // mentre si scrive il nome non si ricostruisce l'elenco (finita la modifica, _editGroupId torna 0 e si ridisegna subito)
         if (_editGroupId != 0 && GroupList.Children.OfType<Border>().Select(b => b.Child).OfType<Grid>().SelectMany(x => x.Children).OfType<TextBox>().Any(t => t.IsFocused)) return;
@@ -198,7 +198,7 @@ public partial class MainWindow
             int nEl = p.Elements.Count(e => e.Group == g.Id);
             line2.Children.Add(Badge($"E{nEl}", "#33808A99", nEl == 1 ? "1 elemento nel gruppo" : $"{nEl} elementi nel gruppo"));
             // posti auto dei parcheggi del gruppo: P1, P10…
-            int stalls = p.Elements.Where(e => e.Group == g.Id).Sum(e => e.StallCount);
+            int stalls = p.Elements.Where(e => e.Group == g.Id).Sum(e => e.AllStalls);
             if (stalls > 0)
             {
                 var park = Badge($"P{stalls}", "#336E9BC9", stalls == 1 ? "1 posto auto nei parcheggi del gruppo" : $"{stalls} posti auto nei parcheggi del gruppo");

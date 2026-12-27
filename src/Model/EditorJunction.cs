@@ -46,7 +46,7 @@ public partial class Editor
     public JunctionLeg? JunctionLegAt(V2 w, double tol)
     {
         JunctionLeg? best = null; double bd = double.MaxValue, ba = double.MaxValue;
-        foreach (var e in Project.Shown.Where(Junction.CanJoin).Where(e => !ReferenceEquals(e, JunctionTarget)))
+        foreach (var e in Project.Shown.Where(Junction.CanJoin).Where(e => e.Whole == null && !ReferenceEquals(e, JunctionTarget)))
         {
             if (Junction.PickLeg(e, w, tol) is not { } l || Junction.CapOf(Project, l) is not { } c) continue;
             double d = PL.Project(new List<V2> { c.A, c.B }, w).Distance;

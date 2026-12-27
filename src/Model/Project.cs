@@ -167,7 +167,7 @@ public partial class Element
     public int RefSide { get; set; }
     bool AxisRef => Centered && RefSide != 0 && Inner.Count >= 2 && Outer.Count >= 2;
     /// <summary>Linea di riferimento per stalli e segnaletica: la guida, o con l'interasse disegnato da un bordo quel bordo.</summary>
-    public List<V2> RefLine => AxisRef ? (RefSide > 0 ? Inner : Outer) : Guide;
+    public List<V2> RefLine => FullSpan != null ? _fullLine! : AxisRef ? (RefSide > 0 ? Inner : Outer) : Guide;
     /// <summary>Lato dell'elemento rispetto alla linea di riferimento (come «Side» per un bordo).</summary>
     public int RefSign => AxisRef ? -RefSide : Side;
     /// <summary>Interasse senza bordo di riferimento (metà per parte).</summary>
@@ -175,7 +175,7 @@ public partial class Element
     /// <summary>Larghezza alla progressiva s della linea di riferimento.</summary>
     public double RefWidthAt(double s)
     {
-        if (!AxisRef) return WidthAt(s);
+        if (!AxisRef) return WidthAt(FullSpan is { } fs ? fs.a + s : s);
         double lr = PL.Length(RefLine), lg = PL.Length(Guide);
         return WidthAt(lr > 1e-6 ? Math.Clamp(s * lg / lr, 0, lg) : s);
     }
@@ -351,7 +351,7 @@ public partial class Element
         c.Variators = Variators.Select(v => new SectionVariator { T1 = v.T1, T2 = v.T2, Delta = v.Delta, DivDelta = v.DivDelta }).ToList();
         c.Legs = Legs.Select(l => new JunctionLeg { El = l.El, End = l.End, X = l.X, Y = l.Y }).ToList();
         c.Inner = new(); c.Guide = new(); c.Outer = new(); c.Polygon = new(); c.Metrics = new();
-        c.LabelCache = null; c.LabelKey = null; c._divCache = null; c.Stack = null; c.StackW = null;
+        c.LabelCache = null; c.LabelKey = null; c._divCache = null; c.Stack = null; c.StackW = null; c.Parts = null; c.Whole = null;
         return c;
     }
     /// <summary>Aiuola: gli alberi dei livelli di base che ci cadono dentro restano (sì, se non indicato).</summary>
@@ -468,7 +468,7 @@ public partial class Element
                 return (int)Math.Floor(Metrics.Area / (Math.Max(1.5, StallWidth) * 5.0));
             }
             double step = Math.Max(0.5, StallLength);
-            var line = Guide.Count >= 2 ? Guide : Inner;
+            var line = FullSpan != null ? RefLine : Guide.Count >= 2 ? Guide : Inner;
             if (Mode != ElementMode.Polygon && line.Count >= 2) return (int)Math.Floor((PL.Length(line) + 0.25) / step);
             return (int)Math.Floor(Metrics.Area / (2.0 * step));
         }
@@ -575,7 +575,7 @@ public partial class Element
     public List<SectionVariator> Variators { get; set; } = new();
 
     /// <summary>Progressive in cui la larghezza cambia andamento (punti del profilo e capi dei variatori).</summary>
-    public IEnumerable<double> WidthBreaks => StackW != null ? StackW.Select(x => x.t) : Profile.Select(x => x.T).Concat(Variators.SelectMany(v => new[] { v.T1, v.T2 }));
+    public IEnumerable<double> WidthBreaks => StackW != null ? FullSpan is { } fs ? StackW.Select(x => x.t - fs.a).Where(t => t > 0 && t < fs.b - fs.a) : StackW.Select(x => x.t) : Profile.Select(x => x.T).Concat(Variators.SelectMany(v => new[] { v.T1, v.T2 }));
 
     /// <summary>Distanze (con segno, + a sinistra della linea) dei due lati dell'elemento alla progressiva t.</summary>
     public double LoAt(double t, double? w = null) => (Side - 1) / 2.0 * (w ?? WidthAt(t));
@@ -767,7 +767,9 @@ public class Project
     public HashSet<ElementType> HiddenTypes { get; } = new();
     public bool IsShown(Element e) => !HiddenTypes.Contains(e.Type) && IsShownByGroup(e);
     bool IsShownByGroup(Element e) => OnlyGroup is { } og ? e.Group == og || OnlyGroupWithBase && e.Group == 0 : e.Group == 0 || Groups.FirstOrDefault(g => g.Id == e.Group) is not { Visible: false };
-    public IEnumerable<Element> Shown => Elements.Where(IsShown);
+    public IEnumerable<Element> Shown => Pieces.Where(IsShown);
+    /// <summary>Tutti gli elementi, con i tratti separati di quelli interrotti (opzionali di uno stack).</summary>
+    public IEnumerable<Element> Pieces => Elements.SelectMany(e => e.Parts is { } ps ? ps.Prepend(e) : new[] { e });
     /// <summary>Elementi visibili da costruire: tutti tranne le strade e gli stack (che contengono gli altri).</summary>
     public IEnumerable<Element> Built => Shown.Where(e => !e.IsContainer);
     /// <summary>La strada sotto il punto (la più piccola se più d'una), per le regole delle verifiche.</summary>
@@ -883,7 +885,7 @@ public class Project
         Overlaps.Clear(); OverlapPairs.Clear();
         var gf = NetTopologySuite.NtsGeometryServices.Instance.CreateGeometryFactory();
         var items = new List<(Element e, NetTopologySuite.Geometries.Geometry g)>();
-        foreach (var e in Elements)
+        foreach (var e in Pieces)
         {
             if (e.Error != null || e.Polygon.Count < 3 || e.IsTree || !IsShown(e)
                 || e.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione || e.IsContainer) continue;

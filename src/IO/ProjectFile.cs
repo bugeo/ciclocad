@@ -185,6 +185,8 @@ public static class ProjectFile
         public double? DeltaMinus { get; set; }
         /// <summary>Stack con le larghezze adattate allo spazio.</summary>
         public bool? Optimized { get; set; }
+        /// <summary>Elemento di uno stack che si può sopprimere dove manca lo spazio.</summary>
+        public bool? Optional { get; set; }
     }
     public class RoadRulesDto
     {
@@ -283,6 +285,7 @@ public static class ProjectFile
                 Reverse = e.Reverse ? true : null,
                 StackId = e.InStack ? e.StackId : null, StackSide = e.InStack ? e.StackSide : null, StackIndex = e.InStack ? e.StackIndex : null,
                 DeltaPlus = e.InStack ? e.DeltaPlus : null, DeltaMinus = e.InStack ? e.DeltaMinus : null, Optimized = e.IsStack && e.Optimized ? true : null,
+                Optional = e.InStack && e.Optional ? true : null,
                 Road = e.IsRoad ? new RoadRulesDto { Category = e.RoadCategory, Speed = e.RoadSpeed, OneWay = e.RoadOneWay, Bus = e.RoadBus, Ztl = e.RoadZtl } : null
             }).ToList()
         };
@@ -376,7 +379,7 @@ public static class ProjectFile
                 OneWay = d.OneWay ?? d.Type == ElementType.Corsia,
                 Reverse = d.Reverse ?? false,
                 StackId = d.StackId ?? 0, StackSide = d.StackSide ?? 1, StackIndex = d.StackIndex ?? 0,
-                DeltaPlus = d.DeltaPlus, DeltaMinus = d.DeltaMinus, Optimized = d.Optimized ?? false,
+                DeltaPlus = d.DeltaPlus, DeltaMinus = d.DeltaMinus, Optimized = d.Optimized ?? false, Optional = d.Optional ?? false,
                 RoadCategory = d.Road?.Category ?? RoadCategory.F, RoadSpeed = d.Road?.Speed is > 0 ? d.Road.Speed : 50,
                 RoadOneWay = d.Road?.OneWay ?? false, RoadBus = d.Road?.Bus ?? false, RoadZtl = d.Road?.Ztl ?? false,
                 Legs = d.Legs?.Where(a => a.Length >= 4).Select(a => new JunctionLeg { El = (int)a[0], End = (int)a[1], X = a[2] - origin.X, Y = a[3] - origin.Y }).ToList() ?? new()

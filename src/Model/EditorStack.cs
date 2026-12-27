@@ -57,12 +57,15 @@ public partial class Editor
     }
 
     /// <summary>Imposta larghezze e delta di tutti gli elementi dello stack e lo ottimizza (o torna alle larghezze indicate).</summary>
-    public void ApplyStack(Element stack, IEnumerable<(int id, double w, double? minus, double? plus)> values, bool optimize)
+    public void ApplyStack(Element stack, IEnumerable<(int id, double w, double? minus, double? plus)> values, bool optimize) =>
+        ApplyStack(stack, values.Select(v => (v.id, v.w, v.minus, v.plus, Project.Find(v.id)?.Optional ?? false)), optimize);
+
+    public void ApplyStack(Element stack, IEnumerable<(int id, double w, double? minus, double? plus, bool optional)> values, bool optimize)
     {
-        foreach (var (id, w, minus, plus) in values)
+        foreach (var (id, w, minus, plus, optional) in values.ToList())
             if (Project.Find(id) is { } c && c.StackId == stack.Id)
             {
-                c.Width = Math.Max(0.05, w);
+                c.Width = Math.Max(0.05, w); c.Optional = optional;
                 c.DeltaMinus = minus is { } a ? Math.Max(0, a) : null; c.DeltaPlus = plus is { } b ? Math.Max(0, b) : null;
             }
         stack.Optimized = optimize;
@@ -80,6 +83,15 @@ public partial class Editor
         minus = minus is { } a ? Math.Max(0, a) : null; plus = plus is { } b ? Math.Max(0, b) : null;
         if (e.DeltaMinus == minus && e.DeltaPlus == plus) return;
         e.DeltaMinus = minus; e.DeltaPlus = plus;
+        Project.Regenerate();
+        Message = CurrentStack is { } s && StackProblem(s) is { } why ? $"{s.Name}: {why}" : "";
+        NotifyAll();
+    }
+
+    public void SetSelectedOptional(bool on)
+    {
+        if (Selected is not { InStack: true } e || e.Optional == on) return;
+        e.Optional = on;
         Project.Regenerate();
         Message = CurrentStack is { } s && StackProblem(s) is { } why ? $"{s.Name}: {why}" : "";
         NotifyAll();

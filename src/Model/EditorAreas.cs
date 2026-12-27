@@ -27,7 +27,7 @@ public partial class Editor
     /// <summary>L'elemento sotto il punto: il più piccolo (sulla mappa sta sopra agli altri).</summary>
     public Element? ElementAt(V2 w) =>
         Project.Shown.Where(e => e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, w))
-            .OrderByDescending(e => e.Under).ThenBy(e => e.Metrics.Area).FirstOrDefault();   // strada e carreggiata stanno sotto
+            .OrderByDescending(e => e.Under).ThenBy(e => e.Metrics.Area).FirstOrDefault()?.Real;   // strada e carreggiata stanno sotto
 
     static Polygon? ToPoly(IReadOnlyList<V2> ring)
     {

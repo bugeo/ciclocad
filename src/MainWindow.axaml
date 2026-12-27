@@ -823,6 +823,7 @@
                           <TextBox x:Name="DeltaMinusBox" Grid.Row="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Di quanto può restringersi: vuoto = quanto serve, 0 = non si può comprimere" />
                           <TextBox x:Name="DeltaPlusBox" Grid.Row="1" Grid.Column="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Di quanto può allargarsi: vuoto = quanto serve, 0 = non si può allargare" />
                         </Grid>
+                        <CheckBox x:Name="StackOptionalCheck" Content="Opzionale" FontSize="12.5" ToolTip.Tip="Nei tratti in cui non c'è spazio per tutti gli elementi, questo viene soppresso (solo lì)" />
                         <TextBlock x:Name="StackItemInfo" Classes="note" TextWrapping="Wrap" />
                         <Button x:Name="SelectStackBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Seleziona lo stack" />
                       </StackPanel>

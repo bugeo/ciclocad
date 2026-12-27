@@ -27,6 +27,7 @@ public partial class MainWindow
         MapOptimizeBtn.Click += async (_, _) => await ShowOptimize();
         StackOptimizeBtn.Click += async (_, _) => await ShowOptimize();
         OptimizeStackMenu.Click += async (_, _) => await ShowOptimize();
+        StackOptionalCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedOptional(StackOptionalCheck.IsChecked == true); };
         SelectStackBtn.Click += (_, _) => { if (_ed.CurrentStack is { } st) _ed.Select(st); Map.Focus(); };
         foreach (var b in new[] { DeltaMinusBox, DeltaPlusBox })
         {
@@ -61,7 +62,9 @@ public partial class MainWindow
             if (!DeltaMinusBox.IsFocused) DeltaMinusBox.Text = NumText(s.DeltaMinus);
             if (!DeltaPlusBox.IsFocused) DeltaPlusBox.Text = NumText(s.DeltaPlus);
             bool opt = _ed.CurrentStack is { Optimized: true };
-            StackItemInfo.Text = opt ? $"Larghezza effettiva: da {M(s.Metrics.WMin)} a {M(s.Metrics.WMax)}." : "Lo stack non è ancora ottimizzato: l'elemento ha la larghezza indicata.";
+            StackOptionalCheck.IsChecked = s.Optional;
+            var am = s.AllMetrics; double full = _ed.CurrentStack?.Stack?.Length ?? 0;
+            StackItemInfo.Text = opt ? s.Error != null ? "" : $"Larghezza effettiva: da {M(am.WMin)} a {M(am.WMax)}." + (s.StackPresent < full - 0.01 ? $" Presente per {M(s.StackPresent)} su {M(full)}: altrove non c'è spazio." : "") : "Lo stack non è ancora ottimizzato: l'elemento ha la larghezza indicata.";
         }
         if (s.IsStack)
         {
@@ -98,12 +101,12 @@ public partial class MainWindow
         var kids = StackCalc.Items(_ed.Project, st);
         var dlg = new Window { Title = "Ottimizza stack", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
-        var rows = new List<(Element e, TextBox w, TextBox minus, TextBox plus, TextBlock res)>();
-        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("250,96,96,96,150"), ColumnSpacing = 8, RowSpacing = 6 };
+        var rows = new List<(Element e, TextBox w, TextBox minus, TextBox plus, CheckBox opt, TextBlock res)>();
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("250,96,96,96,72,150"), ColumnSpacing = 8, RowSpacing = 6 };
         void Put(Control c, int r, int col) { Grid.SetRow(c, r); Grid.SetColumn(c, col); table.Children.Add(c); }
         void Row() => table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         Row();
-        string[] heads = { "Elemento (da sinistra a destra)", "Larghezza", "Delta −", "Delta +", "Risultato" };
+        string[] heads = { "Elemento (da sinistra a destra)", "Larghezza", "Delta −", "Delta +", "Opzionale", "Risultato" };
         for (int i = 0; i < heads.Length; i++)
             Put(new TextBlock { Text = heads[i], Foreground = Res("TextSecondary"), FontSize = 12, HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Center }, 0, i);
         foreach (var e in kids)
@@ -120,26 +123,28 @@ public partial class MainWindow
             }, r, 0);
             TextBox Box(double? v, string? hint) => new() { Text = NumText(v), PlaceholderText = hint, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
             var row = (e, w: Box(e.Width, null), minus: Box(e.DeltaMinus, "libero"), plus: Box(e.DeltaPlus, "libero"),
-                res: new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold });
-            Put(row.w, r, 1); Put(row.minus, r, 2); Put(row.plus, r, 3); Put(row.res, r, 4);
+                opt: new CheckBox { IsChecked = e.Optional, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) },
+                res: new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, FontWeight = FontWeight.SemiBold });
+            ToolTip.SetTip(row.opt, "Dove non c'è spazio per tutti, questo elemento viene soppresso (solo in quel tratto)");
+            Put(row.w, r, 1); Put(row.minus, r, 2); Put(row.plus, r, 3); Put(row.opt, r, 4); Put(row.res, r, 5);
             rows.Add(row);
         }
 
         var strip = new Grid { Height = 46, ClipToBounds = true };
-        var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 700, HorizontalAlignment = HorizontalAlignment.Left };
+        var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 780, HorizontalAlignment = HorizontalAlignment.Left };
         var go = new Button { Content = "Ottimizza", MinWidth = 110, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
         go.Classes.Add("primary");
 
-        List<(int id, double w, double? minus, double? plus)>? Read()
+        List<(int id, double w, double? minus, double? plus, bool opt)>? Read()
         {
-            var res = new List<(int, double, double?, double?)>(); bool ok = true;
-            foreach (var (e, w, m, p, _) in rows)
+            var res = new List<(int, double, double?, double?, bool)>(); bool ok = true;
+            foreach (var (e, w, m, p, o, _) in rows)
             {
                 bool a = ReadNum(w.Text, out var vw) && vw is >= 0.05 and <= 200, b = ReadNum(m.Text, out var vm), c = ReadNum(p.Text, out var vp);
                 w.Classes.Set("bad", !a); m.Classes.Set("bad", !b); p.Classes.Set("bad", !c);
                 foreach (var (box, good) in new[] { (w, a), (m, b), (p, c) }) if (good) box.ClearValue(TextBox.ForegroundProperty); else box.Foreground = Brushes.IndianRed;
                 ok &= a && b && c;
-                if (ok) res.Add((e.Id, vw!.Value, vm is { } q ? Math.Abs(q) : null, vp is { } z ? Math.Abs(z) : null));   // «-0,5» nel delta − vale 0,5
+                if (ok) res.Add((e.Id, vw!.Value, vm is { } q ? Math.Abs(q) : null, vp is { } z ? Math.Abs(z) : null, o.IsChecked == true));   // «-0,5» nel delta − vale 0,5
             }
             return ok ? res : null;
         }
@@ -148,21 +153,25 @@ public partial class MainWindow
         {
             var v = Read(); go.IsEnabled = v != null;
             if (v == null) { msg.Text = "Controlla i numeri in rosso."; msg.Foreground = Brushes.IndianRed; return; }
-            var (ws, miss, exc) = StackCalc.Try(lay, v.Select(x => StackItem.Of(x.w, x.minus, x.plus)).ToList());
+            var plan = StackCalc.Plan(lay, v.Select(x => StackItem.Of(x.w, x.minus, x.plus, x.opt)).ToList(), true);
+            double miss = -plan.Gap.Append(0).Min(), exc = plan.Gap.Append(0).Max();
             strip.ColumnDefinitions.Clear(); strip.Children.Clear();
             for (int i = 0; i < rows.Count; i++)
             {
-                var (mn, mx) = ws[i];
-                rows[i].res.Text = mx - mn < 0.01 ? M(mx) : $"{mn.ToString("0.00", It)} – {M(mx)}";
+                var (mn, mx, len) = plan.Range[i]; bool part = len < lay.Length - 0.01;
+                rows[i].res.Text = len <= 0 ? "mai: non c'è spazio" : (mx - mn < 0.01 ? M(mx) : $"{mn.ToString("0.00", It)} – {M(mx)}")
+                    + (part ? $"\nper {len.ToString("0.0", It)} m su {lay.Length.ToString("0.0", It)}" : "");
                 strip.ColumnDefinitions.Add(new ColumnDefinition(Math.Max(0.05, (mn + mx) / 2), GridUnitType.Star));
                 var cell = new Border { Background = Brush.Parse(MapCanvas.Hex(kids[i].Type)), BorderBrush = Brushes.White, BorderThickness = new Thickness(i == 0 ? 0 : 1, 0, 0, 0), ClipToBounds = true,
                     Child = new TextBlock { Text = ((mn + mx) / 2).ToString("0.0", It), Foreground = Brushes.Black, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                if (part) cell.Opacity = len <= 0 ? 0.25 : 0.6;   // non c'è dappertutto
                 ToolTip.SetTip(cell, kids[i].Name);
                 Grid.SetColumn(cell, i); strip.Children.Add(cell);
             }
             bool bad = miss > 0.005 || exc > 0.005;
             msg.Foreground = bad ? Brushes.IndianRed : Brushes.SeaGreen;
-            msg.Text = !bad ? "✓ Gli elementi riempiono tutto lo stack rispettando i delta."
+            int nCut = plan.Range.Count(q => q.len < lay.Length - 0.01);
+            msg.Text = !bad ? "✓ Gli elementi riempiono tutto lo stack rispettando i delta" + (nCut > 0 ? ", con gli opzionali soppressi dove non c'è spazio." : ".")
                 : "✕ I delta non bastano dappertutto: " + string.Join(" e ", new[] { miss > 0.005 ? $"in alcuni punti mancano fino a {M(miss)}" : null, exc > 0.005 ? $"in alcuni punti avanzano fino a {M(exc)}" : null }.Where(x => x != null))
                   + ". I delta restano rispettati e quei tratti saranno evidenziati sulla mappa.";
         }
@@ -174,6 +183,7 @@ public partial class MainWindow
             for (int c = 0; c < 3; c++)
             {
                 int ri = i, ci = c;
+                if (c == 0) rows[i].opt.IsCheckedChanged += (_, _) => Refresh();
                 bx[c].TextChanged += (_, _) => Refresh();
                 bx[c].GotFocus += (s, _) => ((TextBox)s!).SelectAll();
                 bx[c].AddHandler(KeyDownEvent, (_, ke) =>
@@ -206,7 +216,8 @@ public partial class MainWindow
                     new TextBlock { Text = (lay.WMax - lay.WMin < 0.01 ? $"Largo {M(lay.WMax)}" : $"Largo da {M(lay.WMin)} a {M(lay.WMax)}") + $", lungo {M(lay.Length)}. Misure in metri.", Foreground = Res("TextSecondary") },
                     strip,
                     new ScrollViewer { MaxHeight = 430, Content = table },
-                    new TextBlock { Text = "Delta vuoto = può cambiare quanto serve. 0 = in quella direzione non cambia.", Foreground = Res("TextSecondary"), FontSize = 12 },
+                    new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 780, HorizontalAlignment = HorizontalAlignment.Left,
+                        Text = "Delta vuoto = può cambiare quanto serve. 0 = in quella direzione non cambia.\nOpzionale = l'elemento sparisce solo nei tratti in cui non stanno tutti alla larghezza indicata, meno il delta − se c'è.", Foreground = Res("TextSecondary"), FontSize = 12 },
                     msg, foot
                 }
             }

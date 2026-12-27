@@ -843,7 +843,7 @@ public partial class MapCanvas : Control
                 ctx.DrawGeometry(null, P(Range, 3, null, PenLineCap.Flat), Line(PL.Sub(bl, ed.DraftStart, ed.DraftEnd)));
             }
 
-            foreach (var ms in ed.MultiSel.Concat(ed.GroupSel))
+            foreach (var ms in ed.MultiSel.Concat(ed.GroupSel).SelectMany(q => (q.Parts ?? new()).Prepend(q)))
                 if (ms.Polygon.Count >= 3) ctx.DrawGeometry(MultiFill, P(SelBrush, 2.4), Line(ms.Polygon, true, true));
             foreach (var part in ed.AreaParts)
                 ctx.DrawGeometry(AreaFill, P(AreaStroke, 1.2, new DashStyle(new double[] { 4, 3 }, 0), PenLineCap.Flat), Line(part, true, true));
@@ -854,6 +854,7 @@ public partial class MapCanvas : Control
             {
                 ctx.DrawGeometry(null, P(SelBrush, 2), Line(sel.Polygon, true));
                 if (sel.Mode == ElementMode.Offset) ctx.DrawGeometry(null, P(SelBrush, 3.5), Line(sel.Outer));
+                foreach (var pt in sel.Parts ?? new()) { ctx.DrawGeometry(null, P(SelBrush, 2), Line(pt.Polygon, true)); ctx.DrawGeometry(null, P(SelBrush, 3.5), Line(pt.Outer)); }
             }
 
             // «Disegna 1 bordo»: anteprima dell'elemento per la freccia sotto il mouse

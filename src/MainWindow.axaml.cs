@@ -451,7 +451,7 @@ public partial class MainWindow : Window
     void SyncRows(Project p)
     {
         var eq = (ElemSearch.Text ?? "").Trim();
-        var shown = p.Shown.Where(e => Match(e.Name, eq) || Match(Element.TypeLabel(e.Type), eq)).OrderBy(e => e.Group == 0 ? int.MaxValue : p.Groups.FindIndex(g => g.Id == e.Group)).ToList();
+        var shown = p.Shown.Where(e => e.Whole == null).Where(e => Match(e.Name, eq) || Match(Element.TypeLabel(e.Type), eq)).OrderBy(e => e.Group == 0 ? int.MaxValue : p.Groups.FindIndex(g => g.Id == e.Group)).ToList();
         bool same = _rows.Count == shown.Count && _rows.Select(r => r.El).SequenceEqual(shown);
         if (!same)
         {
@@ -470,7 +470,7 @@ public partial class MainWindow : Window
         {
             var e = r.El;
             r.Name = e.Name + (e.Error != null ? "  ⚠" : "");
-            r.Area = e.Error == null ? M(e.Metrics.Area, "m²") : "—";
+            r.Area = e.Error == null ? M(e.AllMetrics.Area, "m²") : "—";
             r.Swatch = MapCanvas.Colors(e.Type).fill;
         }
     }
@@ -1174,8 +1174,8 @@ public partial class MainWindow : Window
                     StallBlueBtn.IsChecked = s.StallColor == StallColor.Blu;
                     StallWhiteBtn.IsChecked = s.StallColor == StallColor.Bianco;
                     StallYellowBtn.IsChecked = s.StallColor == StallColor.Giallo;
-                    int ns = s.StallCount;
-                    StallInfo.Text = s.StallLines ? $"circa {ns} stalli lungo {M(s.Metrics.Length)}" : "";
+                    int ns = s.AllStalls;
+                    StallInfo.Text = s.StallLines ? $"circa {ns} stalli lungo {M(s.AllMetrics.Length)}" : "";
                     StallInfo.IsVisible = s.StallLines;
                 }
                 SepPanel.IsVisible = s.Type == ElementType.Ciclopedonale && s.Mode != ElementMode.Polygon;
@@ -1295,11 +1295,12 @@ public partial class MainWindow : Window
                 SelTo.Value = (decimal)Math.Round(Math.Min(s.End, L), 2);
                 bool isPoly = s.Mode == ElementMode.Polygon;
                 MLenLabel.Text = isPoly ? "Perimetro" : "Estensione";
-                MLen.Text = M(s.Metrics.Length);
-                MArea.Text = M(s.Metrics.Area, "m²");
-                MWMin.Text = isPoly ? "—" : M(s.Metrics.WMin);
-                MWMax.Text = isPoly ? "—" : M(s.Metrics.WMax);
-                MWMean.Text = isPoly ? "—" : M(s.Metrics.WMean);
+                var sm = s.AllMetrics;   // un opzionale interrotto: tutti i suoi tratti
+                MLen.Text = M(sm.Length);
+                MArea.Text = M(sm.Area, "m²");
+                MWMin.Text = isPoly ? "—" : M(sm.WMin);
+                MWMax.Text = isPoly ? "—" : M(sm.WMax);
+                MWMean.Text = isPoly ? "—" : M(sm.WMean);
             }
 
             _totals.Clear();

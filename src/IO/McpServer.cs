@@ -470,7 +470,7 @@ public static class McpServer
             case "totali":
                 Need();
                 return Ed.Project.Elements.Where(e => e.Error == null).GroupBy(e => e.Type)
-                    .Select(g => new { tipo = g.Key.ToString(), etichetta = Element.TypeLabel(g.Key), elementi = g.Count(), superficie_m2 = R(g.Sum(e => e.Metrics.Area)), lunghezza_m = R(g.Sum(e => e.Metrics.Length)) }).ToList();
+                    .Select(g => new { tipo = g.Key.ToString(), etichetta = Element.TypeLabel(g.Key), elementi = g.Count(), superficie_m2 = R(g.Sum(e => e.AllMetrics.Area)), lunghezza_m = R(g.Sum(e => e.AllMetrics.Length)) }).ToList();
             case "disegna_elemento": Need(); return Draw(a);
             case "modifica_elemento": Need(); return Modify(a);
             case "aggiungi_variatore":
@@ -866,8 +866,8 @@ public static class McpServer
         {
             id = g.Id, nome = g.Name, colore = g.Color, visibile = g.Visible, corrente = Ed.CurrentGroup == g.Id,
             elementi = els.Select(e => new { id = e.Id, nome = e.Name, tipo = e.Type.ToString() }).ToList(),
-            posti_auto = els.Where(e => e.IsParking && e.Error == null).Sum(e => e.StallCount),
-            superfici_m2 = els.Where(e => e.Error == null).GroupBy(e => e.Type.ToString()).ToDictionary(x => x.Key, x => R(x.Sum(e => e.Metrics.Area)))
+            posti_auto = els.Where(e => e.IsParking && e.Error == null).Sum(e => e.AllStalls),
+            superfici_m2 = els.Where(e => e.Error == null).GroupBy(e => e.Type.ToString()).ToDictionary(x => x.Key, x => R(x.Sum(e => e.AllMetrics.Area)))
         };
     }
 
@@ -882,8 +882,8 @@ public static class McpServer
         id = e.Id, nome = e.Name, tipo = e.Type.ToString(), modalita = ModeName(e),
         gruppo = e.Group, nome_gruppo = Ed.FindGroup(e.Group)?.Name, senso_unico = e.IsOneWay ? true : (bool?)null,
         larghezza_m = e.Mode == ElementMode.Offset ? R(e.Width) : (double?)null,
-        estensione_m = R(e.Metrics.Length), superficie_m2 = R(e.Metrics.Area),
-        larghezza_min_m = R(e.Metrics.WMin), larghezza_max_m = R(e.Metrics.WMax), larghezza_media_m = R(e.Metrics.WMean),
+        estensione_m = R(e.AllMetrics.Length), superficie_m2 = R(e.AllMetrics.Area),
+        larghezza_min_m = R(e.AllMetrics.WMin), larghezza_max_m = R(e.AllMetrics.WMax), larghezza_media_m = R(e.AllMetrics.WMean),
         variatori = e.Variators.Count, errore = e.Error
     };
 
@@ -899,8 +899,8 @@ public static class McpServer
             linea = e.Guide.Count >= 2 ? new { inizio = P(e.Guide[0]), fine = P(e.Guide[^1]), lunghezza_m = R(PL.Length(e.Guide)) } : null,
             misure = new
             {
-                estensione_m = R(e.Metrics.Length), superficie_m2 = R(e.Metrics.Area),
-                larghezza_min_m = R(e.Metrics.WMin), larghezza_max_m = R(e.Metrics.WMax), larghezza_media_m = R(e.Metrics.WMean)
+                estensione_m = R(e.AllMetrics.Length), superficie_m2 = R(e.AllMetrics.Area),
+                larghezza_min_m = R(e.AllMetrics.WMin), larghezza_max_m = R(e.AllMetrics.WMax), larghezza_media_m = R(e.AllMetrics.WMean)
             },
             variatori = e.Variators.Select((v, i) => new
             {

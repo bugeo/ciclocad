@@ -320,12 +320,14 @@ public partial class Editor
     public (Element el, double t, double offA, double offB, V2 a, V2 b)? SectionAt(V2 w)
     {
         if (SectionElementAt(w) is not { } el) return null;
+        // dentro uno stack la sezione si appoggia allo stack: i suoi elementi cambiano linea quando cambiano le larghezze
+        if (el.InStack && Project.Find(el.StackId) is { Error: null, Guide.Count: >= 2 } host) el = host;
         var pr = PL.Project(el.Guide, w);
         var n0 = PL.TangentAt(el.Guide, pr.Station).LeftNormal;
         // estremi: i bordi della carreggiata sotto il punto, altrimenti quelli dell'elemento cliccato
         var road = Project.Shown.Where(e => e.Type == ElementType.Carreggiata && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, w))
             .OrderBy(e => e.Metrics.Area).FirstOrDefault() ?? Project.RoadAt(w) ?? el;
-        if (el.InStack && Project.Find(el.StackId) is { Polygon.Count: >= 3 } st) road = st;   // si misura tutto lo stack
+        if (el.IsStack && el.Polygon.Count >= 3) road = el;   // si misura tutto lo stack
         double offW = V2.Dot(w - pr.Point, n0);
         var cut = RingCut(road.Polygon, w, n0) ?? RingCut(el.Polygon, w, n0) ?? (-el.Width / 2, el.Width / 2);
         double offA = offW + cut.lo, offB = offW + cut.hi;
