@@ -54,7 +54,7 @@ public partial class Editor
     }
 
     /// <summary>Riga del popup «Ottimizza»: Id 0 = elemento da creare.</summary>
-    public readonly record struct StackRow(int Id, ElementType Type, double W, double? Minus, double? Plus, bool Opt);
+    public readonly record struct StackRow(int Id, ElementType Type, double W, double? Minus, double? Plus, bool Opt, bool Cushion = false);
 
     /// <summary>Perché un elemento dello stack non si può togliere (null = si può).</summary>
     public string? StackItemBlocker(Element e)
@@ -67,9 +67,11 @@ public partial class Editor
     /// Il contenuto dello stack come nel popup, da sinistra a destra: toglie gli elementi che non ci sono più, crea i nuovi, li
     /// mette in ordine e applica larghezze e delta. Un solo passo da annullare.
     /// </summary>
-    public void ApplyStackRows(Element stack, IReadOnlyList<StackRow> rows, bool optimize)
+    /// <param name="mins">Minimi per tipo cambiati nel popup (null = restano quelli del progetto). Valgono per tutti gli stack.</param>
+    public void ApplyStackRows(Element stack, IReadOnlyList<StackRow> rows, bool optimize, Dictionary<ElementType, double>? mins = null)
     {
         if (!stack.IsStack || rows.Any(r => r.Id == 0 && !StackTypeOk(r.Type))) return;
+        if (mins != null) Project.StackMins = mins.Where(m => Math.Abs(m.Value - Project.DefaultStackMin(m.Key)) > 1e-6).ToDictionary(m => m.Key, m => m.Value);
         foreach (var e in StackCalc.Items(Project, stack).Where(e => rows.All(r => r.Id != e.Id) && StackItemBlocker(e) == null))
         {
             foreach (var s in Project.Sections.Where(s => s.ElementId == e.Id)) s.MoveTo(stack);   // la sezione resta dov'è
@@ -84,6 +86,7 @@ public partial class Editor
             int side = i < cut ? 1 : -1, index = i < cut ? i : list.Count - 1 - i;
             var (r, e) = list[i];
             if (e == null) e = NewStackItem(stack, side, index, r.Type); else { e.StackSide = side; e.StackIndex = index; }
+            e.Cushion = r.Cushion;
             vals.Add((e.Id, r.W, r.Minus, r.Plus, r.Opt));
         }
         ApplyStack(stack, vals, optimize && list.Count > 0);
@@ -95,7 +98,7 @@ public partial class Editor
     {
         if (stack.Stack is not { Issues.Count: > 0 } l) return null;
         var worst = l.Issues.OrderByDescending(i => Math.Abs(i.Gap)).Take(3).OrderBy(i => i.S0);
-        return (stack.Optimized ? "I delta non permettono di riempire lo stack: " : "Le larghezze indicate non ci stanno: ")
+        return (stack.Optimized ? "Minimi e delta non permettono di riempire lo stack: " : "Le larghezze indicate non ci stanno: ")
             + string.Join("; ", worst.Select(StackCalc.Describe)) + (l.Issues.Count > 3 ? $" (e altri {l.Issues.Count - 3} tratti)" : "") + ".";
     }
 
@@ -135,6 +138,15 @@ public partial class Editor
     {
         if (Selected is not { InStack: true } e || e.Optional == on) return;
         e.Optional = on;
+        Project.Regenerate();
+        Message = CurrentStack is { } s && StackProblem(s) is { } why ? $"{s.Name}: {why}" : "";
+        NotifyAll();
+    }
+
+    public void SetSelectedCushion(bool on)
+    {
+        if (Selected is not { InStack: true } e || e.Cushion == on) return;
+        e.Cushion = on;
         Project.Regenerate();
         Message = CurrentStack is { } s && StackProblem(s) is { } why ? $"{s.Name}: {why}" : "";
         NotifyAll();

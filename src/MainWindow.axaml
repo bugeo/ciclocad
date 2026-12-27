@@ -823,10 +823,12 @@
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
                           <TextBlock Classes="k" Text="Delta − (m)" />
                           <TextBlock Grid.Column="1" Classes="k" Text="Delta + (m)" />
-                          <TextBox x:Name="DeltaMinusBox" Grid.Row="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Di quanto può restringersi: vuoto = quanto serve, 0 = non si può comprimere" />
+                          <TextBox x:Name="DeltaMinusBox" Grid.Row="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Di quanto può restringersi: vuoto = fino al minimo del tipo, 0 = non si può comprimere" />
                           <TextBox x:Name="DeltaPlusBox" Grid.Row="1" Grid.Column="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Di quanto può allargarsi: vuoto = quanto serve, 0 = non si può allargare" />
                         </Grid>
                         <CheckBox x:Name="StackOptionalCheck" Content="Opzionale" FontSize="12.5" ToolTip.Tip="Nei tratti in cui non c'è spazio per tutti gli elementi, questo viene soppresso (solo lì)" />
+                        <CheckBox x:Name="StackCushionCheck" Content="Cuscinetto" FontSize="12.5" ToolTip.Tip="Assorbe per primo le variazioni di larghezza dello stack: gli altri elementi restano alla larghezza indicata finché basta" />
+                        <TextBlock x:Name="StackItemWarn" TextWrapping="Wrap" FontSize="12" Foreground="#E0A030" IsVisible="False" />
                         <TextBlock x:Name="StackItemInfo" Classes="note" TextWrapping="Wrap" />
                         <Button x:Name="SelectStackBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Seleziona lo stack" />
                       </StackPanel>

@@ -50,6 +50,9 @@ public static partial class Regression
             Ok(Kids(ed, s).All(e => (e.DeltaMinus is not { } m || e.Metrics.WMin >= e.Width - m - 1e-6) && (e.DeltaPlus is not { } p || e.Metrics.WMax <= e.Width + p + 1e-6)), $"{what}: delta rispettati");
         void Set(Editor ed, Element s, params (double w, double? m, double? p)[] v) => ed.ApplyStack(s, Kids(ed, s).Zip(v, (e, x) => (e.Id, x.w, x.m, x.p)), true);
 
+        // prove della geometria in stack più stretti dei minimi dei loro elementi: minimi tolti
+        void NoMins(Editor ed) { foreach (var t in Enum.GetValues<ElementType>()) ed.Project.StackMins[t] = StackItem.MinFree; }
+
         run("stack: soluzione", () =>
         {
             log("stack: soluzione");
@@ -74,7 +77,7 @@ public static partial class Regression
         });
         run("stack: due bordi irregolari", () =>
         {
-            var ed = New();
+            var ed = New(); NoMins(ed);
             var s = Two(ed, new[] { (0.0, 0.0), (30, 0), (60, -2) }, new[] { (0.0, 9.0), (20, 9), (40, 13), (60, 11) });
             log($"stack due bordi: {s.Type} {s.Mode} err={s.Error ?? "-"} largo {F(s.Stack!.WMin)}-{F(s.Stack.WMax)}");
             ed.AddToStack(s, 1, 0, ElementType.Marciapiede); ed.AddToStack(s, -1, 0, ElementType.Marciapiede);
@@ -159,8 +162,8 @@ public static partial class Regression
                 var e = p[^1]; l.Rungs.Add(new StackRung(new V2(e.s, 0), new V2(e.s, e.w), e.w, e.s)); return l;
             }
             string Runs(StackPlan p, int i) { var o = new List<string>(); int k = p.Gap.Length; for (int j = 0; j < k; j++) if (p.Cut[i, j] >= 1) { int a = j; while (j + 1 < k && p.Cut[i, j + 1] >= 1) j++; o.Add($"{a * 0.25:0.0}-{j * 0.25:0.0}"); } return o.Count == 0 ? "mai" : string.Join(",", o); }
-            // strettoia tra 40 e 60: il delta − vuoto vale la larghezza indicata, non la striscia minima
-            var it = new[] { StackItem.Of(2, null, null), StackItem.Of(2, null, null, true), StackItem.Of(6, null, null) };
+            // strettoia tra 40 e 60: con il delta − vuoto si scende fino al minimo del tipo (qui uguale alla larghezza)
+            var it = new[] { StackItem.Of(2, null, null, min: 2), StackItem.Of(2, null, null, true, 3), StackItem.Of(6, null, null, min: 6) };
             var pl = StackCalc.Plan(Lay((0, 11), (30, 11), (40, 9), (60, 9), (70, 11), (100, 11)), it, true);
             log($"  strettoia: soppresso {Runs(pl, 1)}"); Ok(Runs(pl, 1) == "35.3-64.8" && pl.Gap.All(g => Math.Abs(g) < 1e-9), "soppresso solo dove manca spazio, senza vuoti");
             Ok(pl.Range[1].min >= 2 - 1e-9 && pl.Range[0].len > 99.9 && pl.Range[1].len is > 69 and < 72, "dove c'è è largo almeno quanto indicato");
@@ -184,7 +187,7 @@ public static partial class Regression
                 var ly = Lay(Enumerable.Range(0, 9).Select(i => (i * 12.0, S * (0.4 + rnd.NextDouble()))).ToArray()); var r = StackCalc.Plan(ly, a, true);
                 for (int j = 0; j < r.Gap.Length; j++)
                 {
-                    double sum = 0; for (int i = 0; i < n; i++) { sum += r.W[i, j]; all &= r.W[i, j] >= -1e-9 && (r.Cut[i, j] < 1 || r.W[i, j] < 1e-9) && (r.Cut[i, j] > 0 || r.W[i, j] >= (a[i].Opt ? a[i].Need : a[i].Lo) - 1e-6); }
+                    double sum = 0; for (int i = 0; i < n; i++) { sum += r.W[i, j]; all &= r.W[i, j] >= -1e-9 && (r.Cut[i, j] < 1 || r.W[i, j] < 1e-9) && (r.Cut[i, j] > 0 || r.W[i, j] >= a[i].Lo - 1e-6); }
                     all &= Math.Abs(sum + r.Gap[j] - ly.Rungs[j].W) < 1e-6;
                 }
             }
@@ -255,6 +258,52 @@ public static partial class Regression
                 ed.ApplyStackRows(s, new[] { N(ElementType.Carreggiata, 6), N(ElementType.Marciapiede, 2) }, true); Ok(Kids(ed, s).Count == 2, "riempito da vuoto"); Full(ed, s, "riempito da vuoto");
             }
         });
+        run("stack: minimi e cuscinetto", () =>
+        {
+            log("stack: minimi e cuscinetto");
+            Ok(StackItem.Of(2.5, null, null, false, 2.5).Lo == 2.5 && StackItem.Of(4, null, null, false, 2.5).Lo == 2.5 && StackItem.Of(2, null, null, false, 2.5).Lo == 2 && StackItem.Of(3, 1, null, false, 2.5).Lo == 2, "minimo del tipo solo con il delta − vuoto");
+            StackItem I(double w, double? m, double? p, double min, bool c = false) => StackItem.Of(w, m, p, false, min, c);
+            // cuscinetto tra 0,5 e 3 m: gli altri fermi finché basta, poi in proporzione
+            var it = new[] { I(2, null, null, 1.5), I(1, null, 2, 0.5, true), I(6, null, null, 5.5) }; var x = new double[3];
+            double g = StackCalc.Share(10.4, it, x); Ok(g == 0 && x[0] == 2 && x[2] == 6 && Math.Abs(x[1] - 2.4) < 1e-9, "allargamento: cambia solo il cuscinetto");
+            StackCalc.Share(8.7, it, x); Ok(x[0] == 2 && x[2] == 6 && Math.Abs(x[1] - 0.7) < 1e-9, "restringimento: cambia solo il cuscinetto");
+            StackCalc.Share(13, it, x); Ok(x[1] == 3 && x[0] > 2 && x[2] > 6 && Math.Abs(x.Sum() - 13) < 1e-9 && Math.Abs(x[0] / 2 - x[2] / 6) < 1e-9, "cuscinetto al massimo: gli altri in proporzione");
+            g = StackCalc.Share(7, it, x); Ok(Math.Abs(g + 0.5) < 1e-9 && x[0] == 1.5 && x[1] == 0.5 && x[2] == 5.5, "tutti al minimo: mancano 0,50 m");
+            // continuità, somma e limiti con numeri a caso, anche con più cuscinetti e opzionali
+            var rnd = new Random(21); bool cont = true, sum = true, plan = true;
+            for (int q = 0; q < 400; q++)
+            {
+                int n = rnd.Next(1, 7); double? D() => rnd.Next(3) switch { 0 => null, 1 => 0, _ => rnd.NextDouble() * 2 };
+                var a = Enumerable.Range(0, n).Select(_ => StackItem.Of(0.3 + rnd.NextDouble() * 5, D(), D(), rnd.Next(3) == 0, 0.3 + rnd.NextDouble() * 3, rnd.Next(3) == 0)).ToList();
+                double S = a.Sum(z => z.W); var y = new double[n]; var y0 = new double[n]; const double h = 0.002;
+                for (double W = S * 0.2; W < S * 2; W += h * 5)
+                {
+                    double r0 = StackCalc.Share(W, a, y0), r1 = StackCalc.Share(W + h, a, y);
+                    cont &= y.Zip(y0).All(z => z.First >= z.Second - 1e-9 && z.First - z.Second <= h + 1e-9);   // mai scalini, mai nel verso sbagliato
+                    sum &= Math.Abs(y.Sum() + r1 - W - h) < 1e-6 && y.Zip(a).All(z => z.First >= z.Second.Lo - 1e-9 && z.First <= z.Second.Hi + 1e-9);
+                }
+                var rg = Enumerable.Range(0, 200).Select(i => { double w = S * (0.9 + 0.4 * Math.Sin(i * 0.05 + q)); return new StackRung(new V2(i * 0.5, 0), new V2(i * 0.5, w), w, i * 0.5); }).ToList();
+                var ly = new StackLayout { Length = 99.5 }; ly.Rungs.AddRange(rg); var pl = StackCalc.Plan(ly, a, true);
+                for (int j = 0; j < rg.Count; j++) { double t = 0; for (int i = 0; i < n; i++) { t += pl.W[i, j]; plan &= pl.Cut[i, j] > 0 || pl.W[i, j] >= a[i].Lo - 1e-6; } plan &= Math.Abs(t + pl.Gap[j] - rg[j].W) < 1e-6; }
+            }
+            Ok(cont, "larghezze continue, senza scalini"); Ok(sum, "somma e limiti rispettati"); Ok(plan, "con opzionali e più cuscinetti");
+            // nel progetto
+            var ed = New(); var xs = Enumerable.Range(0, 41).Select(i => i * 3.0).ToArray();
+            var s = Two(ed, xs.Select(v => (v, 0.0)).ToArray(), xs.Select(v => (v, 13 + 2 * Math.Sin(v / 12))).ToArray());
+            var k0 = new[] { ElementType.Marciapiede, ElementType.CiclabileMono, ElementType.Aiuola, ElementType.Carreggiata, ElementType.Marciapiede }.Select(t => ed.AddToStack(s, 1, 99, t)!).ToList();
+            foreach (var e in k0) e.Width = e.Type switch { ElementType.Carreggiata => 6, ElementType.Aiuola => 2, ElementType.CiclabileMono => 2, _ => 1.6 };
+            Editor.StackRow R(Element e, bool c = false, double? m = null) => new(e.Id, e.Type, e.Width, m, null, false, c);
+            ed.ApplyStackRows(s, k0.Select(e => R(e)).ToList(), true); Full(ed, s, "senza cuscinetto");
+            Ok(k0.All(e => e.Metrics.WMin >= ed.Project.StackMin(e) - 1e-6), "nessuno sotto il minimo del tipo: " + string.Join(" ", k0.Select(e => F(e.Metrics.WMin)))); Ok(k0[1].Metrics.WMax - k0[1].Metrics.WMin > 0.2, "senza cuscinetto variano tutti");
+            ed.ApplyStackRows(s, k0.Select(e => R(e, e == k0[2])).ToList(), true); Full(ed, s, "con cuscinetto");
+            log("  " + Desc(ed, s)); Ok(k0.Where(e => e != k0[2]).All(e => e.Metrics.WMax < e.Width + 1e-6), "con il cuscinetto gli altri non si allargano");
+            var mins = new Dictionary<ElementType, double> { [ElementType.CiclabileMono] = 1.8, [ElementType.Marciapiede] = 1.5 };
+            ed.ApplyStackRows(s, k0.Select(e => R(e, e == k0[2])).ToList(), true, mins); Ok(ed.Project.StackMins.Count == 1 && ed.Project.StackMin(k0[1]) == 1.8 && k0[1].Metrics.WMin >= 1.8 - 1e-6, "minimo cambiato, i predefiniti non si salvano");
+            string js = ProjectFile.ToJson("x", ed.Project, ed.Data); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate();
+            Ok(p2.StackMin(p2.Find(k0[1].Id)!) == 1.8 && p2.Find(k0[2].Id)!.Cushion && ProjectFile.ToJson("x", p2, ed.Data) == js, "salvati e riaperti");
+            ed.ApplyStackRows(s, k0.Select(e => R(e, e == k0[2], e == k0[1] ? 1.0 : null)).ToList(), true); Ok(ed.Project.StackMins.Count == 1, "i minimi restano se non si toccano");
+            k0[3].OneWay = true; Ok(ed.Project.StackMin(k0[3]) == (k0[3].IsOneWay ? 2.75 : 5.5), $"carreggiata a senso unico: {F(ed.Project.StackMin(k0[3]))}");
+        });
         run("stack: aggiunte e gruppi", () =>
         {
             var ed = New(); var s = Axis(ed, 10, (0, 0), (50, 0)); log("stack: aggiunte e gruppi");
@@ -270,7 +319,7 @@ public static partial class Regression
         });
         run("stack: tempi", () =>
         {
-            var ed = New(); var pts = Enumerable.Range(0, 60).Select(i => (i * 12.0, 25 * Math.Sin(i * 0.3))).ToArray();
+            var ed = New(); NoMins(ed); var pts = Enumerable.Range(0, 60).Select(i => (i * 12.0, 25 * Math.Sin(i * 0.3))).ToArray();
             var s = Two(ed, pts, pts.Select((q, i) => (q.Item1, q.Item2 + 14 + 2 * Math.Cos(i))).ToArray());
             for (int i = 0; i < 6; i++) ed.AddToStack(s, i % 2 == 0 ? 1 : -1, 99, i < 2 ? ElementType.Marciapiede : i < 4 ? ElementType.Ciclabile : ElementType.Corsia);
             ed.ApplyStack(s, Array.Empty<(int, double, double?, double?)>(), true); Full(ed, s, "720 m");

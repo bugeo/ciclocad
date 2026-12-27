@@ -14,17 +14,17 @@ public readonly record struct StackItem(double W, double Lo, double Hi)
 {
     /// <summary>Opzionale: dove manca lo spazio l'elemento viene soppresso.</summary>
     public bool Opt { get; init; }
-    /// <summary>Spazio che serve perché tutto «ci stia»: la larghezza indicata meno il delta −. Con il delta − vuoto è la larghezza
-    /// indicata: se no un elemento libero si ridurrebbe a una striscia pur di far restare quelli opzionali.</summary>
-    public double Need { get; init; }
-    /// <summary>Un elemento libero di restringersi non scende comunque sotto questa larghezza (m).</summary>
+    /// <summary>Cuscinetto: assorbe per primo le variazioni dello stack, gli altri restano alla larghezza indicata finché basta.</summary>
+    public bool Cushion { get; init; }
+    /// <summary>Anche con un delta − molto grande un elemento non scende sotto questa larghezza (m).</summary>
     public const double MinFree = 0.10;
-    /// <param name="minus">Di quanto può restringersi (null = libero, 0 = per niente).</param>
+    /// <param name="minus">Di quanto può restringersi (null = fino al minimo del tipo, 0 = per niente).</param>
     /// <param name="plus">Di quanto può allargarsi (null = libero, 0 = per niente).</param>
-    public static StackItem Of(double w, double? minus, double? plus, bool opt = false)
+    /// <param name="min">Minimo del tipo: vale solo con il delta − vuoto. Una larghezza indicata più piccola resta quella e non si stringe.</param>
+    public static StackItem Of(double w, double? minus, double? plus, bool opt = false, double min = MinFree, bool cushion = false)
     {
-        double floor = Math.Min(MinFree, w), lo = minus is { } m ? Math.Max(floor, w - Math.Max(0, m)) : floor;
-        return new(w, lo, plus is { } p ? w + Math.Max(0, p) : double.PositiveInfinity) { Opt = opt, Need = minus == null ? w : lo };
+        double lo = minus is { } m ? Math.Max(Math.Min(MinFree, w), w - Math.Max(0, m)) : Math.Min(min, w);
+        return new(w, lo, plus is { } p ? w + Math.Max(0, p) : double.PositiveInfinity) { Opt = opt, Cushion = cushion };
     }
 }
 
@@ -71,6 +71,8 @@ public partial class Element
     public bool Optimized { get; set; }
     /// <summary>Elemento di uno stack che si può sopprimere nei tratti in cui manca lo spazio.</summary>
     public bool Optional { get; set; }
+    /// <summary>Elemento di uno stack che assorbe per primo le variazioni di larghezza.</summary>
+    public bool Cushion { get; set; }
     /// <summary>Opzionale interrotto: i tratti dopo il primo (il primo è l'elemento stesso). Calcolati, non si salvano.</summary>
     public List<Element>? Parts;
     /// <summary>Per un tratto: l'elemento a cui appartiene.</summary>
@@ -127,6 +129,28 @@ public partial class Element
 /// <summary>Geometria e larghezze dello stack.</summary>
 public static class StackCalc
 {
+    /// <summary>Più stretto del minimo del tipo (con il mezzo centimetro di tolleranza delle verifiche).</summary>
+    public static bool Below(double w, double min) => w > 0 && w < min - 0.005;
+
+    /// <summary>
+    /// Come Solve, ma prima cambiano solo i cuscinetti (se più d'uno, in proporzione tra loro), con gli altri alla larghezza
+    /// indicata; quando i cuscinetti sono al limite cambiano anche gli altri. Nel passaggio non ci sono scalini: al limite dei
+    /// cuscinetti gli altri sono esattamente alla larghezza indicata.
+    /// </summary>
+    public static double Share(double W, IReadOnlyList<StackItem> it, double[] x)
+    {
+        var c = Enumerable.Range(0, it.Count).Where(i => it[i].Cushion).ToList();
+        if (c.Count == 0 || c.Count == it.Count) return Solve(W, it, x);
+        var o = Enumerable.Range(0, it.Count).Where(i => !it[i].Cushion).ToList();
+        var xc = new double[c.Count]; var xo = new double[o.Count];
+        double gap = Solve(W - o.Sum(i => it[i].W), c.Select(i => it[i]).ToList(), xc);
+        if (gap == 0) for (int q = 0; q < o.Count; q++) xo[q] = it[o[q]].W;
+        else gap = Solve(W - xc.Sum(), o.Select(i => it[i]).ToList(), xo);
+        for (int q = 0; q < c.Count; q++) x[c[q]] = xc[q];
+        for (int q = 0; q < o.Count; q++) x[o[q]] = xo[q];
+        return gap;
+    }
+
     /// <summary>
     /// Larghezze che riempiono W restando il più vicino possibile (in proporzione) a quelle indicate, dentro i limiti.
     /// Restituisce quanto avanza (&gt; 0) o manca (&lt; 0) quando i limiti non lasciano una soluzione.
@@ -262,17 +286,17 @@ public static class StackCalc
             return res;
         }
         // ordine di soppressione: prima quello che libera più spazio; a parità, quello più a destra
-        var order = Enumerable.Range(0, n).Where(i => it[i].Opt).OrderByDescending(i => it[i].Need).ThenByDescending(i => i).ToList();
+        var order = Enumerable.Range(0, n).Where(i => it[i].Opt).OrderByDescending(i => it[i].Lo).ThenByDescending(i => i).ToList();
         int m = order.Count;
         var s = new double[m, k];
-        double left = it.Sum(q => q.Need);
+        double left = it.Sum(q => q.Lo);
         for (int t = 0; t < m; t++)
         {
             var cut = new bool[k]; bool any = false;
             for (int j = 0; j < k; j++) any |= cut[j] = rungs[j].W < left - 1e-4;
-            left -= it[order[t]].Need;
+            left -= it[order[t]].Lo;
             if (!any) break;   // i successivi si toglierebbero solo dopo questo
-            double taper = Math.Min(MaxTaper, it[order[t]].Need);
+            double taper = Math.Min(MaxTaper, it[order[t]].Lo);
             for (int j = 0; j < k; j++)
             {
                 if (cut[j]) continue;
@@ -285,11 +309,11 @@ public static class StackCalc
             last = double.PositiveInfinity;
             for (int j = k - 1; j >= 0; j--) { if (cut[j]) last = rungs[j].S; else s[t, j] = Math.Max(s[t, j], 1 - (last - rungs[j].S) / taper); }
         }
-        // per ogni numero di soppressi, gli elementi che restano (un opzionale presente non scende sotto il suo spazio minimo)
+        // per ogni numero di soppressi, gli elementi che restano
         var sets = Enumerable.Range(0, m + 1).Select(t =>
         {
             var gone = order.Take(t).ToHashSet(); var idx = Enumerable.Range(0, n).Where(i => !gone.Contains(i)).ToList();
-            return (idx, items: idx.Select(i => it[i].Opt ? it[i] with { Lo = it[i].Need } : it[i]).ToList(), x: new double[idx.Count]);
+            return (idx, items: idx.Select(i => it[i]).ToList(), x: new double[idx.Count]);
         }).ToList();
         for (int j = 0; j < k; j++)
             for (int t = 0; t <= m; t++)
@@ -297,7 +321,7 @@ public static class StackCalc
                 double w = (t == 0 ? 1 : s[t - 1, j]) - (t == m ? 0 : s[t, j]);
                 if (w <= 1e-12) continue;
                 var (idx, items, x) = sets[t];
-                res.Gap[j] += w * (idx.Count == 0 ? rungs[j].W : Solve(rungs[j].W, items, x));
+                res.Gap[j] += w * (idx.Count == 0 ? rungs[j].W : Share(rungs[j].W, items, x));
                 for (int q = 0; q < idx.Count; q++) res.W[idx[q], j] += w * x[q];
             }
         for (int t = 0; t < m; t++) for (int j = 0; j < k; j++) res.Cut[order[t], j] = s[t, j];
@@ -349,7 +373,7 @@ public static class StackCalc
         if (all.Count == 0) return;
 
         int k = rungs.Count;
-        var plan = Plan(lay, all.Select(c => StackItem.Of(c.Width, c.DeltaMinus, c.DeltaPlus, c.Optional)).ToList(), stack.Optimized);
+        var plan = Plan(lay, all.Select(c => StackItem.Of(c.Width, c.DeltaMinus, c.DeltaPlus, c.Optional, p.StackMin(c), c.Cushion)).ToList(), stack.Optimized);
         var w = plan.W;
 
         void Side(List<Element> g, bool left)

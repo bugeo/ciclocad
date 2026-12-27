@@ -765,6 +765,17 @@ public class Project
     public bool OnlyGroupWithBase;
     /// <summary>Tipi spenti con «Filtra elementi» (solo per la sessione, non si salvano).</summary>
     public HashSet<ElementType> HiddenTypes { get; } = new();
+    /// <summary>Minimi per tipo cambiati dall'utente (solo quelli diversi dai predefiniti): negli stack un elemento con il delta − vuoto non scende sotto.</summary>
+    public Dictionary<ElementType, double> StackMins { get; set; } = new();
+    /// <summary>Minimo predefinito di un tipo: quello delle verifiche delle larghezze; per verde e strisce lo spartitraffico delle piste (0,50 m).</summary>
+    public static double DefaultStackMin(ElementType t) => Element.MinWidth(t) ?? 0.50;
+    /// <summary>Minimo di un elemento dello stack. Una carreggiata a senso unico ha il minimo di una corsia.</summary>
+    public static double StackMin(IReadOnlyDictionary<ElementType, double> mins, ElementType t, bool oneWay)
+    {
+        if (t == ElementType.Carreggiata && oneWay) t = ElementType.Corsia;
+        return mins.TryGetValue(t, out var v) ? v : DefaultStackMin(t);
+    }
+    public double StackMin(Element e) => StackMin(StackMins, e.Type, e.IsOneWay);
     public bool IsShown(Element e) => !HiddenTypes.Contains(e.Type) && IsShownByGroup(e);
     bool IsShownByGroup(Element e) => OnlyGroup is { } og ? e.Group == og || OnlyGroupWithBase && e.Group == 0 : e.Group == 0 || Groups.FirstOrDefault(g => g.Id == e.Group) is not { Visible: false };
     public IEnumerable<Element> Shown => Pieces.Where(IsShown);

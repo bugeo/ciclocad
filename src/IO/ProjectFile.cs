@@ -31,6 +31,8 @@ public static class ProjectFile
         public List<string>? NoSnapLayers { get; set; }
         /// <summary>Oggetti dei livelli nascosti uno a uno: livello → chiavi (posizione assoluta).</summary>
         public Dictionary<string, List<string>>? HiddenFeatures { get; set; }
+        /// <summary>Minimi per tipo di elemento degli stack, solo quelli cambiati dall'utente (m).</summary>
+        public Dictionary<string, double>? StackMins { get; set; }
         public List<EdgeDto> Edges { get; set; } = new();
         public List<ElementDto> Elements { get; set; } = new();
         public int NextId { get; set; }
@@ -187,6 +189,8 @@ public static class ProjectFile
         public bool? Optimized { get; set; }
         /// <summary>Elemento di uno stack che si può sopprimere dove manca lo spazio.</summary>
         public bool? Optional { get; set; }
+        /// <summary>Elemento di uno stack che assorbe per primo le variazioni di larghezza.</summary>
+        public bool? Cushion { get; set; }
     }
     public class RoadRulesDto
     {
@@ -250,6 +254,7 @@ public static class ProjectFile
             HiddenLayers = data?.Layers.Where(l => !l.Visible).Select(l => l.Name).ToList() ?? new(),
             NoSnapLayers = data?.Layers.Where(l => !l.Snap).Select(l => l.Name).ToList() ?? new(),
             HiddenFeatures = data?.HiddenFeatures(),
+            StackMins = p.StackMins.Count == 0 ? null : p.StackMins.OrderBy(m => m.Key).ToDictionary(m => m.Key.ToString(), m => m.Value),
             Edges = p.Edges.Select(e => new EdgeDto
             {
                 Id = e.Id, Name = e.Name,
@@ -285,7 +290,7 @@ public static class ProjectFile
                 Reverse = e.Reverse ? true : null,
                 StackId = e.InStack ? e.StackId : null, StackSide = e.InStack ? e.StackSide : null, StackIndex = e.InStack ? e.StackIndex : null,
                 DeltaPlus = e.InStack ? e.DeltaPlus : null, DeltaMinus = e.InStack ? e.DeltaMinus : null, Optimized = e.IsStack && e.Optimized ? true : null,
-                Optional = e.InStack && e.Optional ? true : null,
+                Optional = e.InStack && e.Optional ? true : null, Cushion = e.InStack && e.Cushion ? true : null,
                 Road = e.IsRoad ? new RoadRulesDto { Category = e.RoadCategory, Speed = e.RoadSpeed, OneWay = e.RoadOneWay, Bus = e.RoadBus, Ztl = e.RoadZtl } : null
             }).ToList()
         };
@@ -352,6 +357,8 @@ public static class ProjectFile
     public static Project ToProject(Dto dto, V2 origin)
     {
         var p = new Project { NextId = Math.Max(1, dto.NextId), ViewRotation = dto.ViewRotation };
+        foreach (var (k, v) in dto.StackMins ?? new())
+            if (Enum.TryParse<ElementType>(k, out var mt) && v is >= 0.05 and <= 50) p.StackMins[mt] = v;
         foreach (var e in dto.Edges)
         {
             var target = p.Edges.FirstOrDefault(x => x.Id == e.Id);
@@ -379,7 +386,7 @@ public static class ProjectFile
                 OneWay = d.OneWay ?? d.Type == ElementType.Corsia,
                 Reverse = d.Reverse ?? false,
                 StackId = d.StackId ?? 0, StackSide = d.StackSide ?? 1, StackIndex = d.StackIndex ?? 0,
-                DeltaPlus = d.DeltaPlus, DeltaMinus = d.DeltaMinus, Optimized = d.Optimized ?? false, Optional = d.Optional ?? false,
+                DeltaPlus = d.DeltaPlus, DeltaMinus = d.DeltaMinus, Optimized = d.Optimized ?? false, Optional = d.Optional ?? false, Cushion = d.Cushion ?? false,
                 RoadCategory = d.Road?.Category ?? RoadCategory.F, RoadSpeed = d.Road?.Speed is > 0 ? d.Road.Speed : 50,
                 RoadOneWay = d.Road?.OneWay ?? false, RoadBus = d.Road?.Bus ?? false, RoadZtl = d.Road?.Ztl ?? false,
                 Legs = d.Legs?.Where(a => a.Length >= 4).Select(a => new JunctionLeg { El = (int)a[0], End = (int)a[1], X = a[2] - origin.X, Y = a[3] - origin.Y }).ToList() ?? new()
