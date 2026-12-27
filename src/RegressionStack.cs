@@ -233,6 +233,28 @@ public static partial class Regression
                 ed.Selected = pk; ed.SetSelectedWidth(w0); Ok(pk.Error == null && pk.Polygon.Count > 3, "torna quando c'è spazio"); Full(ed, s, "tornato");
             }
         });
+        run("stack: contenuto dal popup", () =>
+        {
+            log("stack: contenuto dal popup");
+            foreach (bool opt in new[] { true, false })
+            {
+                var ed = New(); var s = Axis(ed, 12, (0, 0), (40, 0), (70, 20));
+                var a = ed.AddToStack(s, 1, 0, ElementType.Marciapiede)!; var b = ed.AddToStack(s, 1, 1, ElementType.Ciclabile)!; var c = ed.AddToStack(s, -1, 0, ElementType.Marciapiede)!; var d = ed.AddToStack(s, -1, 1, ElementType.Corsia)!;
+                Editor.StackRow R(Element e, double? m = null, double? p = null, bool o = false) => new(e.Id, e.Type, e.Width, m, p, o);
+                Editor.StackRow N(ElementType t, double w) => new(0, t, w, null, null, false);
+                void Order(string what, params Element[] want) { Ok(Kids(ed, s).SequenceEqual(want), $"{what}: ordine {string.Join(", ", Kids(ed, s).Select(e => e.Name))}"); if (opt) Full(ed, s, what); else Ok(Kids(ed, s).All(e => e.Error == null && Math.Abs(e.Metrics.WMax - e.Width) < 1e-6), what + ": larghezze indicate"); }
+                s.Optimized = opt; ed.Project.Regenerate(); Order("partenza", a, b, d, c);
+                ed.ApplyStackRows(s, new[] { R(a), R(b), R(d), R(c) }, opt); Order("senza cambiare", a, b, d, c); Ok(a.StackSide == 1 && b.StackSide == 1 && c.StackSide < 0 && d.StackSide < 0, "i bordi di partenza restano");
+                ed.ApplyStackRows(s, new[] { R(c, 0.3, 0.4), R(a), R(b, null, null, true), R(d) }, opt); Order("ultimo in testa", c, a, b, d); Ok(c.DeltaMinus == 0.3 && c.DeltaPlus == 0.4 && b.Optional && !c.Optional, "delta e opzionale seguono l'elemento");
+                int nE = ed.Project.Elements.Count, nL = ed.Project.Edges.Count;
+                ed.ApplyStackRows(s, new[] { N(ElementType.Aiuola, 1), R(c), N(ElementType.Aiuola, 1.2), R(a), R(d), N(ElementType.Separatore, 0.5) }, opt);
+                var k = Kids(ed, s); Ok(k.Count == 6 && k[1] == c && k[3] == a && k[4] == d && k[0].Width == 1 && k[2].Width == 1.2 && k[0].Name != k[2].Name && ed.Project.Elements.Count == nE + 2 && ed.Project.Edges.Count == nL + 2, "tre aggiunti e uno tolto, senza resti");
+                if (opt) Full(ed, s, "aggiunti e tolti");
+                string js = ProjectFile.ToJson("x", ed.Project, ed.Data); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate(); Ok(StackCalc.Items(p2, p2.Find(s.Id)!).Select(e => e.Id).SequenceEqual(k.Select(e => e.Id)), "ordine salvato");
+                ed.ApplyStackRows(s, Array.Empty<Editor.StackRow>(), opt); Ok(Kids(ed, s).Count == 0 && !s.Optimized && s.Error == null && ed.Project.Edges.All(e => e.Owner <= 0 || ed.Project.Find(e.Owner) != null), "svuotato");
+                ed.ApplyStackRows(s, new[] { N(ElementType.Carreggiata, 6), N(ElementType.Marciapiede, 2) }, true); Ok(Kids(ed, s).Count == 2, "riempito da vuoto"); Full(ed, s, "riempito da vuoto");
+            }
+        });
         run("stack: aggiunte e gruppi", () =>
         {
             var ed = New(); var s = Axis(ed, 10, (0, 0), (50, 0)); log("stack: aggiunte e gruppi");

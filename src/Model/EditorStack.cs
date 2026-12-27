@@ -32,6 +32,16 @@ public partial class Editor
         var items = StackCalc.Items(Project, stack, side);
         index = Math.Clamp(index, 0, items.Count);
         for (int i = index; i < items.Count; i++) items[i].StackIndex = i + 1;
+        var e = NewStackItem(stack, side, index, t);
+        Project.Regenerate();
+        Selected = stack;   // si continua ad aggiungere con gli altri «+»
+        Message = $"{e.Name} aggiunto a {stack.Name}. " + (StackProblem(stack) ?? "Aggiungi gli altri elementi con «+», poi premi «Ottimizza».");
+        NotifyAll();
+        return e;
+    }
+
+    Element NewStackItem(Element stack, int side, int index, ElementType t)
+    {
         var e = new Element
         {
             Id = Project.NextId++, Type = t, Name = Project.NewName(t), Mode = ElementMode.Offset, Width = Element.DefaultWidth(t),
@@ -40,11 +50,44 @@ public partial class Editor
         var line = Project.AddEdge("Linea di " + e.Name);
         line.Owner = e.Id; e.Base = new EdgeRef(EdgeKind.Road, line.Id);
         Project.Elements.Add(e);
-        Project.Regenerate();
-        Selected = stack;   // si continua ad aggiungere con gli altri «+»
-        Message = $"{e.Name} aggiunto a {stack.Name}. " + (StackProblem(stack) ?? "Aggiungi gli altri elementi con «+», poi premi «Ottimizza».");
-        NotifyAll();
         return e;
+    }
+
+    /// <summary>Riga del popup «Ottimizza»: Id 0 = elemento da creare.</summary>
+    public readonly record struct StackRow(int Id, ElementType Type, double W, double? Minus, double? Plus, bool Opt);
+
+    /// <summary>Perché un elemento dello stack non si può togliere (null = si può).</summary>
+    public string? StackItemBlocker(Element e)
+    {
+        var d = Project.Elements.Where(x => x != e && Project.DependsOn(x, e.Id)).Select(x => x.Name).ToList();
+        return d.Count == 0 ? null : $"Non si può togliere: prima elimina gli elementi agganciati ({string.Join(", ", d)}).";
+    }
+
+    /// <summary>
+    /// Il contenuto dello stack come nel popup, da sinistra a destra: toglie gli elementi che non ci sono più, crea i nuovi, li
+    /// mette in ordine e applica larghezze e delta. Un solo passo da annullare.
+    /// </summary>
+    public void ApplyStackRows(Element stack, IReadOnlyList<StackRow> rows, bool optimize)
+    {
+        if (!stack.IsStack || rows.Any(r => r.Id == 0 && !StackTypeOk(r.Type))) return;
+        foreach (var e in StackCalc.Items(Project, stack).Where(e => rows.All(r => r.Id != e.Id) && StackItemBlocker(e) == null))
+        {
+            foreach (var s in Project.Sections.Where(s => s.ElementId == e.Id)) s.MoveTo(stack);   // la sezione resta dov'è
+            Project.Elements.Remove(e); Project.Edges.RemoveAll(x => x.Owner == e.Id);
+        }
+        var list = rows.Select(r => (r, e: r.Id == 0 ? null : Project.Find(r.Id))).Where(x => x.r.Id == 0 || x.e?.StackId == stack.Id).ToList();
+        // i primi «cut» partono dal bordo sinistro, gli altri dal destro: il taglio che cambia bordo a meno elementi
+        int cut = Enumerable.Range(0, list.Count + 1).OrderBy(c => list.Where((x, i) => x.e != null && (x.e.StackSide >= 0) != (i < c)).Count()).ThenByDescending(c => c).First();
+        var vals = new List<(int, double, double?, double?, bool)>();
+        for (int i = 0; i < list.Count; i++)
+        {
+            int side = i < cut ? 1 : -1, index = i < cut ? i : list.Count - 1 - i;
+            var (r, e) = list[i];
+            if (e == null) e = NewStackItem(stack, side, index, r.Type); else { e.StackSide = side; e.StackIndex = index; }
+            vals.Add((e.Id, r.W, r.Minus, r.Plus, r.Opt));
+        }
+        ApplyStack(stack, vals, optimize && list.Count > 0);
+        if (list.Count == 0) { Message = $"{stack.Name} è vuoto (Ctrl+Z per annullare)."; NotifyAll(); }
     }
 
     /// <summary>Che cosa non torna nelle larghezze dello stack (null = tutto a posto).</summary>

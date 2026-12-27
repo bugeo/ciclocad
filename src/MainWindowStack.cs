@@ -72,15 +72,15 @@ public partial class MainWindow
             StackInfo.Text = (s.Stack is { } l ? $"Largo da {M(l.WMin)} a {M(l.WMax)} · " : "") + (n == 0 ? "vuoto: premi un «+» su uno dei bordi per aggiungere un elemento."
                 : $"{n} element{(n == 1 ? "o" : "i")} · {(s.Optimized ? "ottimizzato" : "da ottimizzare")}. Con i «+» ne aggiungi altri; doppio clic su un bordo viola per modificarne le linee.");
             StackWarn.Text = Editor.StackProblem(s) ?? ""; StackWarn.IsVisible = StackWarn.Text.Length > 0;
-            StackOptimizeBtn.IsEnabled = n > 0;
+
         }
     }
 
-    /// <summary>Lo stack da ottimizzare: quello su cui si lavora, o l'unico del progetto (null se non c'è o è vuoto).</summary>
+    /// <summary>Lo stack da ottimizzare: quello su cui si lavora, o l'unico del progetto con degli elementi.</summary>
     Element? StackToOptimize()
     {
         bool Full(Element e) => e.IsStack && _ed.Project.Elements.Any(x => x.StackId == e.Id);
-        if (_ed.CurrentStack is { } c) return Full(c) ? c : null;
+        if (_ed.CurrentStack is { } c) return c;   // anche vuoto: gli elementi si aggiungono nel popup
         var all = _ed.Project.Shown.Where(Full).Take(2).ToList();
         return all.Count == 1 ? all[0] : null;
     }
@@ -88,84 +88,87 @@ public partial class MainWindow
     async Task ShowOptimize()
     {
         if (_ed.Mode != Mode.Idle) return;
-        if (StackToOptimize() is not { } st) { _ed.Message = "Seleziona sulla mappa lo stack da ottimizzare (deve avere almeno un elemento)."; _ed.NotifyAll(); return; }
+        if (StackToOptimize() is not { } st) { _ed.Message = "Seleziona sulla mappa lo stack da ottimizzare."; _ed.NotifyAll(); return; }
         if (st.Stack is not { } lay) { _ed.Message = $"{st.Name} ha un errore: correggi prima il suo tracciato."; _ed.NotifyAll(); return; }
         await BuildOptimizeDialog(st, lay).ShowDialog(this);
         Map.Focus();
     }
 
-    /// <summary>Popup «Ottimizza»: lo schema dello stack e una riga per elemento, da sinistra a destra, con il risultato aggiornato mentre si scrive.</summary>
+    /// <summary>Una riga del popup «Ottimizza»: un elemento dello stack o uno nuovo, non ancora creato.</summary>
+    sealed class OptRow
+    {
+        public Element? E; public ElementType T; public string Name = "";
+        public TextBox W = null!, Minus = null!, Plus = null!;
+        public CheckBox Opt = null!;
+        public TextBlock Res = null!;
+        public Control Title = null!; public Border Grip = null!; public Button Del = null!;
+        public IEnumerable<Control> Cells => new Control[] { Grip, Title, W, Minus, Plus, Opt, Res, Del };
+    }
+
+    /// <summary>
+    /// Popup «Ottimizza»: lo schema dello stack e una riga per elemento, da sinistra a destra, con il risultato aggiornato mentre si
+    /// scrive. Con i «+», il cestino e la maniglia si cambia anche il contenuto. Tutto vale solo quando si conferma, in un passo solo.
+    /// </summary>
     internal Window BuildOptimizeDialog(Element st, StackLayout lay)
     {
         IBrush Res(string k) => (IBrush)this.FindResource(k)!;
+        PathIcon Icon(string k, double s) => new() { Data = (Avalonia.Media.Geometry)this.FindResource(k)!, Width = s, Height = s };
+        const double Wide = 858;
         var kids = StackCalc.Items(_ed.Project, st);
         var dlg = new Window { Title = "Ottimizza stack", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
-        var rows = new List<(Element e, TextBox w, TextBox minus, TextBox plus, CheckBox opt, TextBlock res)>();
-        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("250,96,96,96,72,150"), ColumnSpacing = 8, RowSpacing = 6 };
-        void Put(Control c, int r, int col) { Grid.SetRow(c, r); Grid.SetColumn(c, col); table.Children.Add(c); }
-        void Row() => table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        Row();
-        string[] heads = { "Elemento (da sinistra a destra)", "Larghezza", "Delta −", "Delta +", "Opzionale", "Risultato" };
-        for (int i = 0; i < heads.Length; i++)
-            Put(new TextBlock { Text = heads[i], Foreground = Res("TextSecondary"), FontSize = 12, HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Center }, 0, i);
-        foreach (var e in kids)
-        {
-            Row(); int r = table.RowDefinitions.Count - 1;
-            Put(new StackPanel
-            {
-                Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center,
-                Children =
-                {
-                    new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(3), Background = Brush.Parse(MapCanvas.Hex(e.Type)), VerticalAlignment = VerticalAlignment.Center },
-                    new TextBlock { Text = e.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 224, TextTrimming = TextTrimming.CharacterEllipsis }
-                }
-            }, r, 0);
-            TextBox Box(double? v, string? hint) => new() { Text = NumText(v), PlaceholderText = hint, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
-            var row = (e, w: Box(e.Width, null), minus: Box(e.DeltaMinus, "libero"), plus: Box(e.DeltaPlus, "libero"),
-                opt: new CheckBox { IsChecked = e.Optional, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) },
-                res: new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, FontWeight = FontWeight.SemiBold });
-            ToolTip.SetTip(row.opt, "Dove non c'è spazio per tutti, questo elemento viene soppresso (solo in quel tratto)");
-            Put(row.w, r, 1); Put(row.minus, r, 2); Put(row.plus, r, 3); Put(row.opt, r, 4); Put(row.res, r, 5);
-            rows.Add(row);
-        }
-
+        var rows = new List<OptRow>(); var gaps = new List<Border>();
+        (OptRow row, int at)? removed = null; int dragFrom = -1, dragTo = -1;
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,230,96,96,96,72,150,34"), ColumnSpacing = 8, RowSpacing = 2 };
         var strip = new Grid { Height = 46, ClipToBounds = true };
-        var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 780, HorizontalAlignment = HorizontalAlignment.Left };
+        var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left };
         var go = new Button { Content = "Ottimizza", MinWidth = 110, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
         go.Classes.Add("primary");
+        var back = new Button { Content = "Usa le larghezze indicate", IsVisible = st.Optimized, HorizontalAlignment = HorizontalAlignment.Left };
+        var putBack = new Button { IsVisible = false, VerticalAlignment = VerticalAlignment.Center }; putBack.Classes.Add("link");
+        var cancel = new Button { Content = "Annulla", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsCancel = true };
+        var page = new StackPanel { Spacing = 14 };
+        var pickPage = new StackPanel { Spacing = 10, Width = Wide, IsVisible = false };
 
-        List<(int id, double w, double? minus, double? plus, bool opt)>? Read()
+        List<Editor.StackRow>? Read()
         {
-            var res = new List<(int, double, double?, double?, bool)>(); bool ok = true;
-            foreach (var (e, w, m, p, o, _) in rows)
+            var res = new List<Editor.StackRow>(); bool ok = true;
+            foreach (var q in rows)
             {
-                bool a = ReadNum(w.Text, out var vw) && vw is >= 0.05 and <= 200, b = ReadNum(m.Text, out var vm), c = ReadNum(p.Text, out var vp);
-                w.Classes.Set("bad", !a); m.Classes.Set("bad", !b); p.Classes.Set("bad", !c);
-                foreach (var (box, good) in new[] { (w, a), (m, b), (p, c) }) if (good) box.ClearValue(TextBox.ForegroundProperty); else box.Foreground = Brushes.IndianRed;
+                bool a = ReadNum(q.W.Text, out var vw) && vw is >= 0.05 and <= 200, b = ReadNum(q.Minus.Text, out var vm), c = ReadNum(q.Plus.Text, out var vp);
+                foreach (var (box, good) in new[] { (q.W, a), (q.Minus, b), (q.Plus, c) })
+                {
+                    box.Classes.Set("bad", !good);
+                    if (good) box.ClearValue(TextBox.ForegroundProperty); else box.Foreground = Brushes.IndianRed;
+                }
                 ok &= a && b && c;
-                if (ok) res.Add((e.Id, vw!.Value, vm is { } q ? Math.Abs(q) : null, vp is { } z ? Math.Abs(z) : null, o.IsChecked == true));   // «-0,5» nel delta − vale 0,5
+                if (ok) res.Add(new(q.E?.Id ?? 0, q.T, vw!.Value, vm is { } m ? Math.Abs(m) : null, vp is { } z ? Math.Abs(z) : null, q.Opt.IsChecked == true));   // «-0,5» nel delta − vale 0,5
             }
             return ok ? res : null;
         }
 
         void Refresh()
         {
-            var v = Read(); go.IsEnabled = v != null;
+            var v = Read(); go.IsEnabled = back.IsEnabled = v != null;
             if (v == null) { msg.Text = "Controlla i numeri in rosso."; msg.Foreground = Brushes.IndianRed; return; }
-            var plan = StackCalc.Plan(lay, v.Select(x => StackItem.Of(x.w, x.minus, x.plus, x.opt)).ToList(), true);
-            double miss = -plan.Gap.Append(0).Min(), exc = plan.Gap.Append(0).Max();
             strip.ColumnDefinitions.Clear(); strip.Children.Clear();
+            if (rows.Count == 0)
+            {
+                go.IsEnabled = kids.Count > 0;   // confermando si svuota lo stack
+                msg.Text = "Lo stack è vuoto: premi «+» per aggiungere un elemento."; msg.Foreground = Res("TextSecondary"); return;
+            }
+            var plan = StackCalc.Plan(lay, v.Select(x => StackItem.Of(x.W, x.Minus, x.Plus, x.Opt)).ToList(), true);
+            double miss = -plan.Gap.Append(0).Min(), exc = plan.Gap.Append(0).Max();
             for (int i = 0; i < rows.Count; i++)
             {
                 var (mn, mx, len) = plan.Range[i]; bool part = len < lay.Length - 0.01;
-                rows[i].res.Text = len <= 0 ? "mai: non c'è spazio" : (mx - mn < 0.01 ? M(mx) : $"{mn.ToString("0.00", It)} – {M(mx)}")
+                rows[i].Res.Text = len <= 0 ? "mai: non c'è spazio" : (mx - mn < 0.01 ? M(mx) : $"{mn.ToString("0.00", It)} – {M(mx)}")
                     + (part ? $"\nper {len.ToString("0.0", It)} m su {lay.Length.ToString("0.0", It)}" : "");
                 strip.ColumnDefinitions.Add(new ColumnDefinition(Math.Max(0.05, (mn + mx) / 2), GridUnitType.Star));
-                var cell = new Border { Background = Brush.Parse(MapCanvas.Hex(kids[i].Type)), BorderBrush = Brushes.White, BorderThickness = new Thickness(i == 0 ? 0 : 1, 0, 0, 0), ClipToBounds = true,
+                var cell = new Border { Background = Brush.Parse(MapCanvas.Hex(rows[i].T)), BorderBrush = Brushes.White, BorderThickness = new Thickness(i == 0 ? 0 : 1, 0, 0, 0), ClipToBounds = true,
                     Child = new TextBlock { Text = ((mn + mx) / 2).ToString("0.0", It), Foreground = Brushes.Black, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
                 if (part) cell.Opacity = len <= 0 ? 0.25 : 0.6;   // non c'è dappertutto
-                ToolTip.SetTip(cell, kids[i].Name);
+                ToolTip.SetTip(cell, rows[i].Name);
                 Grid.SetColumn(cell, i); strip.Children.Add(cell);
             }
             bool bad = miss > 0.005 || exc > 0.005;
@@ -176,54 +179,165 @@ public partial class MainWindow
                   + ". I delta restano rispettati e quei tratti saranno evidenziati sulla mappa.";
         }
 
-        // frecce su e giù: stessa colonna, riga sopra o sotto; entrando in una casella si seleziona tutto
-        for (int i = 0; i < rows.Count; i++)
+        // ── righe ──
+        void Put(Control c, int r, int col) { Grid.SetRow(c, r); Grid.SetColumn(c, col); table.Children.Add(c); }
+        void Rebuild()
         {
-            var bx = new[] { rows[i].w, rows[i].minus, rows[i].plus };
+            table.Children.Clear(); table.RowDefinitions.Clear(); gaps.Clear();
+            for (int i = 0; i < 2 + 2 * rows.Count; i++) table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            string[] heads = { "Elemento (da sinistra a destra)", "Larghezza", "Delta −", "Delta +", "Opzionale", "Risultato" };
+            for (int i = 0; i < heads.Length; i++)
+                Put(new TextBlock { Text = heads[i], Foreground = Res("TextSecondary"), FontSize = 12, HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Center }, 0, i + 1);
+            for (int g = 0; g <= rows.Count; g++)
+            {
+                int at = g;
+                var line = new Border { Height = 2, CornerRadius = new CornerRadius(1), Background = Res("TextSecondary"), Opacity = 0.2, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+                gaps.Add(line); Put(line, 1 + 2 * g, 1); Grid.SetColumnSpan(line, 7);
+                var add = new Button { Content = new PathIcon { Data = Avalonia.Media.Geometry.Parse("M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"), Width = 13, Height = 13, Foreground = Brushes.White },
+                    Tag = "add", Width = 22, Height = 22, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), CornerRadius = new CornerRadius(11), HorizontalAlignment = HorizontalAlignment.Center,
+                    HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
+                add.Classes.Add("primary");
+                ToolTip.SetTip(add, rows.Count == 0 ? "Aggiungi un elemento" : g == 0 ? "Aggiungi un elemento sul bordo sinistro" : g == rows.Count ? "Aggiungi un elemento sul bordo destro" : $"Aggiungi un elemento tra «{rows[g - 1].Name}» e «{rows[g].Name}»");
+                add.Click += (_, _) => Pick(at);
+                Put(add, 1 + 2 * g, 0);
+                if (g < rows.Count) { int c = 0; foreach (var x in rows[g].Cells) Put(x, 2 + 2 * g, c++); }
+            }
+            putBack.IsVisible = removed != null; putBack.Content = $"Rimetti «{removed?.row.Name}»";
+            Refresh();
+        }
+        void Move(int from, int gap)
+        {
+            if (gap == from || gap == from + 1 || gap < 0 || gap > rows.Count) return;
+            var q = rows[from]; rows.RemoveAt(from); rows.Insert(gap > from ? gap - 1 : gap, q); Rebuild();
+        }
+        void ShowDrop(int gap)
+        {
+            dragTo = gap;
+            for (int g = 0; g < gaps.Count; g++)
+            {
+                bool on = g == gap && dragFrom >= 0 && gap != dragFrom && gap != dragFrom + 1;
+                gaps[g].Background = on ? Res("AccentBrush") : Res("TextSecondary"); gaps[g].Opacity = on ? 1 : 0.2; gaps[g].Height = on ? 4 : 2;
+            }
+        }
+        void EndDrag(bool drop)
+        {
+            if (dragFrom < 0) return;
+            int f = dragFrom, t = dragTo;
+            foreach (var c in rows[f].Cells) c.Opacity = 1;
+            ShowDrop(-1); dragFrom = -1;
+            if (drop && t >= 0) Move(f, t);
+        }
+        OptRow NewRow(Element? e, ElementType t)
+        {
+            TextBox Box(double? v, string? hint) => new() { Text = NumText(v), PlaceholderText = hint, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
+            var q = new OptRow { E = e, T = t, Name = e?.Name ?? Element.TypeLabel(t) + " (nuovo)" };
+            q.W = Box(e?.Width ?? Element.DefaultWidth(t), null); q.Minus = Box(e?.DeltaMinus, "libero"); q.Plus = Box(e?.DeltaPlus, "libero");
+            q.Opt = new CheckBox { IsChecked = e?.Optional ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
+            ToolTip.SetTip(q.Opt, "Dove non c'è spazio per tutti, questo elemento viene soppresso (solo in quel tratto)");
+            q.Res = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, FontWeight = FontWeight.SemiBold };
+            q.Title = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(3), Background = Brush.Parse(MapCanvas.Hex(t)), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = q.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 204, TextTrimming = TextTrimming.CharacterEllipsis }
+                }
+            };
+            ToolTip.SetTip(q.Title, q.Name);
+
+            // maniglia: si trascina la riga, o con la maniglia attiva si usano le frecce
+            q.Grip = new Border { Background = Brushes.Transparent, Focusable = true, Cursor = new Cursor(StandardCursorType.SizeNorthSouth), Padding = new Thickness(5, 8), CornerRadius = new CornerRadius(4), Child = Icon("IconGrip", 16) };
+            ToolTip.SetTip(q.Grip, "Trascina per spostare l'elemento");
+            q.Grip.PointerPressed += (_, pe) =>
+            {
+                if (!pe.GetCurrentPoint(q.Grip).Properties.IsLeftButtonPressed) return;
+                pe.Pointer.Capture(q.Grip); q.Grip.Focus(); dragFrom = rows.IndexOf(q); dragTo = -1;
+                foreach (var c in q.Cells) c.Opacity = 0.45;
+                pe.Handled = true;
+            };
+            q.Grip.PointerMoved += (_, pe) =>
+            {
+                if (dragFrom < 0) return;
+                double y = pe.GetPosition(table).Y;
+                int gap = rows.Count(r => r.W.Bounds.Center.Y < y);
+                ShowDrop(gap); gaps[gap].BringIntoView();
+            };
+            q.Grip.PointerReleased += (_, pe) => { EndDrag(true); pe.Pointer.Capture(null); };
+            q.Grip.PointerCaptureLost += (_, _) => EndDrag(false);
+            q.Grip.KeyDown += (_, ke) =>
+            {
+                if (dragFrom >= 0 || ke.Key is not (Key.Up or Key.Down)) return;
+                int i = rows.IndexOf(q); Move(i, ke.Key == Key.Up ? i - 1 : i + 2); q.Grip.Focus(); ke.Handled = true;
+            };
+
+            var dep = e == null ? null : _ed.StackItemBlocker(e);
+            q.Del = new Button { Content = Icon("IconTrash", 16), Tag = "del", Padding = new Thickness(7), MinWidth = 0, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsEnabled = dep == null };
+            q.Del.Classes.Add("transparent"); ToolTip.SetTip(q.Del, dep ?? $"Togli «{q.Name}»"); ToolTip.SetShowOnDisabled(q.Del, true);
+            q.Del.Click += (_, _) => { int i = rows.IndexOf(q); if (i < 0) return; rows.RemoveAt(i); removed = (q, i); Rebuild(); };
+
+            // frecce su e giù: stessa colonna, riga sopra o sotto; entrando in una casella si seleziona tutto
+            q.Opt.IsCheckedChanged += (_, _) => Refresh();
+            var bx = new[] { q.W, q.Minus, q.Plus };
             for (int c = 0; c < 3; c++)
             {
-                int ri = i, ci = c;
-                if (c == 0) rows[i].opt.IsCheckedChanged += (_, _) => Refresh();
+                int ci = c;
                 bx[c].TextChanged += (_, _) => Refresh();
                 bx[c].GotFocus += (s, _) => ((TextBox)s!).SelectAll();
                 bx[c].AddHandler(KeyDownEvent, (_, ke) =>
                 {
-                    int to = ke.Key == Key.Down ? ri + 1 : ke.Key == Key.Up ? ri - 1 : -1;
+                    int i = rows.IndexOf(q), to = ke.Key == Key.Down ? i + 1 : ke.Key == Key.Up ? i - 1 : -1;
                     if (to < 0 || to >= rows.Count) return;
-                    (ci == 0 ? rows[to].w : ci == 1 ? rows[to].minus : rows[to].plus).Focus(); ke.Handled = true;
+                    (ci == 0 ? rows[to].W : ci == 1 ? rows[to].Minus : rows[to].Plus).Focus(); ke.Handled = true;
                 }, RoutingStrategies.Tunnel);
             }
+            return q;
         }
-        go.Click += (_, _) => { if (Read() is { } v) { _ed.ApplyStack(st, v, true); dlg.Close(); } };
-        var back = new Button { Content = "Usa le larghezze indicate", IsVisible = st.Optimized };
+
+        // ── scelta del tipo: lo stesso elenco dei «+» sulla mappa, al posto della tabella ──
+        void ShowPick(bool on) { page.IsVisible = !on; pickPage.IsVisible = on; go.IsDefault = cancel.IsCancel = !on; }
+        void Pick(int at)
+        {
+            var list = new StackPanel();
+            RenderTypeGroups(list, ElementGroups.Select(g => (g.title, g.types.Where(Editor.StackTypeOk)
+                .Select(t => (Element.TypeLabel(t), MapCanvas.Colors(t, 255).fill, (Action)(() =>
+                {
+                    var q = NewRow(null, t); rows.Insert(Math.Min(at, rows.Count), q); ShowPick(false); Rebuild(); q.W.Focus();
+                }))).ToList())).ToList(), null);
+            var no = new Button { Content = "Indietro", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
+            no.Click += (_, _) => ShowPick(false);
+            pickPage.Children.Clear();
+            pickPage.Children.Add(new TextBlock { Text = $"Aggiungi a «{st.Name}»: che elemento?", FontSize = 16, FontWeight = FontWeight.SemiBold });
+            pickPage.Children.Add(new ScrollViewer { MaxHeight = 600, Content = list }); pickPage.Children.Add(no);
+            ShowPick(true);
+        }
+        dlg.AddHandler(KeyDownEvent, (_, ke) =>
+        {
+            if (ke.Key != Key.Escape) return;
+            if (dragFrom >= 0) { EndDrag(false); ke.Handled = true; }
+            else if (pickPage.IsVisible) { ShowPick(false); ke.Handled = true; }
+        }, RoutingStrategies.Tunnel);
+
+        putBack.Click += (_, _) => { if (removed is { } r) { removed = null; rows.Insert(Math.Min(r.at, rows.Count), r.row); Rebuild(); } };
+        go.Click += (_, _) => { if (Read() is { } v) { _ed.ApplyStackRows(st, v, true); dlg.Close(); } };
         ToolTip.SetTip(back, "Toglie l'ottimizzazione: ogni elemento torna alla larghezza indicata, a partire dal suo bordo");
-        back.Click += (_, _) => { if (Read() is { } v) { _ed.ApplyStack(st, v, false); dlg.Close(); } };
-        var cancel = new Button { Content = "Annulla", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsCancel = true };
+        back.Click += (_, _) => { if (Read() is { } v) { _ed.ApplyStackRows(st, v, false); dlg.Close(); } };
         cancel.Click += (_, _) => dlg.Close();
         var foot = new DockPanel();
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { cancel, go } };
         DockPanel.SetDock(right, Dock.Right); foot.Children.Add(right);
-        back.HorizontalAlignment = HorizontalAlignment.Left; foot.Children.Add(back);
-        dlg.Content = new Border
-        {
-            Padding = new Thickness(24, 20),
-            Child = new StackPanel
-            {
-                Spacing = 14,
-                Children =
-                {
-                    new TextBlock { Text = $"Ottimizza «{st.Name}»", FontSize = 16, FontWeight = FontWeight.SemiBold },
-                    new TextBlock { Text = (lay.WMax - lay.WMin < 0.01 ? $"Largo {M(lay.WMax)}" : $"Largo da {M(lay.WMin)} a {M(lay.WMax)}") + $", lungo {M(lay.Length)}. Misure in metri.", Foreground = Res("TextSecondary") },
-                    strip,
-                    new ScrollViewer { MaxHeight = 430, Content = table },
-                    new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 780, HorizontalAlignment = HorizontalAlignment.Left,
-                        Text = "Delta vuoto = può cambiare quanto serve. 0 = in quella direzione non cambia.\nOpzionale = l'elemento sparisce solo nei tratti in cui non stanno tutti alla larghezza indicata, meno il delta − se c'è.", Foreground = Res("TextSecondary"), FontSize = 12 },
-                    msg, foot
-                }
-            }
-        };
-        Refresh();
-        dlg.Opened += (_, _) => rows[0].w.Focus();
+        foot.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { back, putBack } });
+        page.Children.Add(new TextBlock { Text = $"Ottimizza «{st.Name}»", FontSize = 16, FontWeight = FontWeight.SemiBold });
+        page.Children.Add(new TextBlock { Text = (lay.WMax - lay.WMin < 0.01 ? $"Largo {M(lay.WMax)}" : $"Largo da {M(lay.WMin)} a {M(lay.WMax)}") + $", lungo {M(lay.Length)}. Misure in metri.", Foreground = Res("TextSecondary") });
+        page.Children.Add(strip);
+        page.Children.Add(new ScrollViewer { MaxHeight = 480, Content = table });
+        page.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Res("TextSecondary"), FontSize = 12,
+            Text = "Delta vuoto = può cambiare quanto serve. 0 = in quella direzione non cambia.\nOpzionale = l'elemento sparisce solo nei tratti in cui non stanno tutti alla larghezza indicata, meno il delta − se c'è." });
+        page.Children.Add(msg); page.Children.Add(foot);
+        dlg.Content = new Border { Padding = new Thickness(24, 20), Child = new Panel { Children = { page, pickPage } } };
+        foreach (var e in kids) rows.Add(NewRow(e, e.Type));
+        Rebuild();
+        dlg.Opened += (_, _) => { if (rows.Count > 0) rows[0].W.Focus(); };
         return dlg;
     }
 }
