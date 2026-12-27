@@ -91,8 +91,8 @@ e gli strumenti penna e testo.
 1. **Avvio** – al centro della mappa due pulsanti: a sinistra **Apri progetto** (un `.ciclo`, oppure un
    pacchetto `.ciclozip`, che si estrae da solo in una cartella con il suo nome accanto al pacchetto e si apre), a destra
    **Crea nuovo progetto**. Sotto,
-   **Progetti recenti**: gli ultimi 5 progetti `.ciclo` aperti (più quelli fissati con la **puntina**, che restano in alto;
-   un secondo clic la toglie). Un file spostato o cancellato viene tolto dall'elenco.
+   **Ultimi progetti aperti**: gli ultimi 5 progetti `.ciclo` aperti o salvati (più quelli fissati con la **puntina**, che restano in alto;
+   un secondo clic la toglie). Un file spostato o cancellato è in grigio; cliccandolo un avviso lo dice e viene tolto dall'elenco.
    **Crea nuovo progetto** mostra due pulsanti e, sotto, gli **Ultimi ritagli aperti** (gli ultimi 5 GeoPackage, più quelli
    fissati con la puntina): cliccandone uno si crea il progetto da quello (se pesa più di 25 MB passa prima dal ritaglio).
    **Apri un tuo file di livelli** sceglie un file dal PC e lo apre nel ritaglio. **Scarica file** guida passo per passo (tutti i riquadri hanno la stessa larghezza, *Indietro*, sotto il riquadro a sinistra, torna al passo prima):

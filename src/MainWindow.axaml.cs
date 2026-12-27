@@ -1554,7 +1554,7 @@ public partial class MainWindow : Window
 
     // ───────────── file aperti di recente (riquadro «Inizia») ─────────────
 
-    string _recentSig = "";
+    string? _recentSig;   // null = elenchi da rifare
 
     bool _startOverlay, _noDataChrome;
 
@@ -1618,7 +1618,7 @@ public partial class MainWindow : Window
         if (sig == _recentSig) return;
         _recentSig = sig;
         var proj = all.Where(e => e.Kind != "geopackage" && e.Path.EndsWith(".ciclo", StringComparison.OrdinalIgnoreCase)).ToList();
-        RecentPanel.IsVisible = proj.Count > 0;
+        RecentEmpty.IsVisible = proj.Count == 0;
         FillRecent(RecentList, proj);
         var clips = all.Where(e => e.Kind == "geopackage").ToList();
         RecentClipsEmpty.IsVisible = clips.Count == 0;
@@ -1659,7 +1659,7 @@ public partial class MainWindow : Window
                 Content = new PathIcon { Data = (Avalonia.Media.Geometry)this.FindResource(e.Pinned ? "IconPin" : "IconPinOutline")!, Width = 14, Height = 14, Foreground = e.Pinned ? R("AccentBrush") : R("TextTertiary") }
             };
             ToolTip.SetTip(pin, e.Pinned ? "Togli la puntina" : "Fissa in alto all'elenco");
-            pin.Click += (_, _) => { RecentFiles.TogglePin(en.Path); _recentSig = ""; UpdateRecentList(); };
+            pin.Click += (_, _) => { RecentFiles.TogglePin(en.Path); _recentSig = null; UpdateRecentList(); };
             Grid.SetColumn(pin, 1); g.Children.Add(pin);
             panel.Children.Add(g);
         }
@@ -1669,8 +1669,8 @@ public partial class MainWindow : Window
     {
         if (!File.Exists(e.Path))
         {
-            Fail($"Non trovo «{e.Path}»: forse è stato spostato o cancellato. L'ho tolto dall'elenco.");
-            RecentFiles.Remove(e.Path); _recentSig = ""; UpdateRecentList();
+            ShowError("File non trovato", $"Non trovo «{e.Path}»: forse è stato spostato o cancellato. L'ho tolto dall'elenco.");
+            RecentFiles.Remove(e.Path); _recentSig = null; UpdateRecentList();
             return;
         }
         if (e.Kind == "geopackage")

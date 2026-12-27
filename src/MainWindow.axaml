@@ -477,10 +477,13 @@
                 </StackPanel>
               </Button>
             </Grid>
-            <StackPanel x:Name="RecentPanel" Spacing="4" Margin="0,6,0,0" IsVisible="False">
+            <StackPanel Spacing="4" Margin="0,6,0,0">
               <Rectangle Height="1" Fill="{StaticResource CardBorder}" Margin="0,0,0,6" />
-              <TextBlock Classes="step" Text="PROGETTI RECENTI" />
-              <StackPanel x:Name="RecentList" Spacing="2" />
+              <TextBlock Classes="step" Text="ULTIMI PROGETTI APERTI" />
+              <TextBlock x:Name="RecentEmpty" Classes="note" TextWrapping="Wrap" Text="Nessun progetto aperto finora: quelli che apri o salvi compariranno qui." />
+              <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="RecentList" Spacing="2" />
+              </ScrollViewer>
             </StackPanel>
           </StackPanel>
           <!-- nuovo progetto, 1: un proprio file, un file da scaricare o uno degli ultimi ritagli aperti -->

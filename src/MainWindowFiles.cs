@@ -233,6 +233,7 @@ public partial class MainWindow
         {
             ProjectFile.Save(path, _ed.Project, _ed.Data);
             _projectPath = path; _savedSnap = Snapshot();
+            RecentFiles.Add(path, "progetto");   // anche un progetto nuovo, mai riaperto, sta tra gli ultimi
             WatchProject(path);
             Ok("Progetto salvato in " + path);
             return true;
