@@ -270,6 +270,7 @@ public static partial class Regression
         RunJoin(Run, Log);
         RunCutIrregular(Run, Log);
         RunConnect(Run, Log);
+        RunStackShape(Run, Log);
         if (a.Length > 0) File.WriteAllLines(a[0], outp);
         return outp.Any(l => l.Contains("ECCEZIONE")) ? 1 : 0;
     }

@@ -54,7 +54,7 @@ public partial class Editor
     }
 
     /// <summary>Riga del popup «Ottimizza»: Id 0 = elemento da creare.</summary>
-    public readonly record struct StackRow(int Id, ElementType Type, double W, double? Minus, double? Plus, bool Opt, bool Cushion = false);
+    public readonly record struct StackRow(int Id, ElementType Type, double W, double? Minus, double? Plus, bool Opt, bool Cushion = false, double? Start = null, double? End = null, bool Straight = false);
 
     /// <summary>Perché un elemento dello stack non si può togliere (null = si può).</summary>
     public string? StackItemBlocker(Element e)
@@ -86,7 +86,8 @@ public partial class Editor
             int side = i < cut ? 1 : -1, index = i < cut ? i : list.Count - 1 - i;
             var (r, e) = list[i];
             if (e == null) e = NewStackItem(stack, side, index, r.Type); else { e.StackSide = side; e.StackIndex = index; }
-            e.Cushion = r.Cushion;
+            e.Cushion = r.Cushion; e.Straight = r.Straight && !r.Cushion;
+            e.WidthStart = r.Start is { } ws ? Math.Max(0.05, ws) : null; e.WidthEnd = r.End is { } we ? Math.Max(0.05, we) : null;
             vals.Add((e.Id, r.W, r.Minus, r.Plus, r.Opt));
         }
         ApplyStack(stack, vals, optimize && list.Count > 0);
@@ -151,8 +152,30 @@ public partial class Editor
     {
         if (Selected is not { InStack: true } e || e.Cushion == on) return;
         // non può essere anche opzionale
-        if (on) e.Optional = false;
+        if (on) e.Optional = e.Straight = false;
         e.Cushion = on;
+        Project.Regenerate();
+        Message = CurrentStack is { } s && StackProblem(s) is { } why ? $"{s.Name}: {why}" : "";
+        NotifyAll();
+    }
+
+    /// <summary>Larghezze esatte volute all'inizio e alla fine dello stack (null = quella che viene).</summary>
+    public void SetSelectedEnds(double? start, double? end)
+    {
+        if (Selected is not { InStack: true } e) return;
+        start = start is { } a ? Math.Clamp(a, 0.05, 200) : null; end = end is { } b ? Math.Clamp(b, 0.05, 200) : null;
+        if (e.WidthStart == start && e.WidthEnd == end) return;
+        e.WidthStart = start; e.WidthEnd = end;
+        Project.Regenerate();
+        Message = CurrentStack is { } s && StackProblem(s) is { } why ? $"{s.Name}: {why}" : "";
+        NotifyAll();
+    }
+
+    /// <summary>«Dritto»: l'elemento non segue le irregolarità dello stack, si adattano gli altri.</summary>
+    public void SetSelectedStraight(bool on)
+    {
+        if (Selected is not { InStack: true } e || e.Straight == on) return;
+        e.Straight = on; if (on) e.Cushion = false;
         Project.Regenerate();
         Message = CurrentStack is { } s && StackProblem(s) is { } why ? $"{s.Name}: {why}" : "";
         NotifyAll();

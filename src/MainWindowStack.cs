@@ -30,6 +30,12 @@ public partial class MainWindow
         OptimizeStackMenu.Click += async (_, _) => await ShowOptimize();
         StackOptionalCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedOptional(StackOptionalCheck.IsChecked == true); };
         StackCushionCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedCushion(StackCushionCheck.IsChecked == true); };
+        StackStraightCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedStraight(StackStraightCheck.IsChecked == true); };
+        foreach (var b in new[] { StackStartBox, StackEndBox })
+        {
+            b.LostFocus += (_, _) => ApplyEnds();
+            b.KeyDown += (_, e) => { if (e.Key == Key.Enter) { ApplyEnds(); e.Handled = true; } };
+        }
         SelectStackBtn.Click += (_, _) => { if (_ed.CurrentStack is { } st) _ed.Select(st); Map.Focus(); };
         foreach (var b in new[] { DeltaMinusBox, DeltaPlusBox })
         {
@@ -56,6 +62,17 @@ public partial class MainWindow
         UpdatePanels();
     }
 
+    void ApplyEnds()
+    {
+        if (_updating || _ed.Selected is not { InStack: true }) return;
+        if (ReadNum(StackStartBox.Text, out var a) && ReadNum(StackEndBox.Text, out var b) && a is null or >= 0.05 and <= 200 && b is null or >= 0.05 and <= 200) _ed.SetSelectedEnds(a, b);
+        UpdatePanels();
+    }
+
+    /// <summary>Che cosa è riuscito a fare un elemento «dritto».</summary>
+    static string StraightText(int bends) => bends == 0 ? "Dritto da un capo all'altro." : bends > 0 ? $"Dritto a tratti, con {bends} pieg{(bends == 1 ? "a" : "he")}: una linea sola non ci sta."
+        : "Non può restare dritto: segue i vicini. Serve spazio che si adatti su tutti e due i lati (per esempio due cuscinetti).";
+
     void UpdateStackPanels(Element s)
     {
         StackItemPanel.IsVisible = s.InStack; StackPanelInfo.IsVisible = s.IsStack;
@@ -63,6 +80,9 @@ public partial class MainWindow
         {
             if (!DeltaMinusBox.IsFocused) DeltaMinusBox.Text = NumText(s.DeltaMinus);
             if (!DeltaPlusBox.IsFocused) DeltaPlusBox.Text = NumText(s.DeltaPlus);
+            if (!StackStartBox.IsFocused) StackStartBox.Text = NumText(s.WidthStart);
+            if (!StackEndBox.IsFocused) StackEndBox.Text = NumText(s.WidthEnd);
+            StackStraightCheck.IsChecked = s.Straight;
             bool opt = _ed.CurrentStack is { Optimized: true };
             StackOptionalCheck.IsChecked = s.Optional; StackCushionCheck.IsChecked = s.Cushion;
             var am = s.AllMetrics; double min = _ed.Project.StackMin(s);
@@ -70,7 +90,8 @@ public partial class MainWindow
             StackItemWarn.IsVisible = s.Error == null && StackCalc.Below(am.WMin, min);
             StackItemWarn.Text = $"⚠ Scende a {M(am.WMin)}: il minimo per questo tipo è {M(min)}.";
             double full = _ed.CurrentStack?.Stack?.Length ?? 0;
-            StackItemInfo.Text = opt ? s.Error != null ? "" : (am.WMax - am.WMin < 0.005 ? $"Larghezza effettiva: {M(am.WMax)}." : $"Larghezza effettiva: da {M(am.WMin)} a {M(am.WMax)}.") + (s.Cushion ? " Riempie lo spazio lasciato dagli altri." : "") + (s.StackPresent < full - 0.01 ? $" Presente per {M(s.StackPresent)} su {M(full)}: altrove non c'è spazio." : "") : "Lo stack non è ancora ottimizzato: l'elemento ha la larghezza indicata.";
+            StackItemInfo.Text = opt ? s.Error != null ? "" : (am.WMax - am.WMin < 0.005 ? $"Larghezza effettiva: {M(am.WMax)}." : $"Larghezza effettiva: da {M(am.WMin)} a {M(am.WMax)}.") + (s.Cushion ? " Riempie lo spazio lasciato dagli altri." : "") + (s.StackPresent < full - 0.01 ? $" Presente per {M(s.StackPresent)} su {M(full)}: altrove non c'è spazio." : "") + (s.Straight && s.Error == null ? " " + StraightText(s.StackBends) : "") : "Lo stack non è ancora ottimizzato: l'elemento ha la larghezza indicata."
+                + (s.Straight || s.WidthStart != null || s.WidthEnd != null ? " Larghezze di inizio e fine e «Dritto» valgono dopo aver premuto «Ottimizza»." : "");
         }
         if (s.IsStack)
         {
@@ -104,12 +125,12 @@ public partial class MainWindow
     sealed class OptRow
     {
         public Element? E; public ElementType T; public string Name = "";
-        public TextBox W = null!, Minus = null!, Plus = null!;
-        public CheckBox Opt = null!, Cus = null!;
+        public TextBox W = null!, Minus = null!, Plus = null!, A = null!, B = null!;
+        public CheckBox Opt = null!, Cus = null!, Str = null!;
         public double Min(IReadOnlyDictionary<ElementType, double> mins) => Project.StackMin(mins, T, E?.IsOneWay ?? false);
         public TextBlock Res = null!;
         public Control Title = null!; public Border Grip = null!; public Button Del = null!;
-        public IEnumerable<Control> Cells => new Control[] { Grip, Title, W, Minus, Plus, Opt, Cus, Res, Del };
+        public IEnumerable<Control> Cells => new Control[] { Grip, Title, A, W, B, Minus, Plus, Opt, Cus, Str, Res, Del };
     }
 
     static readonly IBrush Amber = Brush.Parse("#E0A030");
@@ -122,14 +143,14 @@ public partial class MainWindow
     {
         IBrush Res(string k) => (IBrush)this.FindResource(k)!;
         PathIcon Icon(string k, double s) => new() { Data = (Avalonia.Media.Geometry)this.FindResource(k)!, Width = s, Height = s };
-        const double Wide = 950;
+        const double Wide = 1120;
         var mins = new Dictionary<ElementType, double>(_ed.Project.StackMins);
         var kids = StackCalc.Items(_ed.Project, st);
         var dlg = new Window { Title = "Ottimizza stack", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
         var rows = new List<OptRow>(); var gaps = new List<Border>();
         (OptRow row, int at)? removed = null; int dragFrom = -1, dragTo = -1;
-        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,230,96,96,96,72,84,150,34"), ColumnSpacing = 8, RowSpacing = 2 };
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,214,78,86,78,78,78,68,76,54,160,34"), ColumnSpacing = 8, RowSpacing = 2 };
         var strip = new Grid { Height = 46, ClipToBounds = true };
         var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left };
         var warn = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Amber, IsVisible = false };
@@ -146,14 +167,15 @@ public partial class MainWindow
             var res = new List<Editor.StackRow>(); bool ok = true;
             foreach (var q in rows)
             {
-                bool a = ReadNum(q.W.Text, out var vw) && vw is >= 0.05 and <= 200, b = ReadNum(q.Minus.Text, out var vm), c = ReadNum(q.Plus.Text, out var vp);
-                foreach (var (box, good) in new[] { (q.W, a), (q.Minus, b), (q.Plus, c) })
+                bool a = ReadNum(q.W.Text, out var vw) && vw is >= 0.05 and <= 200, b = ReadNum(q.Minus.Text, out var vm), c = ReadNum(q.Plus.Text, out var vp),
+                    d = ReadNum(q.A.Text, out var va) && va is null or >= 0.05 and <= 200, e = ReadNum(q.B.Text, out var vb) && vb is null or >= 0.05 and <= 200;
+                foreach (var (box, good) in new[] { (q.W, a), (q.Minus, b), (q.Plus, c), (q.A, d), (q.B, e) })
                 {
                     box.Classes.Set("bad", !good);
                     if (good) box.ClearValue(TextBox.ForegroundProperty); else box.Foreground = Brushes.IndianRed;
                 }
-                ok &= a && b && c;
-                if (ok) res.Add(new(q.E?.Id ?? 0, q.T, vw!.Value, vm is { } m ? Math.Abs(m) : null, vp is { } z ? Math.Abs(z) : null, q.Opt.IsChecked == true, q.Cus.IsChecked == true));   // «-0,5» nel delta − vale 0,5
+                ok &= a && b && c && d && e;
+                if (ok) res.Add(new(q.E?.Id ?? 0, q.T, vw!.Value, vm is { } m ? Math.Abs(m) : null, vp is { } z ? Math.Abs(z) : null, q.Opt.IsChecked == true, q.Cus.IsChecked == true, va, vb, q.Str.IsChecked == true));   // «-0,5» nel delta − vale 0,5
             }
             return ok ? res : null;
         }
@@ -169,13 +191,14 @@ public partial class MainWindow
                 go.IsEnabled = kids.Count > 0;   // confermando si svuota lo stack
                 msg.Text = "Lo stack è vuoto: premi «+» per aggiungere un elemento."; msg.Foreground = Res("TextSecondary"); return;
             }
-            var plan = StackCalc.Plan(lay, v.Select((x, i) => StackItem.Of(x.W, x.Minus, x.Plus, x.Opt, rows[i].Min(mins), x.Cushion)).ToList(), true);
+            var plan = StackCalc.Plan(lay, v.Select((x, i) => StackItem.Of(x.W, x.Minus, x.Plus, x.Opt, rows[i].Min(mins), x.Cushion, x.Start, x.End, x.Straight)).ToList(), true);
             double miss = -plan.Gap.Append(0).Min(), exc = plan.Gap.Append(0).Max();
             for (int i = 0; i < rows.Count; i++)
             {
                 var (mn, mx, len) = plan.Range[i]; bool part = len < lay.Length - 0.01;
                 rows[i].Res.Text = len <= 0 ? "mai: non c'è spazio" : (mx - mn < 0.01 ? M(mx) : $"{mn.ToString("0.00", It)} – {M(mx)}")
                     + (v[i].Cushion ? "\nirregolare" : plan.Changes(i, v[i].W) is > 0 and var nv ? $"\n{nv} variator{(nv == 1 ? "e" : "i")}" : "")
+                    + (v[i].Straight && len > 0 ? "\n" + (plan.Bends[i] switch { 0 => "dritto", < 0 => "non può stare dritto", 1 => "dritto con 1 piega", var nb => $"dritto con {nb} pieghe" }) : "")
                     + (part ? $"\nper {len.ToString("0.0", It)} m su {lay.Length.ToString("0.0", It)}" : "");
                 strip.ColumnDefinitions.Add(new ColumnDefinition(Math.Max(0.05, (mn + mx) / 2), GridUnitType.Star));
                 var cell = new Border { Background = Brush.Parse(MapCanvas.Hex(rows[i].T)), BorderBrush = Brushes.White, BorderThickness = new Thickness(i == 0 ? 0 : 1, 0, 0, 0), ClipToBounds = true,
@@ -203,14 +226,14 @@ public partial class MainWindow
         {
             table.Children.Clear(); table.RowDefinitions.Clear(); gaps.Clear();
             for (int i = 0; i < 2 + 2 * rows.Count; i++) table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            string[] heads = { "Elemento (da sinistra a destra)", "Larghezza", "Delta −", "Delta +", "Opzionale", "Cuscinetto", "Risultato" };
+            string[] heads = { "Elemento (da sinistra a destra)", "All'inizio", "Larghezza", "Alla fine", "Delta −", "Delta +", "Opzionale", "Cuscinetto", "Dritto", "Risultato" };
             for (int i = 0; i < heads.Length; i++)
                 Put(new TextBlock { Text = heads[i], Foreground = Res("TextSecondary"), FontSize = 12, HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Center }, 0, i + 1);
             for (int g = 0; g <= rows.Count; g++)
             {
                 int at = g;
                 var line = new Border { Height = 2, CornerRadius = new CornerRadius(1), Background = Res("TextSecondary"), Opacity = 0.2, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
-                gaps.Add(line); Put(line, 1 + 2 * g, 1); Grid.SetColumnSpan(line, 8);
+                gaps.Add(line); Put(line, 1 + 2 * g, 1); Grid.SetColumnSpan(line, 11);
                 var add = new Button { Content = new PathIcon { Data = Avalonia.Media.Geometry.Parse("M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"), Width = 13, Height = 13, Foreground = Brushes.White },
                     Tag = "add", Width = 22, Height = 22, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), CornerRadius = new CornerRadius(11), HorizontalAlignment = HorizontalAlignment.Center,
                     HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
@@ -250,12 +273,18 @@ public partial class MainWindow
             TextBox Box(double? v, string? hint) => new() { Text = NumText(v), PlaceholderText = hint, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
             var q = new OptRow { E = e, T = t, Name = e?.Name ?? Element.TypeLabel(t) + " (nuovo)" };
             q.W = Box(e?.Width ?? Element.DefaultWidth(t), null); q.Minus = Box(e?.DeltaMinus, "libero"); q.Plus = Box(e?.DeltaPlus, "libero");
+            q.A = Box(e?.WidthStart, "libera"); q.B = Box(e?.WidthEnd, "libera");
+            ToolTip.SetTip(q.A, "Larghezza esatta all'inizio dello stack (scritta «inizio» sulla mappa). Vuoto = quella che viene");
+            ToolTip.SetTip(q.B, "Larghezza esatta alla fine dello stack (scritta «fine» sulla mappa). Vuoto = quella che viene");
             q.Opt = new CheckBox { IsChecked = e?.Optional ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
             ToolTip.SetTip(q.Opt, "Dove non c'è spazio per tutti, questo elemento viene soppresso (solo in quel tratto)");
             q.Cus = new CheckBox { IsChecked = e?.Cushion ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
             ToolTip.SetTip(q.Cus, "Tracciato irregolare che riempie lo spazio tra i vicini. Gli altri restano regolari e, dove non basta, si stringono con pochi variatori di sezione. Se sono più di uno, si dividono lo spazio in proporzione alle larghezze indicate");
-            // non può essere anche opzionale
-            q.Cus.IsCheckedChanged += (_, _) => { if (q.Cus.IsChecked == true) q.Opt.IsChecked = false; };
+            q.Str = new CheckBox { IsChecked = e?.Straight ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
+            ToolTip.SetTip(q.Str, "Resta una linea sola da un capo all'altro dello stack, senza seguire le irregolarità dei bordi: si adattano gli altri, prima i cuscinetti. Dove lo spazio non lo permette fa meno pieghe possibile");
+            // un cuscinetto non può essere anche opzionale o dritto
+            q.Cus.IsCheckedChanged += (_, _) => { if (q.Cus.IsChecked == true) q.Opt.IsChecked = q.Str.IsChecked = false; };
+            q.Str.IsCheckedChanged += (_, _) => { if (q.Str.IsChecked == true) q.Cus.IsChecked = false; Refresh(); };
             q.Opt.IsCheckedChanged += (_, _) => { if (q.Opt.IsChecked == true) q.Cus.IsChecked = false; };
             q.Res = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, FontWeight = FontWeight.SemiBold };
             q.Title = new StackPanel
@@ -301,8 +330,9 @@ public partial class MainWindow
 
             // frecce su e giù: stessa colonna, riga sopra o sotto; entrando in una casella si seleziona tutto
             q.Opt.IsCheckedChanged += (_, _) => Refresh(); q.Cus.IsCheckedChanged += (_, _) => Refresh();
-            var bx = new[] { q.W, q.Minus, q.Plus };
-            for (int c = 0; c < 3; c++)
+            static TextBox[] Boxes(OptRow o) => new[] { o.A, o.W, o.B, o.Minus, o.Plus };
+            var bx = Boxes(q);
+            for (int c = 0; c < bx.Length; c++)
             {
                 int ci = c;
                 bx[c].TextChanged += (_, _) => Refresh();
@@ -311,7 +341,7 @@ public partial class MainWindow
                 {
                     int i = rows.IndexOf(q), to = ke.Key == Key.Down ? i + 1 : ke.Key == Key.Up ? i - 1 : -1;
                     if (to < 0 || to >= rows.Count) return;
-                    (ci == 0 ? rows[to].W : ci == 1 ? rows[to].Minus : rows[to].Plus).Focus(); ke.Handled = true;
+                    Boxes(rows[to])[ci].Focus(); ke.Handled = true;
                 }, RoutingStrategies.Tunnel);
             }
             return q;
@@ -399,7 +429,7 @@ public partial class MainWindow
         page.Children.Add(strip);
         page.Children.Add(new ScrollViewer { MaxHeight = 480, Content = table });
         page.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Res("TextSecondary"), FontSize = 12,
-            Text = "Delta − vuoto = si stringe fino al minimo del tipo. Delta + vuoto = si allarga quanto serve. 0 = in quella direzione non cambia.\nOpzionale = sparisce nei tratti in cui gli altri dovrebbero scendere sotto il minimo del loro tipo. Solo dopo valgono i delta − che vanno sotto il minimo.\nCuscinetto = riempie lo spazio tra gli altri (più cuscinetti se lo dividono in proporzione alle larghezze): gli altri restano alla larghezza indicata finché basta, poi cambiano con pochi variatori." });
+            Text = "Delta − vuoto = si stringe fino al minimo del tipo. Delta + vuoto = si allarga quanto serve. 0 = in quella direzione non cambia.\nOpzionale = sparisce nei tratti in cui gli altri dovrebbero scendere sotto il minimo del loro tipo. Solo dopo valgono i delta − che vanno sotto il minimo.\nCuscinetto = riempie lo spazio tra gli altri (più cuscinetti se lo dividono in proporzione alle larghezze): gli altri restano alla larghezza indicata finché basta, poi cambiano con pochi variatori.\nAll'inizio, Alla fine = larghezza esatta a quel capo dello stack; vuoto = quella che viene. Il raccordo con il resto è lungo 5 volte il cambio, almeno 2 m.\nDritto = una linea sola da un capo all'altro: si adattano gli altri, prima i cuscinetti." });
         page.Children.Add(msg); page.Children.Add(warn); page.Children.Add(foot);
         dlg.Content = new Border { Padding = new Thickness(24, 20), Child = new Panel { Children = { page, pickPage } } };
         foreach (var e in kids) rows.Add(NewRow(e, e.Type));

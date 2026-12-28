@@ -404,6 +404,16 @@ numero) e **Info** (estensione, superficie e larghezze).
   scheda *Variatori*, ma non si modificano a mano. Allo stesso modo si allargano se i cuscinetti sono al massimo; se i cuscinetti hanno
   i delta quasi bloccati può avanzare dello spazio, che resta segnalato. In uno stack ottimizzato **senza cuscinetti** nessuno
   prende il resto: gli elementi si dividono lo spazio punto per punto, e quelli che cambiano larghezza sono tracciati irregolari.
+- **Larghezze esatte alle estremità di uno stack** (*All'inizio* e *Alla fine*, nel riquadro dell'elemento e nel popup *Ottimizza*): la
+  larghezza che l'elemento deve avere a quel capo dello stack, per esempio 1,60 m all'inizio per un marciapiede cuscinetto. Valgono per
+  qualsiasi elemento, anche oltre i suoi delta o sotto il suo minimo (con l'avviso arancione), e solo nello stack ottimizzato. Inizio e
+  fine sono quelli scritti sulla mappa quando lo stack è selezionato. Il resto della larghezza va agli elementi senza un valore scritto, prima
+  ai cuscinetti; se tutti ne hanno uno e la somma non torna, lo spazio che avanza o manca è segnalato. Verso l'interno si torna alla larghezza
+  di sempre con un raccordo lungo 5 volte il cambio, almeno 2 m (in un tracciato regolare è un variatore).
+- **Elementi dritti di uno stack** (la spunta *Dritto*, non per i cuscinetti): l'elemento non segue le irregolarità dei bordi ma resta **una
+  linea sola** da un capo all'altro. Si adattano gli altri: prima i cuscinetti, poi chi ha margine nei delta, che diventa irregolare. Più elementi
+  dritti vicini si muovono insieme. Se una linea sola non ci sta (una curva, una strettoia) fa meno pieghe possibile, e il riquadro dice quante. Contro un
+  bordo dello stack, senza niente in mezzo che si adatti, non può stare dritto: segue il bordo.
 - **Elementi opzionali di uno stack** (la spunta *Opzionale*): nei tratti stretti si tolgono **prima** che un altro elemento scenda
   sotto il minimo del suo tipo, dal più largo al più stretto. Un delta − scritto a mano che va sotto il minimo si usa solo dopo:
   quando gli opzionali non ci sono più, tutti gli altri sono al loro minimo e manca ancora spazio. In quel caso compare l'avviso

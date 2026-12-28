@@ -277,7 +277,7 @@ public partial class Editor
         double Lg = PL.Length(e.Guide);
         var oldInner = e.Inner; var oldOuter = e.Outer;
         // stack: il contenuto resta dov'è (sinistra e destra si scambiano con il verso della linea)
-        if (e.IsStack) foreach (var c in Project.Elements.Where(x => x.StackId == e.Id)) { c.StackSide = -c.StackSide; c.Reverse = !c.Reverse; }
+        if (e.IsStack) foreach (var c in Project.Elements.Where(x => x.StackId == e.Id)) { c.StackSide = -c.StackSide; c.Reverse = !c.Reverse; (c.WidthStart, c.WidthEnd) = (c.WidthEnd, c.WidthStart); }
         var own = !e.InStack && e.Mode == ElementMode.Offset && e.Base.Kind == EdgeKind.Road && Project.FindEdge(e.Base.Id) is { Points.Count: >= 2 } ed0 && ed0.Owner == e.Id ? ed0 : null;
 
         if (own != null)
