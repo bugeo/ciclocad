@@ -304,6 +304,58 @@ public static partial class Regression
             ed.ApplyStackRows(s, k0.Select(e => R(e, e == k0[2], e == k0[1] ? 1.0 : null)).ToList(), true); Ok(ed.Project.StackMins.Count == 1, "i minimi restano se non si toccano");
             k0[3].OneWay = true; Ok(ed.Project.StackMin(k0[3]) == (k0[3].IsOneWay ? 2.75 : 5.5), $"carreggiata a senso unico: {F(ed.Project.StackMin(k0[3]))}");
         });
+        run("stack: variatori accanto al cuscinetto", () =>
+        {
+            log("stack: variatori accanto al cuscinetto");
+            // a caso: limiti, somma, larghezze tonde, pochi variatori, e mai più spazio mancante di quanto ne manca stringendo tutto
+            var rnd = new Random(33); bool lim = true, sum = true, round = true, gap = true; int most = 0; double worst = 0;
+            for (int q = 0; q < 150; q++)
+            {
+                int n = rnd.Next(2, 7), cu = rnd.Next(n); double? D() => rnd.Next(3) switch { 0 => null, 1 => 0, _ => Math.Round(rnd.NextDouble() * 2, 2) };
+                var a = Enumerable.Range(0, n).Select(i => StackItem.Of(Math.Round(0.5 + rnd.NextDouble() * 5, 2), D(), i == cu ? 0.5 + rnd.NextDouble() * 2 : D(), i != cu && rnd.Next(4) == 0, 0.5 + rnd.Next(5) * 0.25, i == cu)).ToList();
+                double S = a.Sum(z => z.W), f = 0.01 + rnd.NextDouble() * 0.01;
+                var ly = new StackLayout { Length = 199.5 }; for (int i = 0; i < 400; i++) { double w = S * (1.0 + 0.2 * Math.Sin(i * f + q)); ly.Rungs.Add(new StackRung(new V2(i * 0.5, 0), new V2(i * 0.5, w), w, i * 0.5)); }
+                var pl = StackCalc.Plan(ly, a, true); var id = StackCalc.Plan(ly, a, true, false);
+                for (int i = 0; i < n; i++) if (i != cu && !a[i].Opt)
+                {
+                    most = Math.Max(most, pl.Changes(i, a[i].W));
+                    round &= pl.Nodes[i]!.All(z => new[] { a[i].W, a[i].Lo, a[i].Hi }.Any(v => Math.Abs(v - z.w) < 1e-6) || Math.Abs(z.w / 0.05 - Math.Round(z.w / 0.05)) < 1e-6);
+                }
+                for (int j = 0; j < 400; j++)
+                {
+                    double t = 0; for (int i = 0; i < n; i++) { t += pl.W[i, j]; lim &= pl.Cut[i, j] > 0 || pl.W[i, j] >= a[i].Lo - 1e-6 && pl.W[i, j] <= a[i].Hi + 1e-6; }
+                    sum &= Math.Abs(t + pl.Gap[j] - ly.Rungs[j].W) < 1e-6; worst = Math.Max(worst, Math.Min(0, id.Gap[j]) - pl.Gap[j]);
+                }
+            }
+            Ok(lim, "delta e minimi rispettati"); Ok(sum, "somma giusta"); Ok(round, "larghezze tonde a 5 cm"); Ok(worst < 0.03, $"spazio mancante in più: {F(worst)}"); Ok(most <= 16, $"al massimo {most} variatori in 200 m che si stringono e si allargano di continuo");
+
+            // strettoia: marciapiede, ciclabile, aiuola cuscinetto, carreggiata
+            foreach (bool rev in new[] { false, true })
+            {
+                var ed = New(); var xs = Enumerable.Range(0, 41).Select(i => i * 3.0).ToArray(); double Wd(double x) => 13 - 3 * Math.Exp(-Math.Pow((x - 60) / 18, 2)) + 0.15 * Math.Sin(x);
+                var s = Two(ed, xs.Select(v => (v, 0.0)).ToArray(), xs.Select(v => (v, Wd(v))).ToArray());
+                var k = new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Aiuola, ElementType.Carreggiata }.Select(t => ed.AddToStack(s, 1, 99, t)!).ToList();
+                double[] w = { 2, 3, 2, 6 };
+                ed.ApplyStackRows(s, k.Select((e, i) => new Editor.StackRow(e.Id, e.Type, w[i], i == 2 ? 1.5 : 0.8, null, false, i == 2)).ToList(), true);
+                if (rev) { ed.Selected = k[1]; ed.ReverseSelected(); ed.Project.Regenerate(); }
+                Full(ed, s, "strettoia"); Deltas(ed, s, "strettoia"); Ok(s.Stack!.Issues.Count == 0, "nessun tratto da segnalare");
+                log("  " + string.Join(" | ", k.Select(e => $"{e.Name} {(e.IsIrregular ? "irregolare" : "regolare")}: {string.Join(", ", e.Variators.Select(v => $"{F(v.T1)}-{F(v.T2)} {F(v.Delta)}"))}")));
+                Ok(k[2].IsIrregular && k[2].Variators.Count == 0 && k.Where(e => e != k[2]).All(e => !e.IsIrregular && e.Variators.Count is > 0 and <= 5), "cuscinetto irregolare, gli altri regolari con pochi variatori");
+                bool same = true; foreach (var e in k.Where(e => e != k[2])) for (double t = 0; t < PL.Length(e.Guide); t += 0.5) same &= Math.Abs(e.WidthAt(t) - e.Width - e.Variators.Sum(v => v.Delta * v.Ramp(t))) < 0.03;
+                Ok(same, "i variatori descrivono la larghezza vera");
+                string js = ProjectFile.ToJson("x", ed.Project, ed.Data); Ok(!js.Contains("\"Variators\": [") && !js.Contains("\"Variators\":["), "nel file non si scrivono");
+                var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate(); Ok(p2.Find(k[1].Id)!.Variators.Count == k[1].Variators.Count && ProjectFile.ToJson("x", p2, ed.Data) == js, "riaperto uguale");
+                ed.Selected = k[1]; Ok(!ed.CanAddVariator && ed.HitVarHandle(ed.VarHandle(k[1], 0, true), 1) == null, "i variatori dello stack non si toccano a mano");
+                ed.Selected = k[0]; ed.SetSelectedCushion(true); Ok(k[0].Cushion && !k[2].Cushion && k[0].IsIrregular && !k[2].IsIrregular, "un cuscinetto solo"); Full(ed, s, "altro cuscinetto");
+                ed.Selected = k[0]; ed.SetSelectedOptional(true); Ok(!k[0].Cushion && k[0].Optional, "opzionale: non è più cuscinetto"); Full(ed, s, "senza cuscinetto");
+                Ok(k.All(e => e.Variators.Count == 0), "senza cuscinetto niente variatori");
+            }
+            // spazio che basta: nessun variatore
+            var e5 = New(); var s5 = Two(e5, new[] { (0.0, 0.0), (100, 0) }, new[] { (0.0, 10.0), (100, 12) });
+            var a5 = e5.AddToStack(s5, 1, 99, ElementType.Carreggiata)!; var b5 = e5.AddToStack(s5, 1, 99, ElementType.Aiuola)!;
+            e5.ApplyStackRows(s5, new[] { new Editor.StackRow(a5.Id, a5.Type, 6, null, null, false, false), new Editor.StackRow(b5.Id, b5.Type, 4, null, null, false, true) }, true);
+            Ok(a5.Variators.Count == 0 && a5.Metrics.WMax - a5.Metrics.WMin < 1e-6 && b5.IsIrregular, "il cuscinetto basta: l'altro resta costante"); Full(e5, s5, "basta il cuscinetto");
+        });
         run("stack: aggiunte e gruppi", () =>
         {
             var ed = New(); var s = Axis(ed, 10, (0, 0), (50, 0)); log("stack: aggiunte e gruppi");

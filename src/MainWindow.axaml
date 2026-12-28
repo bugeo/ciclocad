@@ -814,7 +814,7 @@
                           <TextBox x:Name="DeltaPlusBox" Grid.Row="1" Grid.Column="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Di quanto può allargarsi: vuoto = quanto serve, 0 = non si può allargare" />
                         </Grid>
                         <CheckBox x:Name="StackOptionalCheck" Content="Opzionale" FontSize="12.5" ToolTip.Tip="Nei tratti in cui non c'è spazio per tutti gli elementi, questo viene soppresso (solo lì)" />
-                        <CheckBox x:Name="StackCushionCheck" Content="Cuscinetto" FontSize="12.5" ToolTip.Tip="Assorbe per primo le variazioni di larghezza dello stack: gli altri elementi restano alla larghezza indicata finché basta" />
+                        <CheckBox x:Name="StackCushionCheck" Content="Cuscinetto" FontSize="12.5" ToolTip.Tip="Tracciato irregolare che riempie lo spazio tra gli elementi vicini. Gli altri restano tracciati regolari: dove il cuscinetto non basta si stringono con pochi variatori di sezione. Uno solo per stack" />
                         <TextBlock x:Name="StackItemWarn" TextWrapping="Wrap" FontSize="12" Foreground="#E0A030" IsVisible="False" />
                         <TextBlock x:Name="StackItemInfo" Classes="note" TextWrapping="Wrap" />
                         <Button x:Name="SelectStackBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Seleziona lo stack" />
@@ -1001,7 +1001,7 @@
                       <TextBlock x:Name="VarNotAvail" Classes="note" Text="I variatori di sezione si usano sugli elementi tracciati con una larghezza (non sui poligoni né sugli elementi riempiti tra due elementi)." />
                       <!-- variatori di sezione: la larghezza cambia gradualmente tra due punti e resta cambiata dopo -->
                       <StackPanel x:Name="VarPanel" Spacing="6">
-                        <TextBlock Classes="note" Text="Tra l'inizio e la fine del variatore la larghezza cambia gradualmente; oltre la fine resta quella nuova. Sulla mappa trascina i pallini per spostare l'inizio (bianco) e la fine (arancione)." />
+                        <TextBlock x:Name="VarHint" Classes="note" TextWrapping="Wrap" Text="Tra l'inizio e la fine del variatore la larghezza cambia gradualmente; oltre la fine resta quella nuova. Sulla mappa trascina i pallini per spostare l'inizio (bianco) e la fine (arancione)." />
                         <StackPanel x:Name="VarList" Spacing="4" />
                         <Button VerticalAlignment="Stretch" x:Name="AddVarBtn" Classes="wide" HorizontalContentAlignment="Stretch">
                           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">

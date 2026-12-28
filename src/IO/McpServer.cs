@@ -477,6 +477,7 @@ public static class McpServer
             {
                 Need(); var e = El(a);
                 if (e.Mode != ElementMode.Offset) throw new ToolError("I variatori si usano solo sugli elementi tracciati con una larghezza.");
+                if (e.InStack) throw new ToolError($"{e.Name} fa parte di uno stack: i suoi variatori li calcola lo stack.");
                 double L = PL.Length(e.Guide);
                 double t1 = Num(a, "inizio"), t2 = Num(a, "fine"), dv = Num(a, "variazione");
                 if (t1 < 0 || t1 > L || t2 < 0 || t2 > L) throw new ToolError($"Le progressive devono stare tra 0 e {L:0.00} m.");
@@ -488,7 +489,7 @@ public static class McpServer
             }
             case "elimina_variatore":
             {
-                Need(); var e = El(a); int n = (int)Num(a, "numero");
+                Need(); var e = El(a); if (e.InStack) throw new ToolError($"{e.Name} fa parte di uno stack: i suoi variatori li calcola lo stack."); int n = (int)Num(a, "numero");
                 if (n < 1 || n > e.Variators.Count) throw new ToolError($"L'elemento ha {e.Variators.Count} variatori.");
                 var rv = e.Variators[n - 1];
                 e.Variators.RemoveAt(n - 1);
@@ -915,10 +916,9 @@ public static class McpServer
         };
     }
 
-    static string ModeName(Element e) => e.Mode switch
+    static string ModeName(Element e) => e.IsIrregular ? "tracciato irregolare" : e.Mode switch
     {
         ElementMode.Polygon => "poligono",
-        ElementMode.Fill => "tracciato irregolare",
         _ => e.IsTree ? "linea" : "tracciato regolare"
     };
 

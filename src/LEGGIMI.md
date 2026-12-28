@@ -391,6 +391,15 @@ numero) e **Info** (estensione, superficie e larghezze).
   avanti. Sulla mappa il tratto di passaggio è evidenziato in arancione; in navigazione (nessun comando in corso) si vedono i
   tratti con un variatore di tutti i tracciati, senza scritte né maniglie. La fine può stare anche prima
   dell'inizio: in quel caso il cambio vale verso l'inizio della linea.
+- **Stack con un cuscinetto** (la spunta *Cuscinetto* nel riquadro dell'elemento o nel popup *Ottimizza*; uno solo per stack, e
+  non può essere anche *Opzionale*). Il cuscinetto è un **tracciato irregolare**: i suoi bordi sono quelli degli elementi vicini,
+  o dello stack se è il primo o l'ultimo, e riempie lo spazio che resta. Gli altri sono **tracciati regolari**: tengono la
+  larghezza indicata finché il cuscinetto basta. Quando lui è al minimo e manca spazio si stringono entro i loro delta, con pochi
+  **variatori di sezione** che lo stack calcola da sé: larghezze tonde a 5 cm, raccordi lunghi di norma almeno 5 volte il cambio
+  di larghezza, e un variatore in più solo se cambia almeno 4 m² di superficie (o se senza mancherebbe spazio). Si leggono nella
+  scheda *Variatori*, ma non si modificano a mano. Allo stesso modo si allargano se il cuscinetto è al massimo; se il cuscinetto ha
+  i delta quasi bloccati può avanzare dello spazio, che resta segnalato. In uno stack ottimizzato **senza cuscinetto** nessuno
+  prende il resto: gli elementi si dividono lo spazio punto per punto, e quelli che cambiano larghezza sono tracciati irregolari.
 - **Spezzare il bordo esterno**: doppio clic sul bordo esterno (linea blu) in un punto. Compare un
   quadratino: trascinalo per cambiare la larghezza in quel punto (la larghezza varia linearmente tra
   i punti). Ctrl+clic su un quadratino per toglierlo.
@@ -1325,6 +1334,7 @@ Nel repository il codice sta nella cartella `src` e il sito web nella cartella `
 | `Model/EditorTrace.cs`, `Model/EditorEditLine.cs` | tracciatura delle linee; *Modifica la linea* (punti chiave, vertebre, curve, calamita) |
 | `Model/EditorAxisSides.cs` | vertebre: nodi dei bordi, calamita sui bordi degli elementi e sulle linee dello sfondo |
 | `Model/EditorVariators.cs` | variatori di sezione e sezioni trasversali |
+| `Model/Stack.cs`, `Model/StackVariators.cs` | stack: larghezze degli elementi, cuscinetto e variatori calcolati |
 | `Controls/MapCanvas.cs`, `Controls/MapCanvasInput.cs`, `Controls/MapCanvasNotes.cs` | vista planimetrica: disegno, mouse, note |
 | `Regression.cs` | prove automatiche (`--selftest`) |
 | `Controls/View3D.cs` | vista 3D della mappa (edifici che si nascondono davanti al progetto) |

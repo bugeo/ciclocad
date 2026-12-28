@@ -69,7 +69,7 @@ public partial class MainWindow
             StackItemWarn.IsVisible = s.Error == null && StackCalc.Below(am.WMin, min);
             StackItemWarn.Text = $"⚠ Scende a {M(am.WMin)}: il minimo per questo tipo è {M(min)}.";
             double full = _ed.CurrentStack?.Stack?.Length ?? 0;
-            StackItemInfo.Text = opt ? s.Error != null ? "" : $"Larghezza effettiva: da {M(am.WMin)} a {M(am.WMax)}." + (s.StackPresent < full - 0.01 ? $" Presente per {M(s.StackPresent)} su {M(full)}: altrove non c'è spazio." : "") : "Lo stack non è ancora ottimizzato: l'elemento ha la larghezza indicata.";
+            StackItemInfo.Text = opt ? s.Error != null ? "" : (am.WMax - am.WMin < 0.005 ? $"Larghezza effettiva: {M(am.WMax)}." : $"Larghezza effettiva: da {M(am.WMin)} a {M(am.WMax)}.") + (s.Cushion ? " Riempie lo spazio lasciato dagli altri." : "") + (s.StackPresent < full - 0.01 ? $" Presente per {M(s.StackPresent)} su {M(full)}: altrove non c'è spazio." : "") : "Lo stack non è ancora ottimizzato: l'elemento ha la larghezza indicata.";
         }
         if (s.IsStack)
         {
@@ -174,6 +174,7 @@ public partial class MainWindow
             {
                 var (mn, mx, len) = plan.Range[i]; bool part = len < lay.Length - 0.01;
                 rows[i].Res.Text = len <= 0 ? "mai: non c'è spazio" : (mx - mn < 0.01 ? M(mx) : $"{mn.ToString("0.00", It)} – {M(mx)}")
+                    + (v[i].Cushion ? "\nirregolare" : plan.Changes(i, v[i].W) is > 0 and var nv ? $"\n{nv} variator{(nv == 1 ? "e" : "i")}" : "")
                     + (part ? $"\nper {len.ToString("0.0", It)} m su {lay.Length.ToString("0.0", It)}" : "");
                 strip.ColumnDefinitions.Add(new ColumnDefinition(Math.Max(0.05, (mn + mx) / 2), GridUnitType.Star));
                 var cell = new Border { Background = Brush.Parse(MapCanvas.Hex(rows[i].T)), BorderBrush = Brushes.White, BorderThickness = new Thickness(i == 0 ? 0 : 1, 0, 0, 0), ClipToBounds = true,
@@ -192,7 +193,7 @@ public partial class MainWindow
             int nCut = plan.Range.Count(q => q.len < lay.Length - 0.01);
             msg.Text = !bad ? "✓ Gli elementi riempiono tutto lo stack rispettando minimi e delta" + (nCut > 0 ? ", con gli opzionali soppressi dove non c'è spazio." : ".")
                 : "✕ Minimi e delta non bastano dappertutto: " + string.Join(" e ", new[] { miss > 0.005 ? $"in alcuni punti mancano fino a {M(miss)}" : null, exc > 0.005 ? $"in alcuni punti avanzano fino a {M(exc)}" : null }.Where(x => x != null))
-                  + ". I limiti restano rispettati e quei tratti saranno evidenziati sulla mappa.";
+                  + ". I limiti restano rispettati e quei tratti saranno evidenziati sulla mappa." + (exc > 0.005 && v.Any(x => x.Cushion) ? " " + Editor.CushionHint : "");
         }
 
         // ── righe ──
@@ -251,7 +252,10 @@ public partial class MainWindow
             q.Opt = new CheckBox { IsChecked = e?.Optional ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
             ToolTip.SetTip(q.Opt, "Dove non c'è spazio per tutti, questo elemento viene soppresso (solo in quel tratto)");
             q.Cus = new CheckBox { IsChecked = e?.Cushion ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
-            ToolTip.SetTip(q.Cus, "Assorbe per primo le variazioni di larghezza dello stack: gli altri restano alla larghezza indicata finché basta");
+            ToolTip.SetTip(q.Cus, "Tracciato irregolare che riempie lo spazio tra i vicini. Gli altri restano regolari e, dove non basta, si stringono con pochi variatori di sezione. Uno solo per stack");
+            // uno solo per stack, e non può essere anche opzionale
+            q.Cus.IsCheckedChanged += (_, _) => { if (q.Cus.IsChecked != true) return; q.Opt.IsChecked = false; foreach (var o in rows) if (o != q) o.Cus.IsChecked = false; };
+            q.Opt.IsCheckedChanged += (_, _) => { if (q.Opt.IsChecked == true) q.Cus.IsChecked = false; };
             q.Res = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, FontWeight = FontWeight.SemiBold };
             q.Title = new StackPanel
             {
@@ -394,7 +398,7 @@ public partial class MainWindow
         page.Children.Add(strip);
         page.Children.Add(new ScrollViewer { MaxHeight = 480, Content = table });
         page.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Res("TextSecondary"), FontSize = 12,
-            Text = "Delta − vuoto = si stringe fino al minimo del tipo. Delta + vuoto = si allarga quanto serve. 0 = in quella direzione non cambia.\nOpzionale = sparisce solo nei tratti in cui non ci stanno tutti nemmeno stretti al massimo.\nCuscinetto = assorbe per primo le variazioni: gli altri restano alla larghezza indicata finché basta." });
+            Text = "Delta − vuoto = si stringe fino al minimo del tipo. Delta + vuoto = si allarga quanto serve. 0 = in quella direzione non cambia.\nOpzionale = sparisce solo nei tratti in cui non ci stanno tutti nemmeno stretti al massimo.\nCuscinetto = uno solo, riempie lo spazio tra gli altri: loro restano alla larghezza indicata finché basta, poi cambiano con pochi variatori." });
         page.Children.Add(msg); page.Children.Add(warn); page.Children.Add(foot);
         dlg.Content = new Border { Padding = new Thickness(24, 20), Child = new Panel { Children = { page, pickPage } } };
         foreach (var e in kids) rows.Add(NewRow(e, e.Type));

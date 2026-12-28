@@ -1137,7 +1137,7 @@ public partial class MainWindow : Window
                     : s.Mode switch
                     {
                         ElementMode.Polygon => ("Poligono", "IconPolygon", (string?)null, (string?)null),
-                        ElementMode.Fill => ("Tracciato irregolare", "IconModeTwo", (string?)null, (string?)null),
+                        _ when s.IsIrregular => ("Tracciato irregolare", "IconModeTwo", (string?)null, (string?)null),
                         _ => s.IsTree ? ("Linea di alberi", "IconTrack", (string?)null, (string?)null) : ("Tracciato regolare", "IconModeBorder", (string?)null, (string?)null)
                     };
                 Avalonia.Media.Geometry? Ic(string? k) => k == null ? null : k.StartsWith("Icon") ? this.FindResource(k) as Avalonia.Media.Geometry : Avalonia.Media.Geometry.Parse(k);
@@ -1216,7 +1216,7 @@ public partial class MainWindow : Window
                     : s.Mode == ElementMode.Polygon
                     ? $"{Element.TypeLabel(s.Type)} · poligono di {s.Polygon.Count} vertici" + (follows is { Count: > 0 } ? " · segue " + string.Join(", ", follows) : "")
                     : own != null
-                    ? $"{Element.TypeLabel(s.Type)} · {(s.IsTree ? "linea" : s.Mode == ElementMode.Fill ? "tracciato irregolare" : "tracciato regolare")} ({M(PL.Length(own.Points))})"
+                    ? $"{Element.TypeLabel(s.Type)} · {(s.IsTree ? "linea" : s.IsIrregular ? "tracciato irregolare" : "tracciato regolare")} ({M(PL.Length(own.Points))})"
                       + (follows is { Count: > 0 } ? " · segue " + string.Join(", ", follows) : "")
                     : $"{Element.TypeLabel(s.Type)} · agganciato a {p.EdgeName(s.Base)}"
                       + (s.Mode == ElementMode.Fill && s.Other is { } so ? $" e {p.EdgeName(so)}" : "");
@@ -1247,7 +1247,12 @@ public partial class MainWindow : Window
                 SelWidthLabel.Text = s.Type == ElementType.Arbusto ? "Diametro (m)" : s.IsTree ? "Diametro della chioma (m)" : s.Type == ElementType.Rotatoria ? "Raggio esterno (m)" : "Larghezza (m)";
                 UpdateVariators(s);
                 TabVarText.Text = $"Variatori ({s.Variators.Count})";
-                bool canVar = s.Mode == ElementMode.Offset && !s.IsTree && !s.InStack;
+                bool canVar = s.Mode == ElementMode.Offset && !s.IsTree && (!s.InStack || !s.IsIrregular);
+                VarNotAvail.Text = s.InStack ? "Tracciato irregolare: i suoi bordi sono quelli degli elementi vicini (o dello stack), quindi non ha variatori di sezione."
+                    : "I variatori di sezione si usano sui tracciati regolari (non sui poligoni né sui tracciati irregolari).";
+                VarHint.Text = !s.InStack ? "Tra l'inizio e la fine del variatore la larghezza cambia gradualmente; oltre la fine resta quella nuova. Sulla mappa trascina i pallini per spostare l'inizio (bianco) e la fine (arancione)."
+                    : s.Variators.Count > 0 ? "Questi variatori li calcola lo stack, dove il cuscinetto da solo non basta. Cambiano da soli con le larghezze e i delta degli elementi."
+                    : "Nessun variatore: l'elemento ha dappertutto la larghezza indicata.";
                 VarNotAvail.IsVisible = !canVar; VarPanel.IsVisible = canVar;
                 if (_ed.Mode == Mode.PickVar && _selTab != 2) SetSelTab(2);
                 SelWidthBox.Value = (decimal)Math.Round(s.Width, 2);
@@ -1319,14 +1324,14 @@ public partial class MainWindow : Window
     void UpdateVariators(Element s)
     {
         bool picking = _ed.Mode == Mode.PickVar;
-        AddVarBtn.IsVisible = !picking;
+        AddVarBtn.IsVisible = !picking && !s.InStack;
         AddVarBtn.IsEnabled = _ed.CanAddVariator;
         VarPickPanel.IsVisible = picking;
         if (picking)
             VarPickText.Text = _ed.VarStart is { } t1
                 ? $"Inizio a {t1.ToString("0.00", It)} m. Clic sull'elemento dove finisce il cambio di larghezza."
                 : "Clic sull'elemento nel punto in cui inizia il cambio di larghezza.";
-        var sig = s.Id + "|" + _ed.VarSel + "|" + string.Join(";", s.Variators.Select((v, i) =>
+        var sig = s.Id + "|" + s.InStack + "|" + _ed.VarSel + "|" + string.Join(";", s.Variators.Select((v, i) =>
         {
             var (b, a) = _ed.VariatorWidths(s, i);
             return $"{v.T1:0.00},{v.T2:0.00},{b:0.00},{a:0.00},{_ed.DividersAfter(s, i)}";
@@ -1346,7 +1351,7 @@ public partial class MainWindow : Window
             info.Children.Add(new TextBlock { Classes = { "v" }, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
                 Text = $"V{i + 1}   {wb.ToString("0.00", It)} → {wa.ToString("0.00", It)} m" });
             info.Children.Add(new TextBlock { Classes = { "note" },
-                Text = $"da {v.T1.ToString("0.0", It)} a {v.T2.ToString("0.0", It)} m · {(v.Delta >= 0 ? "+" : "")}{(v.Delta * 100).ToString("0", It)} cm" });
+                Text = (v.T1 == v.T2 ? "dall'inizio" : $"da {v.T1.ToString("0.0", It)} a {v.T2.ToString("0.0", It)} m") + $" · {(v.Delta >= 0 ? "+" : "")}{(v.Delta * 100).ToString("0", It)} cm" });
             g.Children.Add(info);
             Button B(string text, int col, string tip, Action act)
             {
@@ -1357,13 +1362,16 @@ public partial class MainWindow : Window
                 g.Children.Add(b);
                 return b;
             }
+            if (!s.InStack)
+            {
             B("−", 1, "Restringe il tratto in uscita di 10 cm", () => _ed.ChangeVariator(idx, -0.10));
             B("+", 2, "Allarga il tratto in uscita di 10 cm", () => _ed.ChangeVariator(idx, 0.10));
             var del = B("", 3, "Elimina il variatore", () => _ed.RemoveVariator(idx));
             del.Content = new PathIcon { Data = (Avalonia.Media.Geometry)this.FindResource("IconTrash")!, Width = 13, Height = 13 };
+            }
             var box = new StackPanel { Spacing = 6 };
             box.Children.Add(g);
-            if (s.SupportsDividers)
+            if (s.SupportsDividers && !s.InStack)
             {
                 // linee di mezzeria da qui in avanti
                 int nd = _ed.DividersAfter(s, i);

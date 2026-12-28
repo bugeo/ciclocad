@@ -270,7 +270,7 @@ public static class ProjectFile
                 BaseKind = e.Base.Kind, BaseId = e.Base.Id, Start = e.Start, End = e.InStack ? 0 : e.End,   // nello stack la lunghezza è calcolata
                 Side = e.Side, Width = e.Width, Smooth = 0 /* «Ignora irregolarità» tolto: si segue sempre la linea */, ToEnd = e.ToEnd,
                 Profile = e.Profile.Select(w => new[] { w.T, w.W }).ToList(),
-                Variators = e.Variators.Count == 0 ? null : e.Variators.Select(v => v.DivDelta != 0 ? new[] { v.T1, v.T2, v.Delta, v.DivDelta } : new[] { v.T1, v.T2, v.Delta }).ToList(),
+                Variators = e.Variators.Count == 0 || e.InStack ? null : e.Variators.Select(v => v.DivDelta != 0 ? new[] { v.T1, v.T2, v.Delta, v.DivDelta } : new[] { v.T1, v.T2, v.Delta }).ToList(),
                 OtherKind = e.Other?.Kind, OtherId = e.Other?.Id, Centered = e.Centered, RefSide = e.RefSide,
                 TwoLines = e.TwoLines ? true : null,
                 Dividers = e.Dividers, DividerStyle = e.DividerStyle,

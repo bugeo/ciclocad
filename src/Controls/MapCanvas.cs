@@ -1430,7 +1430,7 @@ public partial class MapCanvas : Control
             var (_, b2) = ed.CrossLine(e, v.T2);
             var (wb, wa) = ed.VariatorWidths(e, i);
             Label(ctx, ToScreen(b2) + new Vector(8, -8), $"V{i + 1}  {wb:0.00} → {wa:0.00} m", VarBrush, i == ed.VarSel);
-            if (ed.Mode == Mode.Idle)
+            if (ed.Mode == Mode.Idle && !e.InStack)   // nello stack i variatori sono calcolati
                 foreach (var end in new[] { false, true })
                 {
                     var hp = ToScreen(ed.VarHandle(e, i, end));

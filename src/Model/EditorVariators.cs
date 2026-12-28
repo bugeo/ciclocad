@@ -146,7 +146,7 @@ public partial class Editor
 
     public (int i, bool end)? HitVarHandle(V2 w, double tol)
     {
-        if (Mode != Mode.Idle || Selected is not { Mode: ElementMode.Offset, Error: null } e || e.Guide.Count < 2) return null;
+        if (Mode != Mode.Idle || Selected is not { Mode: ElementMode.Offset, Error: null, InStack: false } e || e.Guide.Count < 2) return null;
         (int, bool)? best = null; double bd = tol * 1.3;
         for (int i = 0; i < e.Variators.Count; i++)
             foreach (var end in new[] { false, true })
@@ -199,6 +199,7 @@ public partial class Editor
     public (double before, double after) VariatorWidths(Element e, int i)
     {
         var v = e.Variators[i];
+        if (e.InStack) { double w0 = e.Width + e.Variators.Take(i).Sum(x => x.Delta); return (w0, w0 + v.Delta); }   // calcolati, in ordine lungo la linea
         double eps = 0.01 * Math.Sign(v.T2 - v.T1 == 0 ? 1 : v.T2 - v.T1);
         return (e.WidthAt(v.T1 - eps), e.WidthAt(v.T2 + eps));
     }
