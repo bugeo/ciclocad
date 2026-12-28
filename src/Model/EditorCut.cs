@@ -7,7 +7,7 @@ namespace CicloCAD.Model;
 /// <summary>
 /// Cutter: con un elemento selezionato si mettono due punti; la linea tra i due taglia l'elemento in due.
 /// Un tracciato resta un tracciato (due tratti della stessa linea, con larghezze e variatori al loro posto);
-/// un poligono diventa due poligoni. Un riempimento tra due bordi diventa prima un poligono.
+/// un tracciato irregolare diventa due irregolari, ognuno con il suo tratto delle due linee; un poligono diventa due poligoni.
 /// </summary>
 public partial class Editor
 {
@@ -30,38 +30,25 @@ public partial class Editor
         if (Mode != Mode.Cut || Selected is not { } e) return;
         if (CutStart is not { } a) { CutStart = w; Message = $"Taglia {e.Name}: clic sul secondo punto."; NotifyAll(); return; }
         if (V2.Dist(a, w) < 0.2) return;
-        var other = CutElement(e, a, w, out var err, out bool converted);
+        var other = CutElement(e, a, w, out var err);
         CutStart = null;
         if (other == null) { Message = err ?? "Taglio non riuscito."; NotifyAll(); return; }
         Project.Regenerate();
         Mode = Mode.Idle;
         Selected = other;   // dopo il taglio si continua dal pezzo successivo
-        Message = $"{e.Name} tagliato in due: {e.Name} ({e.Metrics.Area:0.0} m²) e {other.Name} ({other.Metrics.Area:0.0} m²)."
-                  + (converted ? " Era un tracciato irregolare: i due pezzi sono poligoni." : "");
+        Message = $"{e.Name} tagliato in due: {e.Name} ({e.Metrics.Area:0.0} m²) e {other.Name} ({other.Metrics.Area:0.0} m²).";
         NotifyAll();
     }
 
     /// <summary>Taglia l'elemento con il segmento a–w: restituisce il pezzo nuovo (quello dopo il taglio), o null con il motivo.</summary>
-    Element? CutElement(Element e, V2 a, V2 w, out string? err, out bool converted)
+    Element? CutElement(Element e, V2 a, V2 w, out string? err)
     {
-        err = null; converted = false;
+        err = null;
         Element? other;
         var deps = Dependents(e);
         if (e.Mode == ElementMode.Offset) other = CutTrack(e, a, w, out err);
-        else
-        {
-            if (e.Mode != ElementMode.Polygon)
-            {
-                // riempimento: prima diventa un poligono (con il contorno di adesso)
-                if (PolygonConversionBlocker() is { } why) { err = why; return null; }
-                if (CutPieces(e.Polygon, a, w) == null) { err = "La linea di taglio deve attraversare l'elemento da una parte all'altra. Rifai i due punti."; return null; }
-                FreezeLinksTo(e.Id);
-                MakePolygon(e, CleanRing(e.Polygon));
-                Project.Regenerate();
-                converted = true;
-            }
-            other = CutPolygon(e, a, w, out err);
-        }
+        else if (e.Mode == ElementMode.Polygon) other = CutPolygon(e, a, w, out err);
+        else { other = CutIrregular(e, a, w, out err); deps.Clear(); }
         if (other == null) return null;
         Project.Regenerate();
         if (deps.Count > 0) { FixDependents(e, other, deps, _cutGuideStation); Project.Regenerate(); }
@@ -237,6 +224,77 @@ public partial class Editor
             foreach (var k in ed.Anchors ?? new())
                 if (k.El == e.Id && k.S > sg) { k.El = c.Id; k.S -= sg; }
         return c;
+    }
+
+    // ───────────── tracciato irregolare ─────────────
+
+    /// <summary>Le due linee si dividono dove il taglio le attraversa: due irregolari, senza spostare niente.</summary>
+    Element? CutIrregular(Element e, V2 a, V2 b, out string? err)
+    {
+        err = null;
+        double tol = Math.Max(0.5, V2.Dist(a, b) * 0.05);
+        List<double> Cross(List<V2> l) { double L = PL.Length(l); return Crossings(l, a, b).Where(c => c.off <= tol && c.s > 0.1 && c.s < L - 0.1).Select(c => c.s).ToList(); }
+        // se il taglio passa più volte sullo stesso bordo valgono i due punti più vicini tra loro
+        var pairs = (from i in Cross(e.Inner) from o in Cross(e.Outer) select (i, o, d: V2.Dist(PL.PointAt(e.Inner, i), PL.PointAt(e.Outer, o)))).OrderBy(x => x.d).ToList();
+        if (pairs.Count == 0) { err = "La linea di taglio deve attraversare tutti e due i bordi dell'elemento (lontano dai suoi capi). Rifai i due punti."; return null; }
+        var pin = PL.PointAt(e.Inner, pairs[0].i); var pout = PL.PointAt(e.Outer, pairs[0].o);
+        _cutGuideStation = PL.Project(e.Guide, pin).Station;
+        var secs = Project.Sections.Where(s => s.ElementId == e.Id).Select(s => (s, s.A, s.B)).ToList();
+        OwnLinesOff(new() { e.Id }); FreezeLinksTo(e.Id);
+
+        var c = Twin(e);
+        var start = (i: e.Inner[0], o: e.Outer[0]);
+        var old = new[] { OwnEdge(e.Base, e), OwnEdge(e.Other, e) };
+        bool whole = e.TwoLines && Math.Min(e.Start, e.End) < 0.01 && old[0] is { } bl && (e.ToEnd || Math.Max(e.Start, e.End) > PL.Length(bl.Points) - 0.01);
+        (EdgeRef, EdgeRef) Split(RoadEdge? own, List<V2> side, V2 at, V2 from)
+        {
+            var ed = whole && own != null ? own : OwnLine(e, new(side), "Linea");
+            HoldAround(ed, PL.Project(ed.Points, at).Station);
+            // il pezzo dove comincia l'elemento resta suo
+            bool back = V2.Dist(ed.Points[^1], from) < V2.Dist(ed.Points[0], from);
+            var ne = Project.AddEdge("Linea di " + c.Name); ne.Owner = c.Id;
+            SplitEdge(ed, PL.Project(ed.Points, at).Station, ne);
+            if (back) { (ed.Points, ne.Points) = (ne.Points, ed.Points); (ed.Anchors, ne.Anchors) = (ne.Anchors, ed.Anchors); }
+            return (new EdgeRef(EdgeKind.Road, ed.Id), new EdgeRef(EdgeKind.Road, ne.Id));
+        }
+        var (eb, cb) = Split(old[0], e.Inner, pin, start.i); var (eo, co) = Split(old[1], e.Outer, pout, start.o);
+        foreach (var (x, bs, ot) in new[] { (e, eb, eo), (c, cb, co) })
+        {
+            x.Base = bs; x.Other = ot; x.Mode = ElementMode.Fill; x.TwoLines = true; x.Start = 0; x.End = PL.Length(Project.FindEdge(bs.Id)!.Points); x.ToEnd = true;
+        }
+        foreach (var o in old) if (o != null && Project.UsersOfEdge(o.Id).Count == 0) Project.Edges.Remove(o);
+        Project.Regenerate();
+        NameLines(e); NameLines(c);
+        // le sezioni restano dove sono, sul pezzo che attraversano
+        foreach (var (s, sa, sb) in secs)
+        {
+            s.A = sa; s.B = sb; var m = (sa + sb) * 0.5;
+            double D(Element x) => x.Guide.Count >= 2 ? PL.Project(x.Guide, m).Distance : double.MaxValue;
+            s.MoveTo(D(c) < D(e) ? c : e);
+        }
+        return c;
+    }
+
+    /// <summary>
+    /// Prima di dividere una linea in s: se lì segue un altro bordo o è in curva, il tratto resta com'è con i vertici che ha adesso
+    /// (dividendolo tra due soli punti diventerebbe dritto).
+    /// </summary>
+    static void HoldAround(RoadEdge ed, double s)
+    {
+        if (ed.Anchors is not { Count: >= 2 } an) return;
+        var cum = PL.Cumulative(ed.Points);
+        var st = an.Select(k => PL.Project(ed.Points, new V2(k.X, k.Y)).Station).ToList();
+        int i = st.FindLastIndex(x => x <= s + 1e-6); if (i < 0) i = 0; if (i > an.Count - 2) i = an.Count - 2;
+        if (an.Any(k => k.Curve || k.SmoothNext))
+        {
+            // curve: maniglie e tangenti dipendono dai punti vicini, quindi si tengono i vertici di tutta la linea
+            ed.Anchors = ed.Points.Select((p, j) => an.FirstOrDefault(k => V2.Dist(new V2(k.X, k.Y), p) < 0.01) is { } k0
+                ? new EdgeAnchor { X = p.X, Y = p.Y, El = k0.El, S = k0.S, Sd = k0.Sd } : new EdgeAnchor { X = p.X, Y = p.Y, Auto = j > 0 && j < ed.Points.Count - 1 }).ToList();
+            return;
+        }
+        var mid = ed.Points.Where((_, j) => cum[j] > st[i] + 0.01 && cum[j] < st[i + 1] - 0.01).Select(p => new EdgeAnchor { X = p.X, Y = p.Y, Auto = true }).ToList();
+        if (mid.Count == 0 && !an[i].Follow) return;
+        an[i].Follow = false; an[i].Bg = null; an.InsertRange(i + 1, mid);
     }
 
     // ───────────── elementi disegnati lungo un lato dell'elemento tagliato ─────────────

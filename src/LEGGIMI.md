@@ -498,7 +498,8 @@ numero) e **Info** (estensione, superficie e larghezze).
   subito). Un **tracciato resta un
   tracciato**: i due pezzi usano i due tratti della linea, con larghezze e variatori al loro posto. Gli elementi disegnati
   lungo il suo bordo (per esempio una pista lungo il marciapiede) passano al pezzo su cui stanno, o seguono tutti e due se
-  li attraversano. Un **poligono** diventa due poligoni. Se la
+  li attraversano. Un **tracciato irregolare** diventa due tracciati irregolari, ognuno con il suo tratto delle due linee: il taglio
+  deve attraversare tutti e due i bordi. Un **poligono** diventa due poligoni. Se la
   linea non attraversa l'elemento, la barra in basso lo dice e si rifanno i due punti. Esc, o di nuovo il pulsante,
   annulla; Ctrl+Z annulla il taglio. Alberi, rotatorie e intersezioni non si tagliano.
 - *Elimina elemento* (o tasto Canc): con l'elemento se ne va anche la sua linea. Un elemento usato
