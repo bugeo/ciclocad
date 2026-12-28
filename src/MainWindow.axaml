@@ -366,7 +366,7 @@
             <TextBlock Text="Unisci" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <Button x:Name="AddToGroupBtn" Classes="accent" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.ShowOnDisabled="True" ToolTip.Tip="Metti gli elementi scelti in un gruppo esistente">
+        <Button x:Name="AddToGroupBtn" Classes="accent" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Metti gli elementi scelti in un gruppo esistente">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <TextBlock Text="Aggiungi a gruppo" VerticalAlignment="Center" />
             <TextBlock Text="▾" VerticalAlignment="Center" />

@@ -608,7 +608,7 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
 - **Maiusc+clic** (o Ctrl+clic) sugli **elementi disegnati** per sceglierne uno o più (un altro Maiusc+clic lo
   toglie dalla scelta). In alto, al posto di *+ Elemento* e *Crea elemento*, compaiono:
   - **Crea gruppo**: un nuovo gruppo con gli elementi scelti (il nome si può scrivere subito);
-  - **Aggiungi a gruppo ▾**: l'elenco dei gruppi, ciascuno con il suo colore; gli elementi scelti vanno in quello.
+  - **Aggiungi a gruppo ▾**: l'elenco dei gruppi, ciascuno con il suo colore; gli elementi scelti vanno in quello (il pulsante c'è solo se esiste già un gruppo).
   - **Unisci**, con **due elementi dello stesso tipo** scelti. Se sono due **tracciati**, si illuminano le loro facce (le
     estremità): clic su quella del primo, poi su quella dell'altro, e i due diventano un unico tracciato con un raccordo dritto tra
     le due facce. Nome, gruppo, opzioni e verso sono quelli del primo elemento scelto; se serve l'altro si gira. Due **regolari** danno un

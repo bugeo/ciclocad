@@ -916,8 +916,8 @@ public partial class MainWindow : Window
             bool groupSel = hasData && _layersConfirmed && _ed.Mode == Mode.Idle && _ed.GroupSel.Count > 0 && !editGroup;
             SaveGroupBtn.IsVisible = editGroup;
             if (editGroup) SaveGroupText.Text = $"Salva gruppo «{_ed.FindGroup(_ed.AssignGroup)!.Name}»";
-            NewGroupFromSelBtn.IsVisible = AddToGroupBtn.IsVisible = groupSel;
-            AddToGroupBtn.IsEnabled = p.Groups.Count > 0;
+            NewGroupFromSelBtn.IsVisible = groupSel;
+            AddToGroupBtn.IsVisible = groupSel && p.Groups.Count > 0;   // quello che non si può scegliere non si mostra
             MergeBtn.IsVisible = groupSel && (_ed.CanJoinSel || _ed.MergeRing() != null);   // due elementi dello stesso tipo, o poligoni che si toccano
             // cutter: in «modifica elemento» (elemento selezionato, anche mentre se ne modifica la linea o i variatori)
             // nello stato «disegno tracciato» nessun pulsante di contesto in alto

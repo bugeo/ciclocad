@@ -20,7 +20,7 @@ public partial class Editor
         if (GroupSel.Count == 0 && Selected != null && Selected != e) GroupSel.Add(Selected);
         if (e != null) { if (!GroupSel.Remove(e)) GroupSel.Add(e); }
         Selected = null; VarSel = -1;
-        Message = GroupSel.Count == 0 ? "" : $"{GroupSel.Count} {(GroupSel.Count == 1 ? "elemento scelto" : "elementi scelti")}: «Crea gruppo» o «Aggiungi a gruppo».";
+        Message = GroupSel.Count == 0 ? "" : $"{GroupSel.Count} {(GroupSel.Count == 1 ? "elemento scelto" : "elementi scelti")}: «Crea gruppo»{(Project.Groups.Count > 0 ? " o «Aggiungi a gruppo»" : "")}.";
         NotifyAll();
     }
 
