@@ -903,7 +903,7 @@ public partial class MainWindow : Window
                 EditLineHelp.Text = _ed.DrawSession
                     ? "Clic sulla mappa per ogni nuovo punto · clic su uno dei tre nodi dell'ultima vertebra per proseguire da lì · clic su un altro nodo o sul tracciato: si passa a «Modifica linea» · doppio clic, Invio o «Fine tracciato» per finire."
                     : _ed.AxisEditElement != null
-                    ? "Trascina un punto o un nodo di bordo per spostare la vertebra (Ctrl: cambia la larghezza) · clic su un punto e Canc per toglierlo · doppio clic sull'interasse o su un bordo: nuova vertebra · pulsante «S» a metà di un tratto: curva dolce («I»: di nuovo dritto) · doppio clic su un punto: curva con maniglie. I nodi rossi sono agganciati."
+                    ? "Trascina un punto o un nodo di bordo per spostare la vertebra" + (_ed.VertebraWidthEditable ? " (Ctrl: cambia la larghezza)" : "") + " · clic su un punto e Canc per toglierlo · doppio clic sull'interasse o su un bordo: nuova vertebra · pulsante «S» a metà di un tratto: curva dolce («I»: di nuovo dritto) · doppio clic su un punto: curva con maniglie. I nodi rossi sono agganciati."
                     : _ed.EditIsPolygon
                     ? "Trascina un punto per spostarlo · Canc per toglierlo · doppio clic sul contorno per inserirne uno · doppio clic su un punto per renderlo curvo (trascina le maniglie) o tornare spigolo."
                     : "Trascina un punto per spostarlo · clic su un punto e Canc per toglierlo · doppio clic sulla linea per inserirne uno nuovo · doppio clic su un punto per renderlo curvo (trascina le maniglie) o tornare spigolo. I punti verdi sono agganciati a un altro elemento e lo seguono.";

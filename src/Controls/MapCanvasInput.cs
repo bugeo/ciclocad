@@ -124,7 +124,7 @@ public partial class MapCanvas
                     return;
                 }
                 if (ed.HitCurveHandle(w, Tol) is { } hh) { _dragHandle = hh; e.Pointer.Capture(this); return; }
-                // nodo di bordo della vertebra: trascinato sposta tutta la vertebra; con Ctrl (⌘) ne cambia la larghezza
+                // nodo di bordo della vertebra: trascinato sposta tutta la vertebra; con Ctrl (⌘) ne cambia la larghezza (non nei tracciati da un bordo)
                 if (ed.ExtendPicking) { ed.PickExtendFrom(w, Tol); return; }
                 if (ed.EditExtend == 0 && ed.HitAxisSide(w, Tol) is { } hs)
                 {

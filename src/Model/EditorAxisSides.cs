@@ -7,7 +7,7 @@ namespace CicloCAD.Model;
 /// dell'interasse e due nodi sui bordi (sinistro e destro).
 /// - Trascinando un nodo di bordo col tasto sinistro la vertebra si sposta tutta, con la sua larghezza. Se il nodo si
 ///   aggancia a un elemento diventa il nodo di aggancio della vertebra (uno solo dei tre lo è; all'inizio l'interasse).
-/// - Con Ctrl (⌘) premuto si cambia la larghezza: quel bordo si sposta, l'altro resta fermo, l'interasse va a metà.
+/// - Con Ctrl (⌘) premuto, solo negli elementi disegnati dall'interasse, si cambia la larghezza: quel bordo si sposta, l'altro resta fermo, l'interasse va a metà.
 /// Spostando i punti le larghezze restano attaccate ai loro punti.
 /// </summary>
 public partial class Editor
@@ -55,10 +55,12 @@ public partial class Editor
     (int El, double S, int Sd, int Vs, bool Fixed, double Fx, double Fy) _axisStartLink;
     /// <summary>Trascinamento con Ctrl: cambia la larghezza della vertebra (altrimenti la sposta tutta).</summary>
     public bool AxisWidthMode;
+    /// <summary>Un tracciato disegnato da un bordo (RefSide, che resta nel file) non cambia larghezza sulle singole vertebre.</summary>
+    public bool VertebraWidthEditable => AxisEditElement is { RefSide: 0 };
 
     public void StartAxisSide(int i, int sd, bool widthMode = false)
     {
-        AxisWidthMode = widthMode;
+        AxisWidthMode = widthMode && VertebraWidthEditable;
         if (EditEdge?.Anchors is { } an0 && i >= 0 && i < an0.Count) _axisStartLink = (an0[i].El, an0[i].S, an0[i].Sd, an0[i].Vs, an0[i].Vs != 0 && an0[i].El < 0, an0[i].Fx, an0[i].Fy);
         if (AxisEditElement is not { } e || EditEdge?.Anchors is not { } an || i < 0 || i >= an.Count) return;
         var (t, m, k) = e.Miter(new V2(an[i].X, an[i].Y));

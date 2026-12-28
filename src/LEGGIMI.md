@@ -207,7 +207,9 @@ e gli strumenti penna e testo.
        - il punto dell'interasse o un nodo di bordo, col tasto sinistro: la vertebra si sposta tutta e la sua **larghezza
          resta fissa**;
        - un nodo di bordo con **Ctrl** premuto (⌘ sul Mac): cambia la larghezza in quel punto; quel bordo si sposta, l'altro
-         resta fermo e l'interasse va a metà (tra un punto e l'altro la larghezza varia gradualmente).
+         resta fermo e l'interasse va a metà (tra un punto e l'altro la larghezza varia gradualmente). Vale solo
+         per gli elementi disegnati dall'interasse: in quelli disegnati da un **bordo** Ctrl non cambia la larghezza delle
+         vertebre, neanche dopo aver riaperto il progetto.
        Ogni vertebra ha **un solo nodo di aggancio**: all'inizio è il punto dell'interasse. Se un nodo di bordo, trascinato,
        si aggancia al contorno di un elemento o a una linea della mappa (muro, marciapiede esistente…), diventa lui il nodo di aggancio (il nodo agganciato è rosso dentro, gli altri
        bianchi): quando quell'elemento cambia, il

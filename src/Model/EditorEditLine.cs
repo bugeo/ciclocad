@@ -44,7 +44,7 @@ public partial class Editor
         Message = EditIsPolygon
             ? "Modifica il poligono: trascina un punto per spostarlo, Canc per eliminarlo, doppio clic sul contorno per inserirne uno, doppio clic su un punto per farlo curvo."
             : "Modifica la linea: trascina un punto per spostarlo, Canc per eliminarlo, doppio clic sulla linea per inserirne uno, doppio clic su un punto per farlo curvo, «Prosegui» per aggiungerne all'inizio o alla fine.";
-        if (AxisEditElement != null) Message += " Sui bordi, i rombi: trascinane uno per spostare tutta la vertebra; con Ctrl cambi la larghezza in quel punto.";
+        if (AxisEditElement != null) Message += " Sui bordi, i rombi: trascinane uno per spostare tutta la vertebra" + (VertebraWidthEditable ? "; con Ctrl cambi la larghezza in quel punto." : ".");
         // calamite sulle linee della mappa: si ricontrollano (un percorso salvato non più valido torna dritto)
         if (edge.Anchors.Any(a => a.Follow && a.El < 0)) ApplyLineEdit();
         NotifyAll();

@@ -74,6 +74,33 @@ public static partial class Regression
             ed.Selected = e; ed.StartCut(); ed.CutClick(new V2(25, -10)); ed.CutClick(new V2(25, 10)); Log($"  taglio: {Sum(ed.Project)}");
             var dxf = Path.GetTempFileName() + ".dxf"; DxfWriter.Write(dxf, ed.Project, ed.Data, false, true); Log($"  dxf righe {File.ReadAllLines(dxf).Length}");
         });
+        Run("bordo: Ctrl non cambia la larghezza", () => {
+            void Ok(bool ok, string what) => Log($"  {(ok ? "ok" : "ECCEZIONE prova fallita:")} {what}");
+            foreach (var k in new[] { 1, 0, -1 })
+            {
+                var ed = new Editor { Data = new GpkgData(), AutoCommit = true, SnapOn = false };
+                ed.StartDrawElement(ElementType.Marciapiede, false, false, 0, chooseSide: true);
+                ed.TraceClick(new V2(0, 0), 0.3); ed.TraceClick(new V2(20, 0), 0.3); ed.ChooseSide(k);
+                ed.ExtendClick(new V2(40, 0), 0.3); ed.FinishExtend();
+                Log($"Ctrl su una vertebra, k={k}");
+                void Drag(Editor x, string when)
+                {
+                    var e = x.Project.Elements[0]; x.Selected = e; x.StartEditLine(); double w = e.Width, y0 = e.Guide[0].Y;
+                    int i = x.EditEdge!.Anchors!.FindIndex(q => Math.Abs(q.X - 20) < 0.01);
+                    x.StartAxisSide(i, 1, true); x.MoveAxisSide(new V2(20, y0 + w / 2 + 2), 0.3, true);
+                    bool one = e.Metrics.WMax - e.Metrics.WMin < 0.35 && e.Profile.Count == 0;
+                    Ok(k == 0 ? e.Profile.Count > 0 && e.WidthAt(20) > w + 1 : one && Math.Abs(x.EditEdge.Anchors[i].Y - y0 - 2) < 0.01, $"{when}: {(k == 0 ? "dall'interasse cambia la larghezza" : "da un bordo la vertebra si sposta, larghezza uguale")} ({F(e.WidthAt(20))})");
+                    Ok(x.VertebraWidthEditable == (k == 0), "suggerimento giusto"); x.FinishEditLine();
+                }
+                var p = ProjectFile.ToProject(ProjectFile.FromJson(ProjectFile.ToJson("x.ciclo", ed.Project, ed.Data)), ed.Data!.Origin); p.Regenerate();
+                var ed2 = new Editor { Data = new GpkgData(), Project = p, SnapOn = false }; ed2.ConvertLegacyTracks();
+                Drag(ed, "appena disegnato"); Drag(ed2, "riaperto");
+                if (k != 0) continue;
+                // larghezze diverse sui punti: «Trasforma in 1 bordo» le riporta a una sola
+                ed.Selected = ed.Project.Elements[0]; ed.ConvertSelected(Editor.TrackKind.OneBorder);
+                var o = ed.Project.Elements[0]; Ok(o.Profile.Count == 0 && o.Variators.Count == 0, $"a un bordo: larghezza unica {F(o.Width)}");
+            }
+        });
         Run("duebordi", () => {
             var ed = new Editor { Data = new GpkgData(), AutoCommit = true, SnapOn = false };
             ed.StartTwoLines(ElementType.Ciclabile);
