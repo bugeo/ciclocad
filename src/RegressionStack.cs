@@ -18,9 +18,11 @@ public static partial class Regression
             ed.StartTwoLines(ElementType.Stack); Trace(ed, right); Trace(ed, left);
             return ed.Project.Elements.Last();
         }
-        Element Axis(Editor ed, double w, params (double x, double y)[] p)
+        // stack largo w con la linea data in mezzo: se ne disegna il bordo destro
+        Element One(Editor ed, double w, params (double x, double y)[] mid)
         {
-            ed.StartDrawElement(ElementType.Stack, true);
+            var p = PL.OffsetProfile(mid.Select(q => new V2(q.x, q.y)).ToList(), _ => w / 2, -1, Array.Empty<double>(), 5).Select(q => (x: q.X, y: q.Y)).ToList();
+            ed.StartDrawElement(ElementType.Stack, side: 1);
             ed.TraceClick(new V2(p[0].x, p[0].y), 0.01); ed.TraceClick(new V2(p[1].x, p[1].y), 0.01);
             foreach (var q in p.Skip(2)) ed.ExtendClick(new V2(q.x, q.y), 0.01);
             ed.FinishExtend();
@@ -105,8 +107,8 @@ public static partial class Regression
             var far = new GpkgData { Origin = new V2(640612.337, 5000626.891) };
             string j1 = ProjectFile.ToJson("x.ciclo", ed.Project, far); var p3 = ProjectFile.ToProject(ProjectFile.FromJson(j1), far.Origin); p3.Regenerate();
             Ok(ProjectFile.ToJson("x.ciclo", p3, far) == j1, "coordinate reali: riaperto e salvato identico");
-            var e3 = new Editor { Data = far, Project = p3 }; e3.ConvertLegacyTracks(); p3.Regenerate();
-            Ok(ProjectFile.ToJson("x.ciclo", p3, far) == j1, "apertura: gli elementi dello stack non si trasformano in interasse");
+            var e3 = new Editor { Data = far, Project = p3 }; p3.Regenerate();
+            Ok(ProjectFile.ToJson("x.ciclo", p3, far) == j1, "apertura: gli elementi dello stack non cambiano");
 
             // sezione, 3D, DXF, CSV
             var sec = new CrossSection { A = new V2(35, -8), B = new V2(35, 20) };
@@ -131,19 +133,19 @@ public static partial class Regression
             ed.Selected = ci; ed.DeleteSelected(); Ok(Kids(ed, s).Count == 3 && ed.Selected == s, "elemento tolto"); Full(ed, s, "dopo aver tolto un elemento");
             ed.Selected = s; ed.DeleteSelected(); Ok(ed.Project.Elements.Count == 0 && ed.Project.Edges.Count == 0, "stack eliminato con il contenuto");
         });
-        run("stack: interasse con spigoli e curve", () =>
+        run("stack: un bordo con spigoli e curve", () =>
         {
             foreach (bool curve in new[] { false, true })
             {
-                var ed = New(); var s = Axis(ed, 14, (0, 0), (40, 0), (60, 25), (100, 25));
+                var ed = New(); var s = One(ed, 14, (0, 0), (40, 0), (60, 25), (100, 25));
                 if (curve) { ed.Selected = s; ed.StartEditLine(); ed.ToggleSmoothAt(1); ed.ToggleSmoothAt(2); ed.FinishEditLine(); }
-                log($"stack interasse curva={curve}: {s.Mode} largo {F(s.Stack!.WMin)}-{F(s.Stack.WMax)} traverse {s.Stack.Rungs.Count}");
-                // con la curva dolce i due bordi sono smussati ognuno per conto suo: lo stack in curva è davvero un po' più largo
-                double dv = s.Stack.Rungs.Max(r => Math.Max(PL.Project(s.Inner, r.P).Distance, PL.Project(s.Inner, r.Q).Distance));
+                log($"stack un bordo curva={curve}: {s.Mode} largo {F(s.Stack!.WMin)}-{F(s.Stack.WMax)} traverse {s.Stack.Rungs.Count}");
+                // dove la curva è più stretta della larghezza il bordo interno fa uno spigolo: visto dal bordo esterno lo stack lì è davvero un po' più largo
+                double dv = s.Stack.Rungs.Max(r => new[] { s.Inner, s.Outer }.Max(l => Math.Max(PL.Project(l, r.P).Distance, PL.Project(l, r.Q).Distance)));
                 Ok(Math.Abs(s.Stack.WMin - 14) < 0.01 && s.Stack.WMax <= (curve ? dv : 14) + 0.01, "larghezza giusta anche in curva e sugli spigoli");
                 foreach (var t in new[] { ElementType.Marciapiede, ElementType.Parcheggio, ElementType.Carreggiata, ElementType.CorsiaCiclabile, ElementType.SostaBus }) ed.AddToStack(s, 1, 99, t);
                 ed.ApplyStack(s, Kids(ed, s).Select(e => (e.Id, e.Width, (double?)(e.Type == ElementType.Parcheggio ? 0 : null), (double?)(e.Type == ElementType.Parcheggio ? 0 : null))), true);
-                log("  " + Desc(ed, s)); Full(ed, s, "interasse"); Deltas(ed, s, "interasse");
+                log("  " + Desc(ed, s)); Full(ed, s, "un bordo"); Deltas(ed, s, "un bordo");
                 int before = Kids(ed, s).Count;
                 ed.Selected = s; ed.SetSelectedWidth(16); Full(ed, s, "stack allargato"); Ok(Kids(ed, s).Count == before, "elementi conservati");
                 ed.Selected = s; ed.StartEditLine(); ed.FinishEditLine();
@@ -241,7 +243,7 @@ public static partial class Regression
             log("stack: contenuto dal popup");
             foreach (bool opt in new[] { true, false })
             {
-                var ed = New(); var s = Axis(ed, 12, (0, 0), (40, 0), (70, 20));
+                var ed = New(); var s = One(ed, 12, (0, 0), (40, 0), (70, 20));
                 var a = ed.AddToStack(s, 1, 0, ElementType.Marciapiede)!; var b = ed.AddToStack(s, 1, 1, ElementType.Ciclabile)!; var c = ed.AddToStack(s, -1, 0, ElementType.Marciapiede)!; var d = ed.AddToStack(s, -1, 1, ElementType.Corsia)!;
                 Editor.StackRow R(Element e, double? m = null, double? p = null, bool o = false) => new(e.Id, e.Type, e.Width, m, p, o);
                 Editor.StackRow N(ElementType t, double w) => new(0, t, w, null, null, false);
@@ -306,7 +308,7 @@ public static partial class Regression
         });
         run("stack: aggiunte e gruppi", () =>
         {
-            var ed = New(); var s = Axis(ed, 10, (0, 0), (50, 0)); log("stack: aggiunte e gruppi");
+            var ed = New(); var s = One(ed, 10, (0, 0), (50, 0)); log("stack: aggiunte e gruppi");
             var a = ed.AddToStack(s, 1, 0, ElementType.Marciapiede)!; var b = ed.AddToStack(s, 1, 0, ElementType.Aiuola)!; var c = ed.AddToStack(s, 1, 2, ElementType.Corsia)!;
             Ok(Kids(ed, s).SequenceEqual(new[] { b, a, c }), "ordine: aggiunto al bordo e in mezzo");
             Ok(Editor.StackPlusPoints(s.Stack!, 0).Count == 5, "cinque pulsanti + con tre elementi");

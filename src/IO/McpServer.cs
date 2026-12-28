@@ -265,12 +265,12 @@ public static class McpServer
             "L'utente li usa per indicare dove vuole qualcosa (es. «lungo la linea rossa voglio una ciclabile»): usa disegna_lungo_nota per trasformare un tratto in un elemento.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
         Tool("disegna_lungo_nota", "Disegna lungo un tratto",
-            "Disegna un nuovo elemento usando come linea un tratto fatto a mano dall'utente (da elenco_note). modalita: «bordo» (l'elemento sta da un lato del tratto), «interasse» (il tratto è l'asse: metà per parte) o «poligono» (il tratto è il contorno chiuso).",
+            "Disegna un nuovo elemento usando come linea un tratto fatto a mano dall'utente (da elenco_note). modalita: «bordo» (l'elemento sta da un lato del tratto, con la larghezza data) o «poligono» (il tratto è il contorno chiuso).",
             new JsonObject
             {
                 ["nota"] = Prop("integer", "Id del tratto (da elenco_note)"),
                 ["tipo"] = Prop("string", "Tipo di elemento", TypeEnum()),
-                ["modalita"] = Prop("string", "Come usare il tratto", new JsonArray("bordo", "interasse", "poligono")),
+                ["modalita"] = Prop("string", "Come usare il tratto", new JsonArray("bordo", "poligono")),
                 ["larghezza"] = Prop("number", "Larghezza in metri (facoltativa: predefinita per il tipo)"),
                 ["lato"] = Prop("string", "Solo per «bordo»: lato guardando il tratto dall'inizio alla fine (facoltativo)", new JsonArray("sinistra", "destra")),
                 ["semplifica"] = Prop("number", "Tolleranza di semplificazione del tratto in metri (predefinita 0,5)"),
@@ -290,11 +290,11 @@ public static class McpServer
         Tool("totali", "Totali per tipo", "Superficie e lunghezza totali per tipo di elemento.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
         Tool("disegna_elemento", "Disegna elemento",
-            "Disegna un nuovo elemento da una lista di punti [E, N]. modalita: «bordo» (l'elemento sta da un lato della linea), «interasse» (metà per parte) o «poligono» (contorno chiuso, almeno 3 punti).",
+            "Disegna un nuovo elemento da una lista di punti [E, N]. modalita: «bordo» (l'elemento sta da un lato della linea, con la larghezza data) o «poligono» (contorno chiuso, almeno 3 punti).",
             new JsonObject
             {
                 ["tipo"] = Prop("string", "Tipo di elemento", TypeEnum()),
-                ["modalita"] = Prop("string", "Come interpretare i punti", new JsonArray("bordo", "interasse", "poligono")),
+                ["modalita"] = Prop("string", "Come interpretare i punti", new JsonArray("bordo", "poligono")),
                 ["punti"] = new JsonObject { ["type"] = "array", ["description"] = "Punti [E, N] in metri, nel sistema di riferimento del GeoPackage", ["items"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "number" }, ["minItems"] = 2, ["maxItems"] = 2 } },
                 ["larghezza"] = Prop("number", "Larghezza in metri (facoltativa: predefinita per il tipo)"),
                 ["lato"] = Prop("string", "Solo per «bordo»: lato dell'elemento guardando la linea dal primo all'ultimo punto (facoltativo: scelto in automatico, lontano dagli edifici)", new JsonArray("sinistra", "destra")),
@@ -482,7 +482,6 @@ public static class McpServer
                 if (t1 < 0 || t1 > L || t2 < 0 || t2 > L) throw new ToolError($"Le progressive devono stare tra 0 e {L:0.00} m.");
                 if (Math.Abs(t2 - t1) < 0.2) throw new ToolError("Inizio e fine devono distare almeno 20 cm.");
                 e.Variators.Add(new SectionVariator { T1 = t1, T2 = t2, Delta = Math.Round(dv, 3) });
-                Ed.AddVertebraAt(e, t1); Ed.AddVertebraAt(e, t2);   // come nella finestra: una vertebra a ogni capo
                 Ed.Project.Regenerate();
                 return Detail(e);
             }
@@ -490,9 +489,7 @@ public static class McpServer
             {
                 Need(); var e = El(a); int n = (int)Num(a, "numero");
                 if (n < 1 || n > e.Variators.Count) throw new ToolError($"L'elemento ha {e.Variators.Count} variatori.");
-                var rv = e.Variators[n - 1];
                 e.Variators.RemoveAt(n - 1);
-                foreach (var t in new[] { rv.T1, rv.T2 }) if (!Ed.VarEndUsedElsewhere(e, t, null)) Ed.RemoveVertebraAt(e, t);
                 Ed.Project.Regenerate();
                 return Detail(e);
             }
@@ -735,8 +732,8 @@ public static class McpServer
         var t = ParseType(Str(a, "tipo"));
         string mode = Str(a, "modalita");
         if (a["punti"] is not JsonArray pts || pts.Count < 2) throw new ToolError("Servono almeno due punti.");
-        bool poly = mode == "poligono", centered = mode == "interasse";
-        if (!poly && !centered && mode != "bordo") throw new ToolError("modalita deve essere «bordo», «interasse» o «poligono».");
+        bool poly = mode == "poligono", centered = t == ElementType.FilareAlberi;
+        if (!poly && mode != "bordo") throw new ToolError("modalita deve essere «bordo» o «poligono».");
         if (poly && pts.Count < 3) throw new ToolError("Un poligono richiede almeno tre punti.");
         var origin = Ed.Data!.Origin;
         bool snap = OptBool(a, "aggancia") ?? false;
@@ -746,7 +743,7 @@ public static class McpServer
         try
         {
             Ed.Mode = Mode.Idle;
-            Ed.StartDrawElement(t, centered, poly);
+            Ed.StartDrawElement(t, poly);
             foreach (var p in pts)
             {
                 if (p is not JsonArray xy || xy.Count < 2) throw new ToolError("Ogni punto è [E, N].");
@@ -918,8 +915,8 @@ public static class McpServer
     static string ModeName(Element e) => e.Mode switch
     {
         ElementMode.Polygon => "poligono",
-        ElementMode.Fill => "riempimento",
-        _ => e.Centered ? "interasse" : "bordo"
+        ElementMode.Fill => "due bordi",
+        _ => e.Centered ? "linea" : "bordo"
     };
 
     // ───────────────────────── argomenti ─────────────────────────

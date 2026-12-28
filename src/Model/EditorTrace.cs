@@ -39,15 +39,15 @@ public partial class Editor
             }
         }
         TracePts.Add(p); TraceSnaps.Add(s); TraceAuto.Add(false);
-        // nuovo tracciato: al secondo punto l'elemento c'è già (interasse e vertebre) e si prosegue dall'ultima vertebra
+        // nuovo tracciato: al secondo punto l'elemento c'è già e si prosegue dall'ultimo punto
         if (DrawingElement && AutoCommit && !DraftPolygon && !DraftTwoLines && DraftType != ElementType.FilareAlberi
             && TraceAuto.Count(a => !a) == 2)
         {
-            // «Disegna 1 bordo»: con il secondo punto si sceglie, con le frecce, se la linea è un bordo o l'interasse
+            // «Disegna 1 bordo»: con il secondo punto si sceglie, con le frecce, da che parte della linea sta l'elemento
             if (DraftChooseSide)
             {
                 SideChoosing = true;
-                Message = "Seleziona il bordo o l'interasse su cui vuoi che l'elemento venga disegnato.";
+                Message = "Scegli con le frecce da che parte della linea sta l'elemento.";
                 NotifyAll(); return;
             }
             ContinueAsElement(); return;
@@ -141,15 +141,15 @@ public partial class Editor
         for (int i = 0; i + 1 < res.Count; i++)
             if (FollowOn && res[i].SameHost(res[i + 1])) res[i].Follow = true;
         bool poly = (DrawingElement && DraftPolygon) || (Project.FindEdge(edgeId) is { Owner: >= 0 } pe && Project.Find(pe.Owner) is { Mode: ElementMode.Polygon });
-        if (poly && FollowOn)
+        if (FollowOn)
         {
-            if (res.Count >= 3 && res[^1].SameHost(res[0])) res[^1].Follow = true;
-            // poligono: tra due clic sulla stessa linea della mappa, niente vertici in più ma la calamita (come nei tracciati)
+            if (poly && res.Count >= 3 && res[^1].SameHost(res[0])) res[^1].Follow = true;
+            // tra due clic sulla stessa linea della mappa: niente vertici in più ma la calamita
             var keys = res.Where(a => !a.Auto).ToList();
             for (int k = 0; k < keys.Count; k++)
             {
-                var a = keys[k]; var b = k + 1 < keys.Count ? keys[k + 1] : keys.Count >= 3 ? keys[0] : null;
-                if (b != null && PlainBgPair(a, b)) a.Follow = true;
+                var a = keys[k]; var b = k + 1 < keys.Count ? keys[k + 1] : poly && keys.Count >= 3 ? keys[0] : null;
+                if (b != null && BgPair(a, b)) a.Follow = true;
             }
             var kept = new List<EdgeAnchor>(); EdgeAnchor? lastKey = null;
             foreach (var a in res)
@@ -159,19 +159,19 @@ public partial class Editor
                 kept.Add(a);
             }
             res = kept;
-            RefreshBgFollow(res, true);
+            RefreshBgFollow(res, poly);
         }
         return res;
     }
 
-    /// <summary>Elemento (a larghezza fissa) sul cui contorno sta il punto (bordo esterno, o uno dei due lati se è a interasse).</summary>
+    /// <summary>Elemento (a larghezza fissa) sul cui contorno sta il punto (1 = bordo esterno, −1 = la linea disegnata).</summary>
     (Element e, int sd)? OuterHost(V2 p, int edgeId)
     {
         (Element, int)? best = null; double bd = 0.05;
         foreach (var e in Project.Shown)
         {
             if (e.Error != null || e.Whole != null || e.Mode != ElementMode.Offset || e.Outer.Count < 2) continue;
-            foreach (int sd in e.Centered ? new[] { 1, -1 } : new[] { 1 })
+            foreach (int sd in e.InStack ? new[] { 1 } : new[] { 1, -1 })
             {
                 var line = Project.SideLine(e, sd);
                 if (line.Count < 2) continue;

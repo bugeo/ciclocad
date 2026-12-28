@@ -90,9 +90,9 @@ public partial class MapCanvas
                 break;
             case Mode.EditLine:
             {
-                // freccia a un capo: si sceglie da quale nodo dell'ultima (o della prima) vertebra proseguire
+                // freccia a un capo: si prosegue la linea da lì
                 if (EndArrowsOn(ed) && HitEndArrow(ed, sp) is var hae && hae != 0) { _hoverArrow = 0; ed.StartExtendPickEnd(hae); return; }
-                // pulsante S / I a metà del tratto dell'interasse: curva dolce / di nuovo dritto
+                // pulsante S / I a metà del tratto: curva dolce / di nuovo dritto
                 foreach (var si in ed.SmoothIcons())
                 {
                     var d = ToScreen(si.at) - sp;
@@ -104,33 +104,26 @@ public partial class MapCanvas
                     var d = ToScreen(fi.at) - sp;
                     if (d.X * d.X + d.Y * d.Y <= 13 * 13) { ed.ToggleFollowSide(fi.i); return; }
                 }
-                // proseguimento: ogni clic aggiunge un punto, un clic su un nodo della vertebra di testa cambia la linea da cui
-                // si prosegue; il doppio clic (anche sul nodo centrale) finisce, senza rendere curvo il punto
+                // proseguimento: ogni clic aggiunge un punto, il doppio clic finisce, senza rendere curvo il punto
                 if (ed.EditExtend != 0)
                 {
                     if (e.ClickCount >= 2) ed.FinishExtend();
-                    else if (ed.SwitchExtendNode(w, Tol)) { }
+                    else if (ed.ExtendAnchorPoint() is { } hp && V2.Dist(hp, w) < Tol) { }   // sul punto di testa: niente
                     else if (ed.HitDrawnNode(w, Tol) is var dn and >= 0)
                     {
-                        // clic su un nodo del tracciato (non della vertebra di testa): «Modifica linea» con quel punto
+                        // clic su un punto già disegnato (non quello di testa): «Modifica linea» con quel punto
                         ed.DrawToEditLineAt(dn);
                     }
                     else if (ed.HitsDrawnElement(w, Tol))
                     {
-                        // clic sull'elemento (non sui tre nodi della testa): fine del disegno, si passa a «Modifica linea»
+                        // clic sull'elemento (lontano dalla testa): fine del disegno, si passa a «Modifica linea»
                         ed.DrawToEditLine();
                     }
                     else ed.ExtendClick(w, Tol);
                     return;
                 }
                 if (ed.HitCurveHandle(w, Tol) is { } hh) { _dragHandle = hh; e.Pointer.Capture(this); return; }
-                // nodo di bordo della vertebra: trascinato sposta tutta la vertebra; con Ctrl (⌘) ne cambia la larghezza
                 if (ed.ExtendPicking) { ed.PickExtendFrom(w, Tol); return; }
-                if (ed.EditExtend == 0 && ed.HitAxisSide(w, Tol) is { } hs)
-                {
-                    bool widthMode = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-                    ed.StartAxisSide(hs.i, hs.sd, widthMode); _dragAxisSide = true; e.Pointer.Capture(this); return;
-                }
                 int kp = ed.HitKeyPoint(w, Tol);
                 if (kp >= 0 && e.ClickCount >= 2) { ed.ToggleCurve(kp); return; }
                 if (kp >= 0)
@@ -139,7 +132,7 @@ public partial class MapCanvas
                     _dragKey = kp; e.Pointer.Capture(this);
                     return;
                 }
-                // doppio clic sulla linea: nuovo punto (con l'interasse, una nuova vertebra)
+                // doppio clic sulla linea: nuovo punto
                 if (e.ClickCount >= 2 && ed.InsertKeyPoint(w, Tol)) { _dragKey = ed.EditSel; e.Pointer.Capture(this); return; }
                 ed.SelectKeyPoint(-1);
                 // clic fuori dalla linea e dall'elemento (senza trascinare): si torna alla modifica dell'elemento
@@ -173,13 +166,6 @@ public partial class MapCanvas
                 if (ed.HitSectionEnd(w, Tol) is var se and >= 0) { _dragSecEnd = se; e.Pointer.Capture(this); return; }
                 if ((ShowSections ? ed.HitSection(w, Tol) : null) is { } sec) { ed.SelectSection(sec); return; }
                 if (ed.HitVarHandle(w, Tol) is { } vh) { _dragVar = vh; ed.VarSel = vh.i; e.Pointer.Capture(this); ed.NotifyRedraw(); return; }
-                int cp = ed.HitCp(w, Tol);
-                if (cp >= 0)
-                {
-                    if (e.KeyModifiers.HasFlag(KeyModifiers.Control)) { ed.RemoveCp(cp); return; }
-                    ed.DragCp = cp; _dragging = true; e.Pointer.Capture(this); ed.NotifyRedraw();
-                    return;
-                }
                 // bordo di uno stack: clic lo seleziona (trascinando si sposta la mappa), doppio clic ne modifica le linee
                 if (e.KeyModifiers == KeyModifiers.None && HitStackBand(ed, w) is { } sk0)
                 {
@@ -187,7 +173,6 @@ public partial class MapCanvas
                     if (e.ClickCount >= 2) { if (ed.EditableLine() != null) ed.StartEditLine(); return; }
                     _panLast = sp; e.Pointer.Capture(this); break;
                 }
-                if (e.ClickCount >= 2 && ed.TryAddCp(w, Tol)) { _dragging = true; e.Pointer.Capture(this); return; }
                 // Maiusc o Ctrl (⌘) + clic: sugli elementi disegnati si scelgono per i gruppi («Crea gruppo», «Aggiungi a gruppo»),
                 // sui poligoni della mappa (aree senza elementi) si scelgono le aree per «Crea elemento»
                 if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
@@ -233,7 +218,6 @@ public partial class MapCanvas
             InvalidateVisual();
             return;
         }
-        if (_dragging) { ed.MoveCp(w); return; }
         if (_dragCross >= 0) { _crossMoved = true; ed.MoveCrossVertex(_dragCross, ed.SnapOn && ed.FindSnap(w, Tol) is { } cs ? cs.P : w, false); InvalidateVisual(); return; }
         if (_dragManV >= 0) { _manVMoved = true; ed.MoveManeuverVertex(_dragManV, ed.SnapOn && ed.FindSnap(w, Tol) is { } mps ? mps.P : w, false); InvalidateVisual(); return; }
         if (_dragMan is { } dm2 && _manLast is { } ml2) { ed.MoveManeuver(dm2, w - ml2, false); _manLast = w; _manMoved = true; InvalidateVisual(); return; }
@@ -243,7 +227,6 @@ public partial class MapCanvas
         if (_dragMark is { } dm && _markLast is { } ml) { ed.MoveMarking(dm, w - ml, false); _markLast = w; _markMoved = true; InvalidateVisual(); return; }
         if (_dragVar is { } dv) { ed.MoveVarHandle(dv.i, dv.end, w, false); InvalidateVisual(); return; }
         if (_dragSecEnd >= 0) { ed.MoveSectionEnd(_dragSecEnd, w, Tol, false); InvalidateVisual(); return; }
-        if (_dragAxisSide) { ed.MoveAxisSide(w, Tol, false); InvalidateVisual(); return; }
         if (_dragKey >= 0) { _keyMoved = true; ed.MoveKeyPoint(_dragKey, w, Tol, false); InvalidateVisual(); return; }
         if (_dragHandle is { } dh) { ed.MoveCurveHandle(dh.i, dh.sign, w, false); InvalidateVisual(); return; }
 
@@ -301,12 +284,12 @@ public partial class MapCanvas
                 }
                 if (ed.ExtendPicking) { Cursor = new Cursor(StandardCursorType.Hand); break; }
                 ed.Snap = ed.EditExtend != 0 ? ed.FindSnap(w, Tol) : null;
-                Cursor = ed.HitKeyPoint(w, Tol) >= 0 || ed.EditExtend == 0 && ed.HitAxisSide(w, Tol) != null ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
+                Cursor = ed.HitKeyPoint(w, Tol) >= 0 ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
                 break;
             case Mode.Idle:
                 _hoverAddSide = HitSideBtn(sp); _hoverStackBtn = HitStackBtn(sp);
                 Cursor = _hoverAddSide != null || _hoverStackBtn != null || HitPhoto(sp) != null || (ShowSections ? ed.HitSection(w, Tol) : null) != null ? new Cursor(StandardCursorType.Hand)
-                    : ed.HitPointHandle(w, 7 / _s) >= 0 || ed.HitCrossVertex(w, 7 / _s) >= 0 || ed.HitMarking(w, 2 / _s) != null || ed.HitDrivewayHandle(w, 8 / _s) >= 0 || ed.HitManeuverVertex(w, 7 / _s) >= 0 || ed.HitManeuver(w, 5 / _s) != null || ed.HitDriveway(w, 4 / _s) != null ? new Cursor(StandardCursorType.SizeAll) : ed.HitSectionEnd(w, Tol) >= 0 || ed.HitVarHandle(w, Tol) != null || ed.HitCp(w, Tol) >= 0 ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
+                    : ed.HitPointHandle(w, 7 / _s) >= 0 || ed.HitCrossVertex(w, 7 / _s) >= 0 || ed.HitMarking(w, 2 / _s) != null || ed.HitDrivewayHandle(w, 8 / _s) >= 0 || ed.HitManeuverVertex(w, 7 / _s) >= 0 || ed.HitManeuver(w, 5 / _s) != null || ed.HitDriveway(w, 4 / _s) != null ? new Cursor(StandardCursorType.SizeAll) : ed.HitSectionEnd(w, Tol) >= 0 || ed.HitVarHandle(w, Tol) != null ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
                 _hoverStack = Cursor == Cursor.Default && ed.PickType == null && ed.AssignGroup == 0 ? HitStackBand(ed, w) : null;
                 if (_hoverStack != null) Cursor = new Cursor(StandardCursorType.Hand);
                 break;
@@ -337,7 +320,6 @@ public partial class MapCanvas
             _ed.Project.Annotations.Add(new Annotation { Pts = PL.Simplify(st, 0.5 / _s), Color = NoteColor, Size = PenSize });
             _ed.NotifyAll();
         }
-        if (_dragging && _ed != null) { _ed.DragCp = -1; _ed.NotifyAll(); }
         if (_dragMark != null && _ed != null && _markMoved) _ed.MoveMarking(_dragMark, new V2(0, 0), true);
         _dragMark = null; _markLast = null; _markMoved = false;
         if (_dragDrive != null && _ed != null && _driveMoved) _ed.MoveDriveway(_dragDrive, new V2(0, 0), true);
@@ -352,15 +334,12 @@ public partial class MapCanvas
         _dragPost = -1; _postMoved = false;
         if (_dragCross >= 0 && _ed != null) { if (_crossMoved) _ed.MoveCrossVertex(_dragCross, _ed.SnapOn && _ed.FindSnap(ToWorld(e.GetPosition(this)), Tol) is { } cs ? cs.P : ToWorld(e.GetPosition(this)), true); else _ed.NotifyAll(); }
         _dragCross = -1; _crossMoved = false;
-        _dragging = false;
         if (_dragVar is { } dv && _ed != null) _ed.MoveVarHandle(dv.i, dv.end, ToWorld(e.GetPosition(this)), true);
         _dragVar = null;
         if (_dragSecEnd >= 0 && _ed != null) _ed.MoveSectionEnd(_dragSecEnd, ToWorld(e.GetPosition(this)), Tol, true);
         _dragSecEnd = -1;
         if (_dragKey >= 0 && _ed != null && _keyMoved) _ed.MoveKeyPoint(_dragKey, ToWorld(e.GetPosition(this)), Tol, true);
         _dragKey = -1; _keyMoved = false;
-        if (_dragAxisSide && _ed != null) { if (_ed.AxisSideSel != null) _ed.MoveAxisSide(ToWorld(e.GetPosition(this)), Tol, true); _ed.AxisSideSel = null; }
-        _dragAxisSide = false;
         if (_dragHandle is { } dh && _ed != null) _ed.MoveCurveHandle(dh.i, dh.sign, ToWorld(e.GetPosition(this)), true);
         _dragHandle = null;
         e.Pointer.Capture(null);

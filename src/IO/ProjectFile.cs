@@ -441,6 +441,8 @@ public static class ProjectFile
                 p.Sections.Add(new CrossSection { Id = sd.Id, Name = sd.Name, Flip = sd.Flip, ElementId = sd.ElementId, T = sd.T, OffA = sd.OffA, OffB = sd.OffB,
                     Category = sd.Category, Speed = sd.Speed, OneWay = sd.OneWay, Bus = sd.Bus, Ztl = sd.Ztl, A = new V2(sd.A[0] - origin.X, sd.A[1] - origin.Y), B = new V2(sd.B[0] - origin.X, sd.B[1] - origin.Y) });
         p.Regenerate();
+        // progetti fatti prima: interasse e larghezze sui punti diventano tracciati a uno o due bordi, senza spostarsi
+        p.Upgraded = LegacyTracks.Upgrade(p);
         return p;
     }
 }

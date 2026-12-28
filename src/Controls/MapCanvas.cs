@@ -43,9 +43,7 @@ public partial class MapCanvas : Control
         return true;
     }
     int _dragKey = -1; bool _keyMoved;
-    bool _dragAxisSide;
     (int i, int sign)? _dragHandle;
-    bool _dragging;
     (int i, bool end)? _dragVar;
     int _dragSecEnd = -1;
     Point _lastScreen;
@@ -831,7 +829,7 @@ public partial class MapCanvas : Control
                 if (e.Points.Count < 2 || !ed.Project.IsShown(e)) continue;
                 if (e.Owner == -1) ctx.DrawGeometry(null, P(RoadEdge, 2.6), Line(e.Points));          // bordo strada dei progetti precedenti
                 else if (e.Owner == -2) ctx.DrawGeometry(null, P(SelBrush, 2.2), Line(e.Points));     // linea appena disegnata
-                else if (ed.Project.Find(e.Owner) is { Centered: true })                                // interasse
+                else if (ed.Project.Find(e.Owner) is { Centered: true })                                // filare: la linea su cui stanno gli alberi
                     ctx.DrawGeometry(null, P(RoadEdge, 1.1, new DashStyle(new double[] { 6, 4 }, 0), PenLineCap.Flat), Line(e.Points));
             }
 
@@ -931,53 +929,15 @@ public partial class MapCanvas : Control
             // calamita sui tratti agganciati allo stesso bordo: «segui» (calamita) o «sgancia» (calamita barrata)
             if (!picking) foreach (var fi in ed.FollowIcons()) DrawMagnet(ctx, ToScreen(fi.at), fi.on);
             if (!picking) foreach (var si in ed.SmoothIcons()) DrawSmoothBadge(ctx, ToScreen(si.at), si.on);
-            // «Prosegui tracciato»: i punti da cui si può partire, evidenziati; durante il proseguimento i tre nodi
-            // della vertebra di testa restano attivi (quello da cui si sta proseguendo è pieno)
-            if (ed.ExtendPicking || ed.EditExtend != 0)
-                foreach (var c in ed.ExtendCandidates())
-                {
-                    if (ed.EditExtend != 0 && c.end != ed.EditExtend) continue;
-                    var cp = ToScreen(c.p);
-                    bool on = ed.EditExtend != 0 && c.sd == ed.ExtendSide;
-                    if (picking)
-                    {
-                        // il nodo, bianco, con un anello arancione: interasse tondo, bordi a rombo
-                        ctx.DrawEllipse(SwitchFill, new Pen(SwitchBrush, 3), cp, 11, 11);
-                        if (c.sd == 0) ctx.DrawEllipse(Brushes.White, new Pen(SelBrush, 2), cp, 5.5, 5.5);
-                        else
-                        {
-                            var gd = new StreamGeometry();
-                            using (var k = gd.Open()) { k.BeginFigure(cp + new Vector(0, -6), true); k.LineTo(cp + new Vector(6, 0)); k.LineTo(cp + new Vector(0, 6)); k.LineTo(cp + new Vector(-6, 0)); k.EndFigure(true); }
-                            ctx.DrawGeometry(Brushes.White, new Pen(SelBrush, 1.6), gd);
-                        }
-                    }
-                    else if (on) ctx.DrawEllipse(SwitchFill, new Pen(SwitchBrush, 3), cp, 9, 9);
-                    else ctx.DrawEllipse(null, new Pen(SwitchBrush, 2), cp, 8, 8);
-                }
-            // interasse: per ogni punto, i due nodi sui bordi (rombi), collegati al punto da un tratteggio
-            var sidePen = new Pen(SelBrush, 1, new DashStyle(new double[] { 3, 3 }, 0));
-            bool axisEdit = ed.AxisEditElement != null;
-            foreach (var (si, sl, sr, vs, att) in picking ? new() : ed.AxisVertebrae())
-            {
-                var pl = ToScreen(sl); var pr2 = ToScreen(sr);
-                ctx.DrawLine(sidePen, pl, pr2);
-                foreach (var (q, sd) in new[] { (pl, 1), (pr2, -1) })
-                {
-                    bool on = ed.AxisSideSel is { } asel && asel.i == si && asel.sd == sd;
-                    double rd = on ? 6.5 : 5;
-                    var g = new StreamGeometry();
-                    using (var c = g.Open()) { c.BeginFigure(q + new Vector(0, -rd), true); c.LineTo(q + new Vector(rd, 0)); c.LineTo(q + new Vector(0, rd)); c.LineTo(q + new Vector(-rd, 0)); c.EndFigure(true); }
-                    // il nodo di aggancio della vertebra (se agganciato a un elemento) è verde, come i punti agganciati
-                    ctx.DrawGeometry(on ? SelBrush : vs == sd && att ? AnchorRed : Brushes.White, new Pen(SelBrush, 1.6), g);
-                }
-            }
+            // «Prosegui tracciato»: il capo da cui si sta proseguendo
+            if (ed.EditExtend != 0 && ed.ExtendAnchorPoint() is { } head)
+                ctx.DrawEllipse(SwitchFill, new Pen(SwitchBrush, 3), ToScreen(head), 9, 9);
             for (int i = 0; i < an.Count; i++)
             {
                 if (an[i].Auto || picking) continue;
                 var sp = ToScreen(new V2(an[i].X, an[i].Y));
                 bool sel = i == ed.EditSel, end = !closedEdit && (i == 0 || i == an.Count - 1);
-                // interasse (vertebre): il nodo agganciato a un elemento è rosso dentro, gli altri bianchi
-                IBrush fill = sel ? SelBrush : an[i].El >= 0 && an[i].Vs == 0 ? (axisEdit ? AnchorRed : SnapBrush) : Brushes.White;
+                IBrush fill = sel ? SelBrush : an[i].El >= 0 ? SnapBrush : Brushes.White;
                 double rr = sel ? 6 : 4.5;
                 if (end) ctx.DrawEllipse(fill, new Pen(SelBrush, 2), sp, rr + 1, rr + 1);
                 else if (an[i].Curve) ctx.DrawEllipse(fill, new Pen(SelBrush, 1.6), sp, rr, rr);
@@ -995,16 +955,6 @@ public partial class MapCanvas : Control
                         DrawArrowBadge(ctx, b0 + un * (ul / 2), un, hov);
                         if (hov && _ed?.Mouse is { } hm) Label(ctx, ToScreen(hm) + new Vector(16, 14), "Clicca per proseguire", TextBrush);
                     }
-                // dopo il clic sulla freccia: al suo posto l'invito a scegliere uno dei tre nodi
-                if (ed.ExtendPicking && ed.ExtendPickEnd != 0 && eed.Points.Count >= 2)
-                {
-                    var (pa, pb) = ed.ExtendPickEnd > 0 ? (eed.Points[^1], eed.Points[^2]) : (eed.Points[0], eed.Points[1]);
-                    var s0 = ToScreen(pa); var dd = s0 - ToScreen(pb); double dl = Math.Sqrt(dd.X * dd.X + dd.Y * dd.Y);
-                    var uu = dl < 1e-6 ? new Vector(0, -1) : dd / dl;
-                    var msg = "Clicca uno di questi 3 nodi per proseguire.";
-                    var lp = s0 + uu * 30 + new Vector(uu.X < -0.3 ? -msg.Length * 6.4 : uu.X > 0.3 ? 0 : -msg.Length * 3.2, -8);
-                    Label(ctx, lp, msg, TextBrush);
-                }
                 if (eed.Points.Count >= 2)
                 {
                     // con il mouse sulla freccia di un capo, al posto della sua etichetta c'è «Clicca per proseguire»
@@ -1024,11 +974,11 @@ public partial class MapCanvas : Control
         {
             var arrows = SideArrows(ed);
             foreach (var (k, cc, un) in arrows) DrawArrowBadge(ctx, cc, un, _hoverSide == k);
-            if (arrows.Count == 3)
+            if (arrows.Count == 2)
             {
                 // l'indicazione accanto alle frecce, dalla parte in cui puntano
-                var un0 = arrows[0].un; var tp = arrows[1].c + un0 * 30;
-                const string hint = "Seleziona il bordo o l'interasse su cui vuoi che l'elemento venga disegnato";
+                var un0 = arrows[0].un; var tp = new Point((arrows[0].c.X + arrows[1].c.X) / 2, (arrows[0].c.Y + arrows[1].c.Y) / 2) + un0 * 30;
+                const string hint = "Scegli da che parte della linea sta l'elemento";
                 if (un0.X < -0.3) tp += new Vector(-hint.Length * 6.4, 0);
                 Label(ctx, tp + new Vector(0, -8), hint, TextBrush);
             }
@@ -1075,18 +1025,6 @@ public partial class MapCanvas : Control
                     DrawVariators(ctx, ed, ov, true);
         if (ed.Selected is { Mode: ElementMode.Offset, Error: null } sv && sv.Guide.Count >= 2)
             DrawVariators(ctx, ed, sv);
-
-        // punti di larghezza (non per l'interasse: lì le larghezze si cambiano con i nodi sui bordi in «Modifica la linea»)
-        if (ed.Selected is { Mode: ElementMode.Offset, Error: null, Centered: false } s2)
-        {
-            for (int i = 0; i < s2.Profile.Count; i++)
-            {
-                var sp = ToScreen(ed.CpWorld(s2, s2.Profile[i]));
-                bool act = i == ed.DragCp;
-                ctx.DrawRectangle(act ? SelBrush : Brushes.White, new Pen(SelBrush, 2), new Rect(sp.X - 5, sp.Y - 5, 10, 10));
-                if (act) Label(ctx, sp + new Vector(10, -10), $"{s2.Profile[i].W:0.00} m", SelBrush);
-            }
-        }
 
         DrawScaleBar(ctx);
         DrawWebCredits(ctx);
@@ -1297,7 +1235,7 @@ public partial class MapCanvas : Control
 
     /// <summary>L'elemento di cui si sta disegnando o modificando la linea (il suo nome non si mostra: coprirebbe i nodi).</summary>
     static bool EditingThis(Editor ed, Element e) =>
-        ed.Mode == Mode.EditLine && (ed.AxisEditElement == e || ed.EditEdge?.Owner == e.Id || ed.EditEdge2?.Owner == e.Id);
+        ed.Mode == Mode.EditLine && (ed.EditEdge?.Owner == e.Id || ed.EditEdge2?.Owner == e.Id);
 
     /// <summary>Freccia bianca in un pallino verde scuro (arancione col mouse sopra), che punta nel verso <paramref name="un"/>.</summary>
     static void DrawArrowBadge(DrawingContext ctx, Point cc, Vector un, bool hov)
@@ -1315,8 +1253,8 @@ public partial class MapCanvas : Control
     }
 
     /// <summary>
-    /// «Disegna 1 bordo», dopo il secondo punto: tre frecce oltre l'ultimo punto, nel verso del disegno. Quella a sinistra
-    /// mette l'elemento a sinistra della linea (+1), quella in mezzo metà per parte (0), quella a destra a destra (−1).
+    /// «Disegna 1 bordo», dopo il secondo punto: due frecce oltre l'ultimo punto, nel verso del disegno. Quella a sinistra
+    /// mette l'elemento a sinistra della linea (+1), quella a destra a destra (−1).
     /// </summary>
     List<(int k, Point c, Vector un)> SideArrows(Editor ed)
     {
@@ -1329,7 +1267,7 @@ public partial class MapCanvas : Control
         var un = len < 1e-3 ? new Vector(1, 0) : d / len;
         var left = new Vector(un.Y, -un.X);   // sullo schermo (y verso il basso): la sinistra di chi disegna
         var b0 = sp2 + un * 34;
-        foreach (var k in new[] { 1, 0, -1 }) res.Add((k, b0 + left * (k * 36), un));
+        foreach (var k in new[] { 1, -1 }) res.Add((k, b0 + left * (k * 20), un));
         return res;
     }
 
