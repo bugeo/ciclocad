@@ -992,7 +992,7 @@ altre proiezioni di Gauss descritte nel GeoPackage; per gli altri la barra in ba
 
 **Mostra e nascondi** (i pulsanti in basso a sinistra sulla mappa, sotto la scala): accendono e spengono al volo che cosa
 si vede; l'occhio aperto o chiuso dice se è acceso: **Gruppi** (i bordi colorati degli elementi dei gruppi; spegnendolo si annulla anche la scelta di un singolo
-gruppo), **Etichette** (i nomi degli elementi e dei fotoinserimenti), **Sezioni** (le linee delle sezioni: quella aperta
+gruppo), **Etichette** (i nomi degli elementi e dei fotoinserimenti; all'avvio sono nascoste, e il PDF le riporta solo se sono accese), **Sezioni** (le linee delle sezioni: quella aperta
 resta visibile; spente, non si selezionano dalla mappa ma dall'elenco) e **Foto ins.** (le icone dei fotoinserimenti).
 **Sconfinamenti**: quando un elemento entra dentro un altro, sulla mappa la parte sovrapposta è rossa e l'elemento che
 sconfina (il più piccolo dei due) ha il bordo rosso. Non contano la carreggiata, la rotatoria e l'intersezione (contengono

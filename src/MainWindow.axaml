@@ -44,7 +44,7 @@
             <MenuItem x:Name="ExportPdfMenu" Header="PDF…" />
           </MenuItem>
           <MenuItem Header="_Visualizza">
-            <MenuItem x:Name="MapLabelsMenu" Header="Etichette con i nomi degli elementi" ToggleType="CheckBox" IsChecked="True" />
+            <MenuItem x:Name="MapLabelsMenu" Header="Etichette con i nomi degli elementi" ToggleType="CheckBox" IsChecked="False" />
             <MenuItem x:Name="PhotoIconsMenu" Header="Icone dei fotoinserimenti" ToggleType="CheckBox" IsChecked="True" />
             <MenuItem x:Name="NotesMenu" Header="Disegni e note" ToggleType="CheckBox" IsChecked="True" />
             <Separator />

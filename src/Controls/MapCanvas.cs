@@ -56,7 +56,7 @@ public partial class MapCanvas : Control
     /// <summary>Doppio clic con il tasto destro: punto della mappa e direzione «in alto» sullo schermo (gradi da nord).</summary>
     public event Action<V2, double>? StreetViewRequested;
     public double Scale => _s;
-    bool _showLabels = true;
+    bool _showLabels;
     bool _showPhotoIcons = true;
     /// <summary>Icone dei fotoinserimenti sulla mappa (menu Visualizza).</summary>
     public bool ShowPhotoIcons { get => _showPhotoIcons; set { _showPhotoIcons = value; InvalidateVisual(); } }
