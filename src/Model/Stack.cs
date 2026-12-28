@@ -16,6 +16,13 @@ public readonly record struct StackItem(double W, double Lo, double Hi)
     public bool Opt { get; init; }
     /// <summary>Cuscinetto: assorbe per primo le variazioni dello stack, gli altri restano alla larghezza indicata finché basta.</summary>
     public bool Cushion { get; init; }
+    /// <summary>Quanto si può scendere sotto il minimo del tipo (o sotto la larghezza indicata, se è già più piccola): 0 = mai.</summary>
+    public double Below { get; init; }
+    /// <summary>
+    /// Larghezza sotto cui si va solo quando non c'è altro da fare: il minimo del tipo, anche se il delta − scritto permette di meno.
+    /// Prima si tolgono gli opzionali e si stringono gli altri fino al loro.
+    /// </summary>
+    public double Soft => Lo + Below;
     /// <summary>Anche con un delta − molto grande un elemento non scende sotto questa larghezza (m).</summary>
     public const double MinFree = 0.10;
     /// <param name="minus">Di quanto può restringersi (null = fino al minimo del tipo, 0 = per niente).</param>
@@ -24,7 +31,8 @@ public readonly record struct StackItem(double W, double Lo, double Hi)
     public static StackItem Of(double w, double? minus, double? plus, bool opt = false, double min = MinFree, bool cushion = false)
     {
         double lo = minus is { } m ? Math.Max(Math.Min(MinFree, w), w - Math.Max(0, m)) : Math.Min(min, w);
-        return new(w, lo, plus is { } p ? w + Math.Max(0, p) : double.PositiveInfinity) { Opt = opt, Cushion = cushion };
+        return new(w, lo, plus is { } p ? w + Math.Max(0, p) : double.PositiveInfinity) { Opt = opt, Cushion = cushion,
+            Below = opt ? 0 : Math.Max(0, Math.Min(min, w) - lo) };   // per l'opzionale vale il suo delta −: oltre, sparisce
     }
 }
 
@@ -149,6 +157,7 @@ public static class StackCalc
     /// </summary>
     public static double Share(double W, IReadOnlyList<StackItem> it, double[] x)
     {
+        if (Staged(W, it) is { } st) return Share(W, st, x);
         var c = Enumerable.Range(0, it.Count).Where(i => it[i].Cushion).ToList();
         if (c.Count == 0 || c.Count == it.Count) return Solve(W, it, x);
         var o = Enumerable.Range(0, it.Count).Where(i => !it[i].Cushion).ToList();
@@ -167,6 +176,7 @@ public static class StackCalc
     /// </summary>
     public static double Solve(double W, IReadOnlyList<StackItem> it, double[] x)
     {
+        if (Staged(W, it) is { } st) return Solve(W, st, x);
         int n = it.Count;
         double sLo = 0, sHi = 0;
         for (int i = 0; i < n; i++) { sLo += it[i].Lo; sHi += it[i].Hi; }
@@ -191,6 +201,18 @@ public static class StackCalc
         }
         for (int i = 0; i < n; i++) x[i] = Math.Clamp(it[i].W * mm, it[i].Lo, it[i].Hi);
         return 0;
+    }
+
+    /// <summary>
+    /// Nessuno sotto il minimo del tipo finché gli altri hanno ancora margine: se lo spazio basta, il limite di ognuno è quel minimo;
+    /// se non basta, si parte tutti da lì e si scende fino a dove permettono i delta − scritti. Null = nessuno può scendere sotto.
+    /// </summary>
+    static List<StackItem>? Staged(double W, IReadOnlyList<StackItem> it)
+    {
+        double soft = 0; bool any = false;
+        for (int i = 0; i < it.Count; i++) { soft += it[i].Soft; any |= it[i].Below > 0; }
+        if (!any) return null;
+        return W >= soft ? it.Select(q => q with { Lo = q.Soft, Below = 0 }).ToList() : it.Select(q => q with { W = q.Soft, Hi = q.Soft, Below = 0 }).ToList();
     }
 
     readonly record struct Smp(V2 P, V2 N1, V2 N2);
@@ -281,7 +303,7 @@ public static class StackCalc
 
     /// <summary>
     /// Larghezze lungo tutto lo stack (elementi da sinistra a destra). Gli opzionali si sopprimono solo dove gli elementi non
-    /// stanno tutti nel loro spazio minimo, dal più largo al più stretto: così se ne toglie sempre il minor numero.
+    /// stanno tutti nel loro spazio minimo (quello del tipo, anche se un delta − permette di meno), dal più largo al più stretto: così se ne toglie sempre il minor numero.
     /// Alla fine di ogni tratto l'opzionale si chiude con un raccordo e gli altri ne prendono man mano il posto.
     /// </summary>
     public static StackPlan Plan(StackLayout lay, IReadOnlyList<StackItem> it, bool optimized, bool variators = true)
@@ -299,7 +321,7 @@ public static class StackCalc
         var order = Enumerable.Range(0, n).Where(i => it[i].Opt).OrderByDescending(i => it[i].Lo).ThenByDescending(i => i).ToList();
         int m = order.Count;
         var s = new double[m, k];
-        double left = it.Sum(q => q.Lo);
+        double left = it.Sum(q => q.Soft);
         for (int t = 0; t < m; t++)
         {
             var cut = new bool[k]; bool any = false;

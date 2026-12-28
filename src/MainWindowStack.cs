@@ -398,7 +398,7 @@ public partial class MainWindow
         page.Children.Add(strip);
         page.Children.Add(new ScrollViewer { MaxHeight = 480, Content = table });
         page.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Res("TextSecondary"), FontSize = 12,
-            Text = "Delta − vuoto = si stringe fino al minimo del tipo. Delta + vuoto = si allarga quanto serve. 0 = in quella direzione non cambia.\nOpzionale = sparisce solo nei tratti in cui non ci stanno tutti nemmeno stretti al massimo.\nCuscinetto = riempie lo spazio tra gli altri (più cuscinetti se lo dividono in proporzione alle larghezze): gli altri restano alla larghezza indicata finché basta, poi cambiano con pochi variatori." });
+            Text = "Delta − vuoto = si stringe fino al minimo del tipo. Delta + vuoto = si allarga quanto serve. 0 = in quella direzione non cambia.\nOpzionale = sparisce nei tratti in cui gli altri dovrebbero scendere sotto il minimo del loro tipo. Solo dopo valgono i delta − che vanno sotto il minimo.\nCuscinetto = riempie lo spazio tra gli altri (più cuscinetti se lo dividono in proporzione alle larghezze): gli altri restano alla larghezza indicata finché basta, poi cambiano con pochi variatori." });
         page.Children.Add(msg); page.Children.Add(warn); page.Children.Add(foot);
         dlg.Content = new Border { Padding = new Thickness(24, 20), Child = new Panel { Children = { page, pickPage } } };
         foreach (var e in kids) rows.Add(NewRow(e, e.Type));

@@ -26,10 +26,11 @@ public static class StackVariators
         if (Math.Abs(lo - it.W) < 1e-6 && Math.Abs(hi - it.W) < 1e-6) return new() { (a, it.W) };
 
         // larghezze possibili
-        double l0 = lo >= it.W - 1e-9 ? it.W : Math.Max(it.Lo, Math.Floor((lo + 1e-6) / Step) * Step);
+        double l0 = lo >= it.W - 1e-9 ? it.W : Math.Max(lo >= it.Soft - 1e-6 ? it.Soft : it.Lo, Math.Floor((lo + 1e-6) / Step) * Step);
         double l1 = hi <= it.W + 1e-9 ? it.W : Math.Min(it.Hi, Math.Ceiling((hi - 1e-6) / Step) * Step);
         double st = Step * Math.Max(1, Math.Ceiling((l1 - l0) / Step / levels));
         var lev = new List<double> { l0, l1, it.W };
+        if (it.Soft > l0 && it.Soft < l1) lev.Add(it.Soft);
         for (double v = Math.Ceiling(l0 / st) * st; v < l1; v += st) lev.Add(Math.Round(v, 4));
         // tutto più stretto o più largo di quanto indicato: anche la larghezza più vicina all'altro estremo
         lev.Add(Math.Clamp(Math.Floor((hi + 1e-6) / Step) * Step, l0, l1)); lev.Add(Math.Clamp(Math.Ceiling((lo - 1e-6) / Step) * Step, l0, l1));
@@ -127,7 +128,7 @@ public static class StackVariators
         int n = it.Count, k = rungs.Count; if (k < 2 || cushions.Count == 0 || cushions.Count >= n) return;   // tutti cuscinetti: nessuno ha bisogno di variatori
         var s = rungs.Select(r => r.S).ToList();
         var isC = new bool[n]; foreach (int i in cushions) isC[i] = true;
-        var c = cushions.Select(i => it[i]).ToList(); double cLo = c.Sum(x => x.Lo), cHi = c.Sum(x => x.Hi), others = n - c.Count; var xc = new double[c.Count];
+        var c = cushions.Select(i => it[i]).ToList(); double cLo = c.Sum(x => x.Soft), cHi = c.Sum(x => x.Hi), others = n - c.Count; var xc = new double[c.Count];
         // quanto ogni elemento può allargarsi o stringersi in più, a spese del cuscinetto
         var up = new double[k]; var down = new double[k];
         for (int j = 0; j < k; j++) { double w = cushions.Sum(i => plan.W[i, j]); up[j] = Math.Max(0, w - cLo) / others; down[j] = Math.Max(0, cHi - w) / others; }

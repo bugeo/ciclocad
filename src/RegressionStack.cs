@@ -360,6 +360,33 @@ public static partial class Regression
             e5.ApplyStackRows(s5, new[] { new Editor.StackRow(a5.Id, a5.Type, 6, null, null, false, false), new Editor.StackRow(b5.Id, b5.Type, 4, null, null, false, true) }, true);
             Ok(a5.Variators.Count == 0 && a5.Metrics.WMax - a5.Metrics.WMin < 1e-6 && b5.IsIrregular, "il cuscinetto basta: l'altro resta costante"); Full(e5, s5, "basta il cuscinetto");
         });
+        run("stack: opzionali prima dei minimi", () =>
+        {
+            log("stack: opzionali prima dei minimi");
+            // via che si stringe da 17 a 10,5 m; corsia con un delta − che permetterebbe di scendere quasi a zero, due soste opzionali
+            foreach (bool cus in new[] { true, false })
+            {
+                var ed = New(); var s = Two(ed, new[] { (0.0, 0.0), (160, 0) }, new[] { (0.0, 17.0), (160, 10.5) });
+                var t = new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Separatore, ElementType.Parcheggio, ElementType.Corsia, ElementType.Parcheggio, ElementType.Marciapiede };
+                var k = t.Select(q => ed.AddToStack(s, 1, 99, q)!).ToList(); double[] w = { 1.5, 2.5, 0.5, 2, 3.5, 2, 1.5 };
+                ed.ApplyStackRows(s, k.Select((e, i) => new Editor.StackRow(e.Id, e.Type, w[i], e.Type == ElementType.Corsia ? 3.5 : null, null, e.IsParking, cus && e.Type == ElementType.Marciapiede)).ToList(), true);
+                log("  " + Desc(ed, s)); Full(ed, s, "via stretta"); double mn = ed.Project.StackMin(k[4]);
+                Ok(k[4].AllMetrics.WMin >= mn - 1e-6 && k.Any(e => e.IsParking && e.StackPresent < s.Stack!.Length - 1) && s.Stack!.Issues.Count == 0, $"corsia mai sotto {F(mn)}: {F(k[4].AllMetrics.WMin)}, soste per {F(k[3].StackPresent)} e {F(k[5].StackPresent)}");
+                foreach (var e in k) e.Optional = false; ed.Project.Regenerate(); Ok(k[4].AllMetrics.WMin < mn - 0.5 && k.Where(e => e != k[4]).All(e => e.AllMetrics.WMin >= ed.Project.StackMin(e) - 1e-6), "senza opzionali il delta − scritto vale, ma solo per la corsia"); Full(ed, s, "senza opzionali");
+            }
+            // a caso: sotto il minimo del tipo solo se gli opzionali non ci sono più e tutti gli altri sono già al loro
+            var rnd = new Random(77); bool ok = true;
+            for (int q = 0; q < 200; q++)
+            {
+                int n = rnd.Next(2, 7); double? D() => rnd.Next(3) switch { 0 => null, 1 => 0, _ => rnd.NextDouble() * 3 };
+                var a = Enumerable.Range(0, n).Select(_ => { bool o = rnd.Next(3) == 0; return StackItem.Of(0.5 + rnd.NextDouble() * 5, D(), D(), o, 0.5 + rnd.NextDouble() * 2, !o && rnd.Next(3) == 0); }).ToList(); double S = a.Sum(z => z.W);
+                var ly = new StackLayout { Length = 149.5 }; for (int i = 0; i < 300; i++) { double w = S * (0.8 + 0.4 * Math.Sin(i * 0.02 + q)); ly.Rungs.Add(new StackRung(new V2(i * 0.5, 0), new V2(i * 0.5, w), w, i * 0.5)); }
+                var pl = StackCalc.Plan(ly, a, true, false);
+                for (int j = 0; j < 300; j++)
+                    if (Enumerable.Range(0, n).Any(i => !a[i].Opt && pl.W[i, j] < a[i].Soft - 1e-6)) ok &= Enumerable.Range(0, n).All(i => a[i].Opt ? pl.Cut[i, j] >= 1 - 1e-9 : pl.W[i, j] <= a[i].Soft + 1e-6);
+            }
+            Ok(ok, "200 stack a caso: sotto il minimo solo senza opzionali e con tutti gli altri al minimo");
+        });
         run("stack: aggiunte e gruppi", () =>
         {
             var ed = New(); var s = Axis(ed, 10, (0, 0), (50, 0)); log("stack: aggiunte e gruppi");

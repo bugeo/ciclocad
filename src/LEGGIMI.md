@@ -402,6 +402,11 @@ numero) e **Info** (estensione, superficie e larghezze).
   scheda *Variatori*, ma non si modificano a mano. Allo stesso modo si allargano se i cuscinetti sono al massimo; se i cuscinetti hanno
   i delta quasi bloccati può avanzare dello spazio, che resta segnalato. In uno stack ottimizzato **senza cuscinetti** nessuno
   prende il resto: gli elementi si dividono lo spazio punto per punto, e quelli che cambiano larghezza sono tracciati irregolari.
+- **Elementi opzionali di uno stack** (la spunta *Opzionale*): nei tratti stretti si tolgono **prima** che un altro elemento scenda
+  sotto il minimo del suo tipo, dal più largo al più stretto. Un delta − scritto a mano che va sotto il minimo si usa solo dopo:
+  quando gli opzionali non ci sono più, tutti gli altri sono al loro minimo e manca ancora spazio. In quel caso compare l'avviso
+  arancione. Se non basta nemmeno così, lo spazio che manca è segnalato. Per l'opzionale vale il suo delta −: se è scritto, prima
+  di sparire si stringe fin lì.
 - **Spezzare il bordo esterno**: doppio clic sul bordo esterno (linea blu) in un punto. Compare un
   quadratino: trascinalo per cambiare la larghezza in quel punto (la larghezza varia linearmente tra
   i punti). Ctrl+clic su un quadratino per toglierlo.
