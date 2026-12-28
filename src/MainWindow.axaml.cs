@@ -84,7 +84,7 @@ public partial class MainWindow : Window
         NewGroupBtn.Click += (_, _) => { _editGroupId = _ed.NewGroup().Id; _groupSig = ""; };
         SaveGroupBtn.Click += (_, _) => { if (_ed.FindGroup(_ed.AssignGroup) is { } sg) _ed.ToggleAssign(sg); Map.Focus(); };
         NewGroupFromSelBtn.Click += (_, _) => { _leftTab = 0; _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; };
-        MergeBtn.Click += (_, _) => { _ed.MergeSel(); Map.Focus(); };
+        MergeBtn.Click += async (_, _) => { if (_ed.JoinBlocker() is { } why) await ShowAlert("Non si possono unire", why); else _ed.StartJoin(); Map.Focus(); };
         AddToGroupBtn.Click += (_, _) =>
         {
             var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
@@ -916,7 +916,7 @@ public partial class MainWindow : Window
             if (editGroup) SaveGroupText.Text = $"Salva gruppo «{_ed.FindGroup(_ed.AssignGroup)!.Name}»";
             NewGroupFromSelBtn.IsVisible = AddToGroupBtn.IsVisible = groupSel;
             AddToGroupBtn.IsEnabled = p.Groups.Count > 0;
-            MergeBtn.IsVisible = groupSel && _ed.MergeRing() != null;   // poligoni scelti che si toccano
+            MergeBtn.IsVisible = groupSel && (_ed.CanJoinSel || _ed.MergeRing() != null);   // due elementi dello stesso tipo, o poligoni che si toccano
             // cutter: in «modifica elemento» (elemento selezionato, anche mentre se ne modifica la linea o i variatori)
             // nello stato «disegno tracciato» nessun pulsante di contesto in alto
             CutBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && !_ed.DrawSession && (_ed.Mode == Mode.Cut || _ed.Mode is Mode.Idle or Mode.EditLine or Mode.PickVar && Editor.CanCut(_ed.Selected) && _ed.MultiSel.Count == 0);
@@ -1504,6 +1504,7 @@ public partial class MainWindow : Window
             : Map3D.IsVisible ? ("vista 3D", "#FF7D8593")
             : _ed.Mode == Mode.HideFeatures ? ("nascondi oggetti", "#FFFF6B6B")
             : _ed.Mode == Mode.Cut ? ("taglio elemento", "#FFE5484D")
+            : _ed.Mode == Mode.Join ? ("unione tracciati", "#FFFF5A0A")
             : _ed.Mode == Mode.PickSection || _ed.SelectedSection != null ? ("edit sezione", "#FFFFB547")
             // disegno di un tracciato (dal primo punto fino alla fine del proseguimento) e modifica della linea
             : _ed.DrawSession || _ed.Mode == Mode.Trace && _ed.DrawingElement && !_ed.DraftPolygon ? ("creazione tracciato", "#FF00E676")

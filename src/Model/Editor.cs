@@ -3,7 +3,7 @@ using CicloCAD.IO;
 
 namespace CicloCAD.Model;
 
-public enum Mode { Idle, Trace, SetWidth, EditLine, PickVar, PickSection, PlaceMarking, PlaceDriveway, PlaceManeuver, PlacePoint, HideFeatures, Cut }
+public enum Mode { Idle, Trace, SetWidth, EditLine, PickVar, PickSection, PlaceMarking, PlaceDriveway, PlaceManeuver, PlacePoint, HideFeatures, Cut, Join }
 
 /// <summary>Punto agganciato: su un muro/livello dei dati (Layer, Ring) oppure su una linea del progetto (Line, Key).</summary>
 public record SnapInfo(V2 P, GpkgLayer? Layer, int Ring, double RingStation, bool Vertex, Ring? Line = null, string? Key = null)
@@ -250,6 +250,7 @@ public partial class Editor
         if (Mode == Mode.PlacePoint) { Mode = Mode.Idle; PointCenter = null; JunctionLegs = new(); JunctionTarget = null; JunctionHover = null; Message = ""; }
         if (Mode == Mode.HideFeatures) { Mode = Mode.Idle; Message = HiddenSummary(); }
         if (Mode == Mode.Cut) { Mode = Mode.Idle; CutStart = null; Message = "Taglio annullato."; }
+        if (Mode == Mode.Join) { Mode = Mode.Idle; JoinSel.Clear(); JoinFirst = JoinHover = null; Message = "Unione annullata."; }
         if (Mode == Mode.PlaceManeuver) { Mode = Mode.Idle; ManeuverPts.Clear(); Message = "Manovra annullata."; }
         ClearPick();
         if (Mode == Mode.PickVar) { Mode = Mode.Idle; VarStart = null; Message = "Variatore annullato."; }
@@ -569,12 +570,12 @@ public partial class Editor
     }
 
     /// <summary>Le linee agganciate al contorno dell'elemento restano dove sono: si congelano com'è ora, compreso il tratto che seguiva il contorno.</summary>
-    void FreezeLinksTo(int elId)
+    void FreezeLinksTo(int elId, Func<RoadEdge, bool>? only = null)
     {
         var host = Project.Find(elId);
         foreach (var ed in Project.Edges)
         {
-            if (ed.Anchors is not { } an || !an.Any(x => x.El == elId) || ed.Points.Count < 2) continue;
+            if (ed.Anchors is not { } an || !an.Any(x => x.El == elId) || ed.Points.Count < 2 || only != null && !only(ed)) continue;
             var keys = an.Where(x => !x.Auto).ToList();
             var frozen = new List<EdgeAnchor>();
             foreach (var p in ed.Points)

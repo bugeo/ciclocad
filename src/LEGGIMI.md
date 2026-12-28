@@ -608,9 +608,16 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
   toglie dalla scelta). In alto, al posto di *+ Elemento* e *Crea elemento*, compaiono:
   - **Crea gruppo**: un nuovo gruppo con gli elementi scelti (il nome si può scrivere subito);
   - **Aggiungi a gruppo ▾**: l'elenco dei gruppi, ciascuno con il suo colore; gli elementi scelti vanno in quello.
-  - **Unisci** (solo se gli elementi scelti sono tutti poligoni e si toccano, anche con fessure fino a 5 cm): diventano
+  - **Unisci**, con **due elementi dello stesso tipo** scelti. Se sono due **tracciati**, si illuminano le loro facce (le
+    estremità): clic su quella del primo, poi su quella dell'altro, e i due diventano un unico tracciato con un raccordo dritto tra
+    le due facce. Nome, gruppo, opzioni e verso sono quelli del primo elemento scelto; se serve l'altro si gira. Due **regolari** danno un
+    regolare: se la larghezza è diversa, nel raccordo nasce un **variatore di sezione**. Se le facce si toccano o si
+    sovrappongono di poco il raccordo entra nel secondo tratto (5 volte il cambio di larghezza, almeno 2 m). Due **irregolari** danno un
+    irregolare, senza variatore. Se uno è regolare e l'altro irregolare (o poligono) un messaggio spiega perché non si può e come
+    rimediare. Gli elementi agganciati ai due regolari restano agganciati. Esc annulla.
+  - **Unisci** con due o più **poligoni** che si toccano, anche con fessure fino a 5 cm: diventano
     un unico poligono. Tipo, nome, gruppo e opzioni sono quelli del primo scelto; gli altri elementi spariscono. Se
-    insieme racchiudono un vuoto il pulsante non compare. Ctrl+Z annulla.
+    insieme racchiudono un vuoto non si possono unire. Ctrl+Z annulla.
   Un clic semplice o Esc annullano la scelta.
 - Ogni scheda della colonna di sinistra (Gruppi, Foto ins., Sezioni, Elementi) ha un riquadro **Cerca…**
   a sinistra di *+ Nuovo*: filtra l'elenco per nome (per gli elementi anche per tipo).

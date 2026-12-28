@@ -22,11 +22,7 @@ public partial class Editor
 
         // chi era agganciato al contorno di uno di questi elementi resta dov'è
         foreach (int id in ids) FreezeLinksTo(id);
-        foreach (var x in Project.Elements.Where(x => !ids.Contains(x.Id)).ToList())
-        {
-            EdgeRef Own(EdgeRef q) => q.Kind != EdgeKind.Road && ids.Contains(q.Id) && Project.GetEdge(q) is { Count: >= 2 } pts ? new EdgeRef(EdgeKind.Road, OwnLine(x, new(pts), "Linea").Id) : q;
-            x.Base = Own(x.Base); if (x.Other is { } xo) x.Other = Own(xo);
-        }
+        OwnLinesOff(ids);
 
         // ogni pezzo diventa un elemento a sé, con i bordi che ha adesso
         var pieces = new List<Loose>(); var lost = new List<string>();

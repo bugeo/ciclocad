@@ -372,6 +372,19 @@ public partial class MapCanvas : Control
             }
             ctx.DrawGeometry(red, null, Line(Circle(cm, 4.5 / Math.Max(1e-6, Scale), 12), true, true));
         }
+        // «Unisci»: le facce da scegliere (blu), quella sotto il puntatore e quella già scelta (arancio)
+        if (!Print && ed.Mode == Mode.Join)
+        {
+            void Face((Element e, int end) f, IBrush br, double th)
+            {
+                var (a, b) = Editor.FaceOf(f.e, f.end);
+                ctx.DrawGeometry(null, P(br, th), Line(new List<V2> { a, b }));
+                foreach (var q in new[] { a, b }) ctx.DrawGeometry(br, null, Line(Circle(q, (th + 1.5) / Math.Max(1e-6, Scale), 12), true, true));
+            }
+            foreach (var f in ed.JoinFaces()) Face(f, SelBrush, 3.5);
+            if (ed.JoinHover is { } jh) Face(jh, B("#FF5A0A"), 5);
+            if (ed.JoinFirst is { } jf) Face(jf, B("#FF5A0A"), 5);
+        }
         // intersezione: testate scelte (arancio), quella sotto il puntatore, contorno in anteprima (tratteggiato verde)
         if (!Print && ed.PickingJunction)
         {

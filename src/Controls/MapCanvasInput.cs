@@ -76,6 +76,9 @@ public partial class MapCanvas
             case Mode.PlacePoint when ed.PickingJunction:
                 ed.JunctionClick(w, Tol, e.ClickCount >= 2);
                 break;
+            case Mode.Join:
+                ed.JoinClick(w, Tol);
+                break;
             case Mode.Cut:
                 ed.CutClick(ed.SnapOn && ed.FindSnap(w, Tol) is { } ctsn ? ctsn.P : w);
                 break;
@@ -273,6 +276,10 @@ public partial class MapCanvas
                 Cursor = new Cursor(StandardCursorType.Hand);
                 _hoverFeature = ed.FeatureAt(w, Tol);
                 InvalidateVisual();
+                break;
+            case Mode.Join:
+                ed.Snap = null; ed.JoinHoverAt(w, Tol);
+                Cursor = ed.JoinHover != null ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
                 break;
             case Mode.Cut:
                 Cursor = new Cursor(StandardCursorType.Cross);

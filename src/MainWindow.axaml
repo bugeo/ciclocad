@@ -359,7 +359,7 @@
           </StackPanel>
         </Button>
         <Button x:Name="NewGroupFromSelBtn" Classes="primary" IsVisible="False" Padding="16,9" FontSize="13.5" Content="＋  Crea gruppo" ToolTip.Tip="Nuovo gruppo con gli elementi scelti" />
-        <Button x:Name="MergeBtn" Classes="primary" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Unisce i poligoni scelti, che si toccano, in un unico poligono (tipo, nome e gruppo del primo scelto)">
+        <Button x:Name="MergeBtn" Classes="primary" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Due tracciati dello stesso tipo: scegli le due facce da collegare e diventano un unico tracciato. Poligoni che si toccano: diventano un unico poligono. Restano nome e gruppo del primo scelto">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon Data="{StaticResource IconPolygon}" Width="14" Height="14" />
             <TextBlock Text="Unisci" VerticalAlignment="Center" />

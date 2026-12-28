@@ -267,6 +267,13 @@ public partial class Editor
     public void ReverseSelected()
     {
         if (!CanReverseSelected || Selected is not { } e) return;
+        ReverseTrack(e);
+        Message = $"{e.Name}: inizio e fine invertiti" + (e.IsOneWay ? " (il senso unico ora va nell'altro verso)." : ".");
+        NotifyAll();
+    }
+
+    void ReverseTrack(Element e)
+    {
         double Lg = PL.Length(e.Guide);
         var oldInner = e.Inner; var oldOuter = e.Outer;
         // stack: il contenuto resta dov'è (sinistra e destra si scambiano con il verso della linea)
@@ -339,7 +346,5 @@ public partial class Editor
         foreach (var j in Project.Elements.Where(x => x.IsJunction))
             foreach (var l in j.Legs.Where(l => l.El == e.Id && l.End >= 0)) l.End = 1 - l.End;
         Project.Regenerate();
-        Message = $"{e.Name}: inizio e fine invertiti" + (e.IsOneWay ? " (il senso unico ora va nell'altro verso)." : ".");
-        NotifyAll();
     }
 }
