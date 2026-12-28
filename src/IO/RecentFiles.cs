@@ -3,7 +3,8 @@ using System.Text.Json;
 namespace CicloCAD.IO;
 
 /// <summary>
-/// File aperti di recente (progetti e GeoPackage) per il riquadro «Inizia»: gli ultimi 5 più quelli fissati con la puntina.
+/// File aperti di recente (progetti e GeoPackage) per il riquadro «Inizia» (gli ultimi 5 più quelli fissati con la puntina)
+/// e per File → Progetti recenti (gli ultimi 10).
 /// Si salvano nella cartella delle impostazioni dell'utente (Windows: %APPDATA%\CicloCAD, Mac: ~/Library/Application Support/CicloCAD).
 /// </summary>
 public static class RecentFiles
@@ -17,7 +18,7 @@ public static class RecentFiles
         public DateTime Opened { get; set; }
     }
 
-    public const int MaxRecent = 5;
+    public const int MaxRecent = 5, MaxMenu = 10;
     static readonly JsonSerializerOptions Opts = new() { WriteIndented = true };
 
     static string FilePath
@@ -48,6 +49,10 @@ public static class RecentFiles
                 .OrderByDescending(e => e.Opened)).ToList();
     }
 
+    /// <summary>File → Progetti recenti: gli ultimi 10 progetti aperti o salvati, dal più nuovo.</summary>
+    public static List<Entry> Projects() => Load().Where(e => e.Kind != "geopackage" && e.Path.EndsWith(".ciclo", StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(e => e.Opened).Take(MaxMenu).ToList();
+
     public static void Add(string path, string kind)
     {
         var full = System.IO.Path.GetFullPath(path);
@@ -55,8 +60,8 @@ public static class RecentFiles
         var e = all.FirstOrDefault(x => Same(x.Path, full));
         if (e == null) { e = new Entry { Path = full, Kind = kind }; all.Add(e); }
         e.Kind = kind; e.Opened = DateTime.Now;
-        // si tengono tutti i fissati e gli ultimi 5 non fissati
-        var keep = all.Where(x => x.Pinned).Concat(all.Where(x => !x.Pinned).GroupBy(x => x.Kind).SelectMany(g => g.OrderByDescending(x => x.Opened).Take(MaxRecent))).ToList();
+        // si tengono tutti i fissati e gli ultimi 10 non fissati
+        var keep = all.Where(x => x.Pinned).Concat(all.Where(x => !x.Pinned).GroupBy(x => x.Kind).SelectMany(g => g.OrderByDescending(x => x.Opened).Take(MaxMenu))).ToList();
         Save(keep);
     }
 

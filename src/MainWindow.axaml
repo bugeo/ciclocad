@@ -19,9 +19,10 @@
           <TextBlock Text="CicloCAD" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
         </StackPanel>
         <Menu x:Name="MainMenu" VerticalAlignment="Center">
-          <MenuItem Header="_File">
+          <MenuItem x:Name="FileMenu" Header="_File">
             <MenuItem x:Name="NewProjMenu" Header="Nuovo progetto…" InputGesture="Ctrl+N" />
             <MenuItem x:Name="OpenProjMenu" Header="Apri progetto…" InputGesture="Ctrl+O" />
+            <MenuItem x:Name="RecentMenu" Header="Progetti recenti" />
             <Separator />
             <MenuItem x:Name="SaveProjMenu" Header="Salva" InputGesture="Ctrl+S" />
             <MenuItem x:Name="SaveAsProjMenu" Header="Salva con nome…" />

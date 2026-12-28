@@ -73,7 +73,7 @@ partendo da un GeoPackage con i muri delle abitazioni, ed esportare il progetto 
    - Esempio: il DBGT di Mantova (123 MB, 86 livelli) ritagliato sull'area dello shapefile AC_PED
      diventa un file di 2 MB con 8 livelli, in meno di un secondo.
 
-In alto ci sono i menu: **File** (Nuovo progetto, Apri progetto, Salva, Salva con nome, Condividi progetto, Reset; *Reset* riporta il programma come appena installato — impostazioni, recenti, ritagli recenti, OpenStreetMap e ortofoto — senza cancellare nessun file, e lo riavvia; *Nuovo progetto* — anche Ctrl+N — chiede se salvare le modifiche e mostra sopra la mappa la pagina *Nuovo progetto*: Indietro, Esc o un clic fuori tornano al progetto aperto),
+In alto ci sono i menu: **File** (Nuovo progetto, Apri progetto, Progetti recenti, Salva, Salva con nome, Condividi progetto, Reset; *Reset* riporta il programma come appena installato — impostazioni, recenti, ritagli recenti, OpenStreetMap e ortofoto — senza cancellare nessun file, e lo riavvia; *Nuovo progetto* — anche Ctrl+N — chiede se salvare le modifiche e mostra sopra la mappa la pagina *Nuovo progetto*: Indietro, Esc o un clic fuori tornano al progetto aperto; *Progetti recenti* riapre uno degli ultimi 10 progetti aperti o salvati, dal più nuovo, e prima chiede se salvare le modifiche),
 **Modifica** (Annulla, Ripeti),
 **Esporta** (DXF, 3D, CSV, PDF) e **Visualizza** (*Etichette con i nomi degli elementi*
 sulla mappa, attive o no; DXF con o senza contesto, con o senza etichette). Il riquadro con la **cornice verde** è quello su cui agire adesso (stessi colori e stessa

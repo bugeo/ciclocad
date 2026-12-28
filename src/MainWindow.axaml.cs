@@ -160,6 +160,8 @@ public partial class MainWindow : Window
         ResetMenu.Click += async (_, _) => await ResetProgram();
         StartVeil.PointerPressed += (_, e) => { CloseStartOverlay(); e.Handled = true; };
         OpenProjMenu.Click += async (_, _) => await OpenProject();
+        FileMenu.SubmenuOpened += (_, e) => { if (e.Source == FileMenu) FillRecentMenu(); };
+        FillRecentMenu();
         SetupDrop();
         SetupSupport();
         SetupComuni();
@@ -1647,6 +1649,36 @@ public partial class MainWindow : Window
             Grid.SetColumn(pin, 1); g.Children.Add(pin);
             panel.Children.Add(g);
         }
+    }
+
+    /// <summary>File → Progetti recenti: si rifà ogni volta che si apre il menu.</summary>
+    void FillRecentMenu()
+    {
+        RecentMenu.Items.Clear();
+        foreach (var e in RecentFiles.Projects())
+        {
+            var en = e; bool exists = File.Exists(e.Path);
+            var txt = new StackPanel { MaxWidth = 460, Opacity = exists ? 1 : 0.5 };
+            txt.Children.Add(new TextBlock { Text = Path.GetFileNameWithoutExtension(e.Path), TextTrimming = TextTrimming.CharacterEllipsis });
+            txt.Children.Add(new TextBlock
+            {
+                Text = (exists ? "" : "file non trovato · ") + Path.GetDirectoryName(e.Path), FontSize = 11,
+                Foreground = (IBrush)this.FindResource("TextTertiary")!, TextTrimming = TextTrimming.PrefixCharacterEllipsis
+            });
+            var it = new MenuItem { Header = txt };
+            it.Click += async (_, _) =>
+            {
+                if (File.Exists(en.Path) && _ed.Data != null && HasUnsavedChanges)
+                {
+                    var r = await AskUnsaved();
+                    if (r == 0 || r == 2 && !await SaveProject(direct: true)) return;
+                }
+                CloseStartOverlay();
+                await OpenRecent(en);
+            };
+            RecentMenu.Items.Add(it);
+        }
+        if (RecentMenu.Items.Count == 0) RecentMenu.Items.Add(new MenuItem { Header = "Nessun progetto recente", IsEnabled = false });
     }
 
     async Task OpenRecent(RecentFiles.Entry e)
