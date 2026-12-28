@@ -3,9 +3,9 @@ using CicloCAD.Geometry;
 namespace CicloCAD.Model;
 
 /// <summary>
-/// Intersezione: un'area di carreggiata che unisce le testate di più corsie. Il contorno passa per le testate scelte
+/// Intersezione: un'area che unisce le testate di più elementi dello stesso tipo (corsie, piste, marciapiedi, parcheggi…). Il contorno passa per le testate scelte
 /// (ognuna da un capo all'altro) e le collega, girando attorno all'incrocio, con raccordi curvi tangenti ai bordi delle
-/// corsie. Si ricalcola quando le corsie cambiano.
+/// elementi. Si ricalcola quando gli elementi cambiano.
 /// </summary>
 public static class Junction
 {
@@ -15,9 +15,23 @@ public static class Junction
         public V2 Mid => (A + B) * 0.5;
     }
 
-    /// <summary>Elementi che possono avere una testata da collegare (le superfici della strada).</summary>
+    /// <summary>
+    /// Tipo dell'area che unisce elementi di questo tipo: per la strada è «Intersezione» (asfalto), per gli altri è il loro
+    /// stesso tipo (due marciapiedi si uniscono con altro marciapiede).
+    /// </summary>
+    public static ElementType AreaType(ElementType t) => t is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia
+        or ElementType.Strada or ElementType.Stack ? ElementType.Intersezione : t;
+
+    /// <summary>Il tipo comune agli elementi collegati, o null se sono di tipi diversi.</summary>
+    public static ElementType? CommonType(Project p, IEnumerable<JunctionLeg> legs)
+    {
+        var t = legs.Select(l => p.Find(l.El)?.Type).Distinct().ToList();
+        return t.Count == 1 ? t[0] : null;
+    }
+
+    /// <summary>Elementi che possono avere una testata da collegare.</summary>
     public static bool CanJoin(Element e) => e.Error == null && e.Polygon.Count >= 3 && !e.IsTree && !e.IsJunction
-        && e.Type is not (ElementType.Rotatoria or ElementType.Marciapiede or ElementType.Aiuola);
+        && e.Type != ElementType.Rotatoria;
 
     static V2 Dir(V2 v) => v.Len < 1e-9 ? new V2(0, 0) : v * (1 / v.Len);
 
@@ -115,7 +129,7 @@ public static class Junction
         var caps = new List<Cap>();
         foreach (var l in legs)
         {
-            if (CapOf(p, l) is not { } c) { error = "Una delle corsie collegate non esiste più"; return null; }
+            if (CapOf(p, l) is not { } c) { error = "Uno degli elementi collegati non esiste più"; return null; }
             caps.Add(c);
         }
         if (caps.Count < 2) { error = "Servono almeno due testate"; return null; }

@@ -247,7 +247,7 @@ public partial class Editor
         if (Mode == Mode.PickSection) { Mode = Mode.Idle; SectionA = null; Message = MovingSection != null ? "Spostamento annullato." : "Sezione annullata."; MovingSection = null; }
         if (Mode == Mode.PlaceMarking) { Mode = Mode.Idle; CrossPts.Clear(); Message = "Segnaletica annullata."; }
         if (Mode == Mode.PlaceDriveway) { Mode = Mode.Idle; DrivewayPts.Clear(); Message = "Passo carraio annullato."; }
-        if (Mode == Mode.PlacePoint) { Mode = Mode.Idle; PointCenter = null; JunctionLegs = new(); JunctionTarget = null; JunctionHover = null; Message = ""; }
+        if (Mode == Mode.PlacePoint) { Mode = Mode.Idle; PointCenter = null; JunctionLegs = new(); JunctionFrom = new(); JunctionTarget = null; JunctionHover = null; Message = ""; }
         if (Mode == Mode.HideFeatures) { Mode = Mode.Idle; Message = HiddenSummary(); }
         if (Mode == Mode.Cut) { Mode = Mode.Idle; CutStart = null; Message = "Taglio annullato."; }
         if (Mode == Mode.Join) { Mode = Mode.Idle; JoinSel.Clear(); JoinFirst = JoinHover = null; Message = "Unione annullata."; }

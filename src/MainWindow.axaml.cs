@@ -85,6 +85,8 @@ public partial class MainWindow : Window
         SaveGroupBtn.Click += (_, _) => { if (_ed.FindGroup(_ed.AssignGroup) is { } sg) _ed.ToggleAssign(sg); Map.Focus(); };
         NewGroupFromSelBtn.Click += (_, _) => { _leftTab = 0; _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; };
         MergeBtn.Click += async (_, _) => { if (_ed.JoinBlocker() is { } why) await ShowAlert("Non si possono unire", why); else _ed.StartJoin(); Map.Focus(); };
+        // «Congiungi»: come Aggiungi › Intersezione, con i tracciati già scelti
+        ConnectBtn.Click += (_, _) => { _chosenType = ElementType.Intersezione; _typeChosen = true; _kind = 4; _drawStarted = true; _ed.StartConnect(); OpenAddPanelForJunction(); Map.Focus(); };
         AddToGroupBtn.Click += (_, _) =>
         {
             var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
@@ -702,7 +704,7 @@ public partial class MainWindow : Window
         }
         if (t == ElementType.Intersezione)
         {
-            // intersezione: clic sulle testate delle corsie da unire
+            // intersezione: clic sulle testate degli elementi da unire
             _kind = 4; _drawStarted = true; _lastRecipe = new Recipe(t, 4, 0);
             _ed.StartJunction(); Map.Focus(); UpdatePanels(); return;
         }
@@ -919,6 +921,7 @@ public partial class MainWindow : Window
             NewGroupFromSelBtn.IsVisible = groupSel;
             AddToGroupBtn.IsVisible = groupSel && p.Groups.Count > 0;   // quello che non si può scegliere non si mostra
             MergeBtn.IsVisible = groupSel && (_ed.CanJoinSel || _ed.MergeRing() != null);   // due elementi dello stesso tipo, o poligoni che si toccano
+            ConnectBtn.IsVisible = groupSel && _ed.CanConnectSel && !Map3D.IsVisible;   // più tracciati dello stesso tipo
             // cutter: in «modifica elemento» (elemento selezionato, anche mentre se ne modifica la linea o i variatori)
             // nello stato «disegno tracciato» nessun pulsante di contesto in alto
             CutBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && !_ed.DrawSession && (_ed.Mode == Mode.Cut || _ed.Mode is Mode.Idle or Mode.EditLine or Mode.PickVar && Editor.CanCut(_ed.Selected) && _ed.MultiSel.Count == 0);
@@ -1213,7 +1216,7 @@ public partial class MainWindow : Window
                 }
                 var own = s.Base.Kind == EdgeKind.Road && p.FindEdge(s.Base.Id) is { } be && be.Owner == s.Id ? be : null;
                 var follows = own?.Anchors?.Where(x => x.El >= 0).Select(x => p.Find(x.El)?.Name).Where(n => n != null).Distinct().ToList();
-                AttachText.Text = s.IsJunction ? $"Intersezione · unisce {s.Legs.Count} testate: " + string.Join(", ", s.Legs.Select(l => p.Find(l.El)?.Name ?? "?").Distinct()) + " · segue le corsie quando cambiano"
+                AttachText.Text = s.IsJunction ? $"Intersezione · unisce {s.Legs.Count} testate: " + string.Join(", ", s.Legs.Select(l => p.Find(l.El)?.Name ?? "?").Distinct()) + " · li segue quando cambiano"
                     : s.IsPoint ? $"{Element.TypeLabel(s.Type)} · centro in E {s.Center.X + (_ed.Data?.Origin.X ?? 0):0.00}  N {s.Center.Y + (_ed.Data?.Origin.Y ?? 0):0.00} · trascina il centro sulla mappa per spostarlo"
                     : s.Mode == ElementMode.Polygon
                     ? $"{Element.TypeLabel(s.Type)} · poligono di {s.Polygon.Count} vertici" + (follows is { Count: > 0 } ? " · segue " + string.Join(", ", follows) : "")

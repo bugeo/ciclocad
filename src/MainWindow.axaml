@@ -366,6 +366,12 @@
             <TextBlock Text="Unisci" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
+        <Button x:Name="ConnectBtn" Classes="primary" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Crea un'intersezione tra i tracciati scelti: clic sulla testata di ognuno, poi Invio. I tracciati restano separati e l'area che li unisce li segue">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="M17,20.41L18.41,19L15,15.59L13.59,17M7.5,8H11V13.59L5.59,19L7,20.41L13,14.41V8H16.5L12,3.5" Width="14" Height="14" />
+            <TextBlock Text="Congiungi" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
         <Button x:Name="AddToGroupBtn" Classes="accent" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Metti gli elementi scelti in un gruppo esistente">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <TextBlock Text="Aggiungi a gruppo" VerticalAlignment="Center" />
@@ -700,7 +706,7 @@
                     <TextBlock x:Name="PickInfo" Classes="k" TextWrapping="Wrap" />
                   </StackPanel>
                   <StackPanel x:Name="JunctionOptions" Spacing="8" IsVisible="False">
-                    <TextBlock Classes="note" TextWrapping="Wrap" Text="Clic sulla testata di ogni corsia da unire (vicino al bordo dove finisce); un altro clic la toglie. Le testate si collegano con raccordi curvi, girando attorno all'incrocio. Invio o doppio clic per finire." />
+                    <TextBlock Classes="note" TextWrapping="Wrap" Text="Clic sulla testata di ogni elemento da unire, tutti dello stesso tipo (vicino al bordo dove finisce); un altro clic la toglie. Le testate si collegano con raccordi curvi, girando attorno all'incrocio. Invio o doppio clic per finire." />
                     <TextBlock x:Name="JunctionInfo" Classes="k" TextWrapping="Wrap" />
                     <Button VerticalAlignment="Stretch" x:Name="JunctionCreateBtn" Classes="wide accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,8">
                       <TextBlock x:Name="JunctionCreateText" Text="Crea intersezione" Foreground="White" FontWeight="SemiBold" />

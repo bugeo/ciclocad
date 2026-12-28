@@ -461,7 +461,7 @@ public partial class Element
     {
         get
         {
-            if (!IsParking || Error != null || Polygon.Count < 3) return 0;
+            if (!IsParking || IsJunction || Error != null || Polygon.Count < 3) return 0;
             if (Type != ElementType.Parcheggio)
             {
                 if (Mode != ElementMode.Polygon && Guide.Count >= 2) return Math.Max(0, StallLineStations().Count - 1);
@@ -915,6 +915,9 @@ public class Project
             for (int j = i + 1; j < items.Count; j++)
             {
                 var (a, b) = (items[i].g, items[j].g);
+                // un'intersezione e gli elementi che unisce stanno insieme
+                var (ea, eb) = (items[i].e, items[j].e);
+                if (ea.IsJunction && ea.Legs.Any(l => l.El == (eb.Whole ?? eb).Id) || eb.IsJunction && eb.Legs.Any(l => l.El == (ea.Whole ?? ea).Id)) continue;
                 if (!a.EnvelopeInternal.Intersects(b.EnvelopeInternal)) continue;
                 try
                 {
@@ -1247,6 +1250,8 @@ public class Project
         if (e.IsJunction)
         {
             // intersezione: le testate delle corsie unite da raccordi curvi
+            // il tipo segue quello degli elementi uniti
+            if (Junction.CommonType(this, e.Legs) is { } jt) e.Type = Junction.AreaType(jt);
             var jr = Junction.Ring(this, e, out var jerr);
             if (jr == null) { e.Error = jerr; return; }
             var jc = new List<V2>(jr) { jr[0] };

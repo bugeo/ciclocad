@@ -389,8 +389,16 @@ public partial class MapCanvas : Control
         if (!Print && ed.PickingJunction)
         {
             var orange = B("#FF5A0A");
+            // «Congiungi»: le testate dei tracciati scelti
+            foreach (var je in ed.JunctionFrom)
+                for (int end = 0; end < 2; end++)
+                {
+                    var (fa, fb) = Editor.FaceOf(je, end);
+                    ctx.DrawGeometry(null, P(SelBrush, 3.5), Line(new List<V2> { fa, fb }));
+                    foreach (var q in new[] { fa, fb }) ctx.DrawGeometry(SelBrush, null, Line(Circle(q, 5 / Math.Max(1e-6, Scale), 12), true, true));
+                }
             if (Junction.Ring(ed.Project, ed.JunctionLegs, out _) is { } jr)
-                ctx.DrawGeometry(B("#93A3B8", 110), P(B("#9BE22A"), 2.2, new DashStyle(new double[] { 3, 2.5 }, 0)), Line(jr, true, true));
+                ctx.DrawGeometry(Colors(Junction.AreaType(ed.JunctionLegType ?? ElementType.Corsia), 110).fill, P(B("#9BE22A"), 2.2, new DashStyle(new double[] { 3, 2.5 }, 0)), Line(jr, true, true));
             foreach (var (a, b) in ed.JunctionCaps(ed.JunctionLegs))
             {
                 ctx.DrawGeometry(null, P(orange, 4.5), Line(new List<V2> { a, b }));

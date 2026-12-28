@@ -310,9 +310,9 @@ e gli strumenti penna e testo.
      sezione, cambiano per tutta la strada). Non è una superficie da costruire: non compare nelle sezioni, nel 3D, nei
      fotoinserimenti, nei totali e negli sconfinamenti; nel DXF va sul layer `CD_STRADA`. Un clic dentro la strada dove
      non c'è altro la seleziona; il doppio clic invece sceglie l'area della mappa sotto il punto, come fuori dalle strade.
-   - *Intersezione* (gruppo *Stradale*): l'area di carreggiata che **unisce più corsie** in un incrocio. Disegnate prima le
-     corsie (o carreggiate, piste…) che arrivano all'incrocio, scelto il tipo si fa **clic sulla testata di ogni corsia da
-     unire**, cioè sul bordo dove finisce. Si scelgono **solo le testate**, mai i lati lunghi: per una corsia a tracciato
+   - *Intersezione* (gruppo *Stradale*): l'area che **unisce più elementi dello stesso tipo**: due o più corsie in un incrocio, due piste
+     bidirezionali, due marciapiedi, due file di parcheggi… Tipi diversi non si uniscono. Disegnati prima gli
+     elementi, scelto il tipo si fa **clic sulla testata di ognuno**, cioè sul bordo dove finisce. Si scelgono **solo le testate**, mai i lati lunghi: per una corsia a tracciato
      sono i suoi due capi, per un poligono i lati corti (lunghi al più circa quanto è larga la striscia). Portando il
      puntatore su una testata **si illumina** (alone giallo) prima del clic; quella scelta resta arancione e un altro clic
      la toglie. Se più testate sono vicine vale quella più vicina al puntatore.
@@ -320,7 +320,9 @@ e gli strumenti penna e testo.
      **raccordi curvi tangenti ai bordi delle corsie** (tratteggio verde). **Invio**, doppio clic o **Crea intersezione** la
      creano (servono almeno due testate). L'intersezione **segue le corsie**: se una si allunga, si accorcia o si sposta,
      l'area si ricalcola; con *Inverti inizio e fine* di una corsia collegata l'intersezione resta agganciata alla stessa
-     testata, e tagliando la corsia (cutter) la testata passa al pezzo su cui sta. Selezionata, **Cambia le testate** riapre la scelta. È asfalto come la carreggiata (sulla mappa,
+     testata, e tagliando la corsia (cutter) la testata passa al pezzo su cui sta. Selezionata, **Cambia le testate** riapre la scelta.
+     L'area è dello **stesso tipo** degli elementi che unisce (un marciapiede tra due marciapiedi, con la stessa altezza) e conta nei loro totali; tra due
+     file di parcheggi non ha stalli. Tra corsie o carreggiate è asfalto come la carreggiata (sulla mappa,
      nel 3D, nei fotoinserimenti), sta sotto agli altri elementi e nel DXF va sul layer `CD_INTERSEZIONE`; se una corsia
      collegata viene eliminata l'intersezione lo segnala.
    Alberi e filari non sono fasce della strada: non compaiono nelle sezioni e non contano per scegliere il lato quando
@@ -616,6 +618,9 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
     sovrappongono di poco il raccordo entra nel secondo tratto (5 volte il cambio di larghezza, almeno 2 m). Due **irregolari** danno un
     irregolare, senza variatore. Se uno è regolare e l'altro irregolare (o poligono) un messaggio spiega perché non si può e come
     rimediare. Gli elementi agganciati ai due regolari restano agganciati. Esc annulla.
+  - **Congiungi**, con **due o più tracciati dello stesso tipo** scelti: è come *+ Elemento › Intersezione*, con le testate dei
+    tracciati scelti già evidenziate. Clic su una testata di ognuno, poi Invio o *Crea intersezione*. I tracciati restano separati e l'area che li
+    unisce li segue.
   - **Unisci** con due o più **poligoni** che si toccano, anche con fessure fino a 5 cm: diventano
     un unico poligono. Tipo, nome, gruppo e opzioni sono quelli del primo scelto; gli altri elementi spariscono. Se
     insieme racchiudono un vuoto non si possono unire. Ctrl+Z annulla.

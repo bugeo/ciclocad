@@ -227,7 +227,7 @@ public partial class Editor
     /// <summary>Contorno unito degli elementi poligono scelti, se si toccano e non racchiudono un vuoto (null = non si possono unire).</summary>
     public List<V2>? MergeRing()
     {
-        if (GroupSel.Count < 2 || GroupSel.Any(e => e.Mode != ElementMode.Polygon || e.Error != null || e.Polygon.Count < 3)) return null;
+        if (GroupSel.Count < 2 || GroupSel.Any(e => e.Mode != ElementMode.Polygon || e.IsJunction || e.Error != null || e.Polygon.Count < 3)) return null;
         var polys = GroupSel.Select(e => ToPoly(e.Polygon)).ToList();
         if (polys.Any(x => x == null)) return null;
         try
