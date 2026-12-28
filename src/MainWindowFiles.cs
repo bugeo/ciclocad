@@ -203,14 +203,14 @@ public partial class MainWindow
             var proj = ProjectFile.ToProject(dto, d.Origin);
             ProjectFile.LoadPhotos(dto, proj, path, d.Origin);
             _ed.SetData(d, proj);
-            // i progetti fatti prima: i tracciati a un bordo diventano su interasse (come quelli disegnati ora)
+            // i progetti fatti prima: i tracciati a un bordo prendono la linea di mezzo con le vertebre (come quelli disegnati ora)
             int conv = _ed.ConvertLegacyTracks();
             // variatori fatti prima: una vertebra a ogni capo (il lato agganciato resta sul bordo che segue)
             foreach (var ve in _ed.Project.Elements.Where(x => x.Variators.Count > 0).ToList()) _ed.SyncVariatorVertebrae(ve);
             _projectPath = path; if (conv == 0) MarkSaved(); ResetHistory();
             RecentFiles.Add(path, "progetto");
             _lastElemCount = _ed.Project.Elements.Count;
-            _ed.Message = $"Progetto aperto: {_ed.Project.Elements.Count} elementi{(conv > 0 ? $" ({conv} tracciati a un bordo portati su interasse)" : "")}. Seleziona un elemento per modificarlo o premi «+ Elemento».";
+            _ed.Message = $"Progetto aperto: {_ed.Project.Elements.Count} elementi{(conv > 0 ? $" ({conv} tracciati regolari aggiornati)" : "")}. Seleziona un elemento per modificarlo o premi «+ Elemento».";
             _ed.NotifyAll();
             Map.InvalidateBackground();
             WatchProject(path);

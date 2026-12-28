@@ -43,11 +43,11 @@ public partial class Editor
         if (DrawingElement && AutoCommit && !DraftPolygon && !DraftTwoLines && DraftType != ElementType.FilareAlberi
             && TraceAuto.Count(a => !a) == 2)
         {
-            // «Disegna 1 bordo»: con il secondo punto si sceglie, con le frecce, se la linea è un bordo o l'interasse
+            // «Disegna tracciato regolare»: con il secondo punto si sceglie, con le frecce, da che parte sta l'elemento
             if (DraftChooseSide)
             {
                 SideChoosing = true;
-                Message = "Seleziona il bordo o l'interasse su cui vuoi che l'elemento venga disegnato.";
+                Message = "Scegli con le frecce da che parte della linea sta l'elemento.";
                 NotifyAll(); return;
             }
             ContinueAsElement(); return;

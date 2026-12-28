@@ -37,7 +37,7 @@ public partial class Editor
         Mode = Mode.Idle;
         Selected = other;   // dopo il taglio si continua dal pezzo successivo
         Message = $"{e.Name} tagliato in due: {e.Name} ({e.Metrics.Area:0.0} m²) e {other.Name} ({other.Metrics.Area:0.0} m²)."
-                  + (converted ? " Era un riempimento: i due pezzi sono poligoni." : "");
+                  + (converted ? " Era un tracciato irregolare: i due pezzi sono poligoni." : "");
         NotifyAll();
     }
 

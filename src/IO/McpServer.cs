@@ -265,14 +265,14 @@ public static class McpServer
             "L'utente li usa per indicare dove vuole qualcosa (es. «lungo la linea rossa voglio una ciclabile»): usa disegna_lungo_nota per trasformare un tratto in un elemento.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
         Tool("disegna_lungo_nota", "Disegna lungo un tratto",
-            "Disegna un nuovo elemento usando come linea un tratto fatto a mano dall'utente (da elenco_note). modalita: «bordo» (l'elemento sta da un lato del tratto), «interasse» (il tratto è l'asse: metà per parte) o «poligono» (il tratto è il contorno chiuso).",
+            "Disegna un nuovo elemento usando come linea un tratto fatto a mano dall'utente (da elenco_note). modalita: «regolare» (tracciato regolare: il tratto è un bordo, l'elemento sta da un lato con la larghezza data) o «poligono» (il tratto è il contorno chiuso).",
             new JsonObject
             {
                 ["nota"] = Prop("integer", "Id del tratto (da elenco_note)"),
                 ["tipo"] = Prop("string", "Tipo di elemento", TypeEnum()),
-                ["modalita"] = Prop("string", "Come usare il tratto", new JsonArray("bordo", "interasse", "poligono")),
+                ["modalita"] = Prop("string", "Come usare il tratto", new JsonArray("regolare", "poligono")),
                 ["larghezza"] = Prop("number", "Larghezza in metri (facoltativa: predefinita per il tipo)"),
-                ["lato"] = Prop("string", "Solo per «bordo»: lato guardando il tratto dall'inizio alla fine (facoltativo)", new JsonArray("sinistra", "destra")),
+                ["lato"] = Prop("string", "Solo per «regolare»: lato guardando il tratto dall'inizio alla fine (facoltativo)", new JsonArray("sinistra", "destra")),
                 ["semplifica"] = Prop("number", "Tolleranza di semplificazione del tratto in metri (predefinita 0,5)"),
                 ["aggancia"] = Prop("boolean", "Aggancia i punti a muri ed elementi vicini (predefinito: no)"),
                 ["nome"] = Prop("string", "Nome (facoltativo)"),
@@ -290,14 +290,14 @@ public static class McpServer
         Tool("totali", "Totali per tipo", "Superficie e lunghezza totali per tipo di elemento.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
         Tool("disegna_elemento", "Disegna elemento",
-            "Disegna un nuovo elemento da una lista di punti [E, N]. modalita: «bordo» (l'elemento sta da un lato della linea), «interasse» (metà per parte) o «poligono» (contorno chiuso, almeno 3 punti).",
+            "Disegna un nuovo elemento da una lista di punti [E, N]. modalita: «regolare» (tracciato regolare: la linea è un bordo, l'elemento sta da un lato con la larghezza data) o «poligono» (contorno chiuso, almeno 3 punti).",
             new JsonObject
             {
                 ["tipo"] = Prop("string", "Tipo di elemento", TypeEnum()),
-                ["modalita"] = Prop("string", "Come interpretare i punti", new JsonArray("bordo", "interasse", "poligono")),
+                ["modalita"] = Prop("string", "Come interpretare i punti", new JsonArray("regolare", "poligono")),
                 ["punti"] = new JsonObject { ["type"] = "array", ["description"] = "Punti [E, N] in metri, nel sistema di riferimento del GeoPackage", ["items"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "number" }, ["minItems"] = 2, ["maxItems"] = 2 } },
                 ["larghezza"] = Prop("number", "Larghezza in metri (facoltativa: predefinita per il tipo)"),
-                ["lato"] = Prop("string", "Solo per «bordo»: lato dell'elemento guardando la linea dal primo all'ultimo punto (facoltativo: scelto in automatico, lontano dagli edifici)", new JsonArray("sinistra", "destra")),
+                ["lato"] = Prop("string", "Solo per «regolare»: lato dell'elemento guardando la linea dal primo all'ultimo punto (facoltativo: scelto in automatico, lontano dagli edifici)", new JsonArray("sinistra", "destra")),
                 ["aggancia"] = Prop("boolean", "Aggancia i punti a muri ed elementi vicini (predefinito: no)"),
                 ["nome"] = Prop("string", "Nome (facoltativo)")
             }, new[] { "tipo", "modalita", "punti" }),
@@ -735,8 +735,8 @@ public static class McpServer
         var t = ParseType(Str(a, "tipo"));
         string mode = Str(a, "modalita");
         if (a["punti"] is not JsonArray pts || pts.Count < 2) throw new ToolError("Servono almeno due punti.");
-        bool poly = mode == "poligono", centered = mode == "interasse";
-        if (!poly && !centered && mode != "bordo") throw new ToolError("modalita deve essere «bordo», «interasse» o «poligono».");
+        bool poly = mode == "poligono", centered = t == ElementType.FilareAlberi;
+        if (!poly && mode != "regolare") throw new ToolError("modalita deve essere «regolare» o «poligono».");
         if (poly && pts.Count < 3) throw new ToolError("Un poligono richiede almeno tre punti.");
         var origin = Ed.Data!.Origin;
         bool snap = OptBool(a, "aggancia") ?? false;
@@ -918,8 +918,8 @@ public static class McpServer
     static string ModeName(Element e) => e.Mode switch
     {
         ElementMode.Polygon => "poligono",
-        ElementMode.Fill => "riempimento",
-        _ => e.Centered ? "interasse" : "bordo"
+        ElementMode.Fill => "tracciato irregolare",
+        _ => e.IsTree ? "linea" : "tracciato regolare"
     };
 
     // ───────────────────────── argomenti ─────────────────────────

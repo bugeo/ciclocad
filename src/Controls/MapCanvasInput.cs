@@ -124,12 +124,11 @@ public partial class MapCanvas
                     return;
                 }
                 if (ed.HitCurveHandle(w, Tol) is { } hh) { _dragHandle = hh; e.Pointer.Capture(this); return; }
-                // nodo di bordo della vertebra: trascinato sposta tutta la vertebra; con Ctrl (⌘) ne cambia la larghezza (non nei tracciati da un bordo)
+                // nodo di bordo della vertebra: trascinato sposta tutta la vertebra, con la sua larghezza
                 if (ed.ExtendPicking) { ed.PickExtendFrom(w, Tol); return; }
                 if (ed.EditExtend == 0 && ed.HitAxisSide(w, Tol) is { } hs)
                 {
-                    bool widthMode = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-                    ed.StartAxisSide(hs.i, hs.sd, widthMode); _dragAxisSide = true; e.Pointer.Capture(this); return;
+                    ed.StartAxisSide(hs.i, hs.sd); _dragAxisSide = true; e.Pointer.Capture(this); return;
                 }
                 int kp = ed.HitKeyPoint(w, Tol);
                 if (kp >= 0 && e.ClickCount >= 2) { ed.ToggleCurve(kp); return; }

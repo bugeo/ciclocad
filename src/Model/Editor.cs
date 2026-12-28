@@ -124,33 +124,31 @@ public partial class Editor
     {
         StartDrawElement(t, false);
         DraftTwoLines = true; TwoFirst = null;
-        Message = $"«{Element.TypeLabel(t)}» tra due bordi: disegna la linea di demarcazione a DESTRA (si aggancia agli elementi se vuoi), doppio clic o Invio per finire.";
+        Message = $"«{Element.TypeLabel(t)}», tracciato irregolare: disegna il bordo DESTRO (si aggancia agli elementi se vuoi), doppio clic o Invio per finire.";
         NotifyAll();
     }
 
-    /// <summary>«Disegna 1 bordo»: il lato (bordo sinistro, destro o interasse) si sceglie dopo il secondo punto.</summary>
+    /// <summary>«Disegna tracciato regolare»: da che parte sta l'elemento si sceglie dopo il secondo punto.</summary>
     public bool DraftChooseSide;
-    /// <summary>Secondo punto messo: si aspetta il clic su una delle tre frecce.</summary>
+    /// <summary>Secondo punto messo: si aspetta il clic su una delle due frecce.</summary>
     public bool SideChoosing;
 
-    /// <summary>Scelta con le frecce: +1 l'elemento sta a sinistra della linea, 0 metà per parte, −1 a destra.</summary>
+    /// <summary>Scelta con le frecce: +1 l'elemento sta a sinistra della linea, −1 a destra.</summary>
     public void ChooseSide(int k)
     {
-        if (!SideChoosing) return;
+        if (!SideChoosing || k is not (1 or -1)) return;
         SideChoosing = false; DraftChooseSide = false;
-        DraftCentered = k == 0; DraftForcedSide = k;
+        DraftForcedSide = k;
         ContinueAsElement();
     }
 
-    /// <summary>Anteprima dell'elemento per una delle tre scelte (stesso verso di <see cref="ChooseSide"/>).</summary>
+    /// <summary>Anteprima dell'elemento per una delle due scelte (stesso verso di <see cref="ChooseSide"/>).</summary>
     public List<V2>? SidePreview(int k)
     {
         var line = PL.Dedup(TracePts.ToList());
         if (line.Count < 2) return null;
         double w = DraftWidth;
-        List<V2> a, b;
-        if (k == 0) { a = PL.OffsetProfile(line, _ => w / 2, 1, Array.Empty<double>(), 5); b = PL.OffsetProfile(line, _ => w / 2, -1, Array.Empty<double>(), 5); }
-        else { a = line; b = PL.OffsetProfile(line, _ => w, k, Array.Empty<double>(), 5); }
+        List<V2> a = line, b = PL.OffsetProfile(line, _ => w, k, Array.Empty<double>(), 5);
         var poly = new List<V2>(a); poly.AddRange(Enumerable.Reverse(b));
         return poly;
     }
@@ -172,7 +170,7 @@ public partial class Editor
         DrawingElement = true;
         Message = (polygon ? $"Disegna il poligono di «{Element.TypeLabel(t)}»: clic su ogni vertice (si aggancia a muri ed elementi), doppio clic, Invio o clic sul primo punto per chiuderlo."
                   : DraftChooseSide ? $"Disegna una linea di «{Element.TypeLabel(t)}»: clic sul primo e sul secondo punto (si aggancia a muri ed elementi), poi scegli dove sta l'elemento."
-                  : (centered ? $"Disegna l'interasse di «{Element.TypeLabel(t)}»" : side < 0 ? $"Disegna il bordo sinistro di «{Element.TypeLabel(t)}»" : side > 0 ? $"Disegna il bordo destro di «{Element.TypeLabel(t)}»" : $"Disegna il bordo di «{Element.TypeLabel(t)}»")
+                  : (centered ? $"Disegna la linea di «{Element.TypeLabel(t)}»" : side < 0 ? $"Disegna il bordo sinistro di «{Element.TypeLabel(t)}»" : side > 0 ? $"Disegna il bordo destro di «{Element.TypeLabel(t)}»" : $"Disegna il bordo di «{Element.TypeLabel(t)}»")
                   + ": clic per ogni punto (si aggancia a muri ed elementi), doppio clic o Invio per finire.");
         NotifyAll();
     }
@@ -572,6 +570,7 @@ public partial class Editor
     /// <summary>Le linee agganciate al contorno dell'elemento restano dove sono: si congelano com'è ora, compreso il tratto che seguiva il contorno.</summary>
     void FreezeLinksTo(int elId)
     {
+        var host = Project.Find(elId);
         foreach (var ed in Project.Edges)
         {
             if (ed.Anchors is not { } an || !an.Any(x => x.El == elId) || ed.Points.Count < 2) continue;
@@ -581,7 +580,7 @@ public partial class Editor
             {
                 // i vertici che coincidono con un punto chiave restano punti chiave (agganciati ad altri elementi, se lo erano)
                 var k = keys.FirstOrDefault(x => V2.Dist(new V2(x.X, x.Y), p) < 0.01);
-                if (k != null && !frozen.Contains(k)) { if (k.El == elId) { k.El = -1; } k.Follow = false; frozen.Add(k); }
+                if (k != null && !frozen.Contains(k)) { if (k.El == elId) { if (k.Vs != 0 && host != null && Project.AnchorPoint(host, k.S, k.Sd) is { } q) { k.Fx = q.X; k.Fy = q.Y; } k.El = -1; } k.Follow = false; frozen.Add(k); }
                 else frozen.Add(new EdgeAnchor { X = p.X, Y = p.Y, Auto = true });
             }
             ed.Anchors = frozen;
@@ -595,7 +594,7 @@ public partial class Editor
         var own = e.Base.Kind == EdgeKind.Road && Project.FindEdge(e.Base.Id) is { } be && be.Owner == e.Id ? be : null;
         if (own == null) { own = Project.AddEdge("Linea di " + e.Name); own.Owner = e.Id; }
         own.Points = ring; own.Anchors = null;
-        e.Mode = ElementMode.Polygon; e.Base = new EdgeRef(EdgeKind.Road, own.Id); e.Other = null;
+        e.Mode = ElementMode.Polygon; e.Base = new EdgeRef(EdgeKind.Road, own.Id); e.Other = null; e.TwoLines = false; e.RefSide = 0;
         e.Centered = false; e.Profile.Clear(); e.Variators.Clear(); e.Dividers = -1;
         e.Start = 0; e.End = PL.Length(closed); e.ToEnd = true; e.Side = 1;
     }

@@ -281,10 +281,7 @@ public partial class MainWindow : Window
             _ed.EditOtherLine = false; _ed.StartEditLine(); Map.Focus();
         };
         JunctionCreateBtn.Click += (_, _) => { _ed.FinishJunction(); Map.Focus(); UpdatePanels(); };
-        ConvOneBtn.Click += (_, _) => _ed.ConvertSelected(Editor.TrackKind.OneBorder, _ed.Selected is { } cs && Editor.KindOf(cs) == Editor.TrackKind.TwoBorders ? true : null);
-        ConvAxisBtn.Click += (_, _) => { _ed.ConvertSelected(Editor.TrackKind.Axis); Map.Focus(); };
-        ConvOneLeftBtn.Click += (_, _) => _ed.ConvertSelected(Editor.TrackKind.OneBorder, false);
-        ConvTwoBtn.Click += (_, _) => _ed.ConvertSelected(Editor.TrackKind.TwoBorders);
+        ConvTwoBtn.Click += (_, _) => _ed.ConvertSelectedToIrregular();
         EditSelLine2Btn.Click += (_, _) => { _ed.EditOtherLine = true; _ed.StartEditLine(); _ed.EditOtherLine = false; Map.Focus(); };
         EditDraftLineBtn.Click += (_, _) => { _ed.StartEditLine(); Map.Focus(); };
         // «Fine tracciato» chiude la creazione (nuovo tracciato: si torna all'elemento; prolungamento: a «Modifica linea»);
@@ -350,17 +347,15 @@ public partial class MainWindow : Window
             _ed.StopPickFor();
             _addOpen = false; UpdatePanels();
         };
-        KindTrackBtn.Click += (_, _) => ChooseKind(1);
+        KindTrackBtn.Click += (_, _) => ChooseSub(6);
+        KindIrrBtn.Click += (_, _) => ChooseSub(4);
         KindPolyBtn.Click += (_, _) => ChooseKind(2);
         KindPickBtn.Click += (_, _) => ChooseKind(3);
         RepeatBtn.Click += (_, _) => RepeatLast();
-        SubOneBtn.Click += (_, _) => ChooseSub(6);
-        SubTwoBtn.Click += (_, _) => ChooseSub(4);
         void StopDraft() { _ed.StopPickFor(); if (_ed.Mode == Mode.Trace) _ed.TraceCancel(); else if (_ed.Mode != Mode.Idle) _ed.CancelDraft(false); }
-        // percorso nel titolo: Aggiungi › tipo › Tracciato/Poligono › Bordo…; clic per tornare a quella scelta
+        // percorso nel titolo: Aggiungi › tipo › Tracciato regolare/irregolare/Poligono; clic per tornare a quella scelta
         AddCrumbTypeBtn.Click += (_, _) => { StopDraft(); _kind = 0; _sub = 0; ResetTypeStep(); UpdatePanels(); };
-        AddCrumbKindBtn.Click += (_, _) => { StopDraft(); _kind = 0; _sub = 0; _drawStarted = false; UpdatePanels(); };
-        AddCrumbSubBtn.Click += (_, _) => { StopDraft(); _sub = 0; _drawStarted = false; UpdatePanels(); };
+        AddCrumbKindBtn.Click += (_, _) => { StopDraft(); _kind = 0; _sub = 0; _drawStarted = false; if (_chosenType == ElementType.FilareAlberi) _typeChosen = false; UpdatePanels(); };
         BuildTypeList();
         UndoPointBtn.Click += (_, _) => { if (_ed.Mode == Mode.Trace) _ed.TraceUndo(); else _ed.DrawUndo(); Map.Focus(); };
         MatchHostBtn.Click += (_, _) => { _ed.MatchFirstHostLength(); Map.Focus(); };
@@ -560,15 +555,15 @@ public partial class MainWindow : Window
 
     /// <summary>Aggiungi elemento: 0 = non ancora scelto, 1 = tracciato, 2 = poligono.</summary>
     int _kind;
-    /// <summary>Tracciato: 0 = non ancora scelto, 1 = bordo, 2 = interasse, 3 = riempimento.</summary>
+    /// <summary>Tracciato: 0 = non ancora scelto, 6 = regolare, 4 = irregolare, 2 = linea del filare di alberi.</summary>
     int _sub;
 
-    /// <summary>Clic su Bordo / Interasse / Riempimento: la scelta vale subito e il disegno parte.</summary>
-    /// <summary>Clic su Bordo / Interasse / Riempimento: poi si sceglie il tipo di elemento.</summary>
+    /// <summary>Tracciato regolare (6) o irregolare (4): il disegno parte subito.</summary>
     void ChooseSub(int s)
     {
         if (_ed.Mode == Mode.Trace) _ed.TraceCancel(); else if (_ed.Mode != Mode.Idle) _ed.CancelDraft(false);
-        _sub = s;
+        _ed.StopPickFor();
+        _kind = 1; _sub = s;
         StartDrawing();
     }
 
@@ -709,7 +704,7 @@ public partial class MainWindow : Window
             _kind = 4; _drawStarted = true; _lastRecipe = new Recipe(t, 4, 0);
             _ed.StartJunction(); Map.Focus(); UpdatePanels(); return;
         }
-        if (t == ElementType.FilareAlberi) { _kind = 1; ChooseSub(2); return; }   // filare: una linea, gli alberi lungo l'interasse
+        if (t == ElementType.FilareAlberi) { ChooseSub(2); return; }   // filare: una linea, con gli alberi sopra
         UpdatePanels();
     }
 
@@ -718,14 +713,14 @@ public partial class MainWindow : Window
     /// <summary>Quella con cui si sta creando l'elemento, e quella dell'ultimo elemento creato (per «ripeti»).</summary>
     Recipe? _pendingRecipe, _lastRecipe;
 
-    static string SubLabel(int sub) => sub switch { 6 => "1 bordo", 5 => "Bordo sinistro", 4 => "Bordo destro e sinistro", 3 => "Riempimento", 2 => "Interasse", _ => "Bordo destro" };
+    static string SubLabel(int sub) => sub switch { 4 => "Tracciato irregolare", 2 => "Linea", _ => "Tracciato regolare" };
 
     static string RecipeLabel(Recipe r) => Element.TypeLabel(r.Type) + " · " + r.Kind switch
     {
         2 => "Poligono",
         3 => "Poligoni esistenti",
         4 => "Clic sulla mappa",
-        _ => "Tracciato › " + SubLabel(r.Sub)
+        _ => SubLabel(r.Sub)
     };
 
     /// <summary>Ripete l'ultimo elemento: tipo, modalità e sotto-modalità già scelti, il disegno parte subito.</summary>
@@ -734,7 +729,7 @@ public partial class MainWindow : Window
         if (_lastRecipe is not { } r) return;
         ChooseType(r.Type);
         if (r.Kind == 4 || r.Type == ElementType.FilareAlberi) return;
-        if (r.Kind == 1) { _kind = 1; ChooseSub(Math.Max(1, r.Sub)); }
+        if (r.Kind == 1) ChooseSub(r.Sub == 4 ? 4 : 6);
         else ChooseKind(r.Kind);
     }
 
@@ -742,7 +737,7 @@ public partial class MainWindow : Window
     static Recipe RecipeOf(Element e) => e.Mode switch
     {
         ElementMode.Polygon => new(e.Type, 2, 0),
-        ElementMode.Fill => new(e.Type, 1, e.TwoLines ? 4 : 3),
+        ElementMode.Fill => new(e.Type, 1, 4),
         _ => new(e.Type, 1, 6)
     };
 
@@ -754,8 +749,7 @@ public partial class MainWindow : Window
         _pendingRecipe = new Recipe(t, _kind, _kind == 1 ? _sub : 0);
         if (_kind == 2) _ed.StartDrawElement(t, false, polygon: true);
         else if (_sub == 4) _ed.StartTwoLines(t);
-        else if (_sub == 6) _ed.StartDrawElement(t, false, side: 0, chooseSide: true);
-        else _ed.StartDrawElement(t, _sub == 2, side: _sub == 5 ? -1 : _sub == 1 ? 1 : 0);
+        else _ed.StartDrawElement(t, _sub == 2, chooseSide: _sub == 6);
         Map.Focus();
         UpdatePanels();
     }
@@ -903,7 +897,7 @@ public partial class MainWindow : Window
                 EditLineHelp.Text = _ed.DrawSession
                     ? "Clic sulla mappa per ogni nuovo punto · clic su uno dei tre nodi dell'ultima vertebra per proseguire da lì · clic su un altro nodo o sul tracciato: si passa a «Modifica linea» · doppio clic, Invio o «Fine tracciato» per finire."
                     : _ed.AxisEditElement != null
-                    ? "Trascina un punto o un nodo di bordo per spostare la vertebra" + (_ed.VertebraWidthEditable ? " (Ctrl: cambia la larghezza)" : "") + " · clic su un punto e Canc per toglierlo · doppio clic sull'interasse o su un bordo: nuova vertebra · pulsante «S» a metà di un tratto: curva dolce («I»: di nuovo dritto) · doppio clic su un punto: curva con maniglie. I nodi rossi sono agganciati."
+                    ? "Trascina un punto o un nodo di bordo per spostare la vertebra (la larghezza resta quella) · clic su un punto e Canc per toglierlo · doppio clic sulla linea di mezzo o su un bordo: nuova vertebra · pulsante «S» a metà di un tratto: curva dolce («I»: di nuovo dritto) · doppio clic su un punto: curva con maniglie. I nodi rossi sono agganciati."
                     : _ed.EditIsPolygon
                     ? "Trascina un punto per spostarlo · Canc per toglierlo · doppio clic sul contorno per inserirne uno · doppio clic su un punto per renderlo curvo (trascina le maniglie) o tornare spigolo."
                     : "Trascina un punto per spostarlo · clic su un punto e Canc per toglierlo · doppio clic sulla linea per inserirne uno nuovo · doppio clic su un punto per renderlo curvo (trascina le maniglie) o tornare spigolo. I punti verdi sono agganciati a un altro elemento e lo seguono.";
@@ -960,10 +954,10 @@ public partial class MainWindow : Window
             bool addBusy = _ed.Mode == Mode.Trace && _ed.DrawingElement || draftingNow || _ed.Mode == Mode.PlacePoint;
             if (_ed.Mode == Mode.PlacePoint) { _kind = 4; _typeChosen = true; _chosenType = _ed.PointType; }
             // annullato il disegno (Esc) si torna alla scelta della modalità; il tipo resta
-            if (!addBusy && _ed.Mode == Mode.Idle && _drawStarted) { _drawStarted = false; if (_kind == 4) { _kind = 0; _typeChosen = false; } else if (_kind == 2) _kind = 0; else _sub = 0; }
-            if (addBusy && _kind == 1 && _sub == 0) _sub = _ed.DraftTwoLines ? 4 : _ed.DraftMode == ElementMode.Fill ? 3 : _ed.DraftChooseSide ? 6 : _ed.DraftCentered ? 2 : 1;
+            if (!addBusy && _ed.Mode == Mode.Idle && _drawStarted) { _drawStarted = false; if (_kind == 4 || _chosenType == ElementType.FilareAlberi) _typeChosen = false; if (_kind != 3) { _kind = 0; _sub = 0; } }
+            if (addBusy && _kind == 1 && _sub == 0) _sub = _ed.DraftTwoLines ? 4 : _ed.DraftCentered ? 2 : 6;
             if (addBusy && !_typeChosen && _ed.Mode != Mode.PlacePoint) { _typeChosen = true; _drawStarted = true; _chosenType = _ed.DraftType; }
-            // 1) tipo  2) tracciato o poligono  3) per il tracciato: bordo / interasse / riempimento
+            // 1) tipo  2) tracciato regolare, tracciato irregolare, poligono o poligoni esistenti
             TypeList.IsVisible = _addOpen && !_typeChosen && _ed.Mode == Mode.Idle;
             RepeatBtn.IsVisible = TypeList.IsVisible && _lastRecipe != null;
             if (_lastRecipe is { } lr)
@@ -974,9 +968,9 @@ public partial class MainWindow : Window
             // la scelta dei poligoni finisce se si chiude il riquadro o si cambia modalità
             if (_ed.PickType != null && (!_addOpen || _kind != 3)) _ed.PickType = null;
             if (_addOpen && _kind == 3 && _ed.PickType == null && _typeChosen) _kind = 0;
-            if (_typeChosen && _chosenType == ElementType.Stack && _kind == 0) _kind = 1;   // lo stack è sempre un tracciato
-            KindTrackBtn.IsChecked = _kind is 0 or 1; KindPolyBtn.IsChecked = _kind is 0 or 2; KindPickBtn.IsChecked = _kind is 0 or 3;
-            bool chosen = _kind is 2 or 3 || (_kind == 1 && _sub > 0);
+            if (_kind == 1 && _sub == 0) _kind = 0;
+            KindTrackBtn.IsChecked = KindIrrBtn.IsChecked = KindPolyBtn.IsChecked = KindPickBtn.IsChecked = true;
+            KindPolyBtn.IsVisible = KindPickBtn.IsVisible = _chosenType != ElementType.Stack;   // lo stack è sempre un tracciato
             PickOptions.IsVisible = _addOpen && _kind == 3;
             JunctionOptions.IsVisible = _addOpen && _ed.PickingJunction;
             if (JunctionOptions.IsVisible)
@@ -990,15 +984,12 @@ public partial class MainWindow : Window
             }
             if (PickOptions.IsVisible)
                 PickInfo.Text = !_ed.HasPick ? "Niente di scelto." : $"Scelti: {_ed.AreaParts.Count} poligon{(_ed.AreaParts.Count == 1 ? "o" : "i")} della mappa, {_ed.MultiSel.Count} element{(_ed.MultiSel.Count == 1 ? "o" : "i")}" + (_ed.PickBlocker() is { } why && why != "Niente di scelto." ? " · " + why : "");
-            KindRow.IsVisible = _typeChosen && !chosen && _kind == 0;   // scelta la modalità, i due pulsanti spariscono (si torna indietro dal titolo)
-            TrackOptions.IsVisible = _typeChosen && _kind == 1 && _sub == 0;
+            KindRow.IsVisible = _typeChosen && _kind == 0;   // scelta la modalità, i pulsanti spariscono (si torna indietro dal titolo)
             AddSep0.IsVisible = AddCrumbTypeBtn.IsVisible = _typeChosen;
             if (_typeChosen) AddCrumbTypeBtn.Content = Element.TypeLabel(addBusy && _ed.Mode != Mode.PlacePoint ? _ed.DraftType : _chosenType);
             AddTitle.Text = _typeChosen ? "Elemento" : "Seleziona il tipo di elemento";   // poi il percorso: Elemento › tipo › …
             AddSep1.IsVisible = AddCrumbKindBtn.IsVisible = _kind != 0;
-            AddCrumbKindBtn.Content = _kind == 4 && _chosenType == ElementType.Intersezione ? "Testate" : _kind == 4 ? "Clic sulla mappa" : _kind == 3 ? "Poligoni esistenti" : _kind == 2 ? "Poligono" : "Tracciato";
-            AddSep2.IsVisible = AddCrumbSubBtn.IsVisible = _kind == 1 && _sub > 0;
-            AddCrumbSubBtn.Content = SubLabel(_sub);
+            AddCrumbKindBtn.Content = _kind == 4 && _chosenType == ElementType.Intersezione ? "Testate" : _kind == 4 ? "Clic sulla mappa" : _kind == 3 ? "Poligoni esistenti" : _kind == 2 ? "Poligono" : SubLabel(_sub);
 
             // Livelli
             if (_ed.Data is { } d)
@@ -1035,7 +1026,7 @@ public partial class MainWindow : Window
             // Nuovo elemento
             bool drafting = _ed.Mode == Mode.SetWidth;
             TypeCombo.IsEnabled = true;   // l'elemento si può cambiare in ogni momento
-            SubOneBtn.IsEnabled = SubTwoBtn.IsEnabled = hasData;
+            KindTrackBtn.IsEnabled = KindIrrBtn.IsEnabled = hasData;
             WidthPanel.IsVisible = _ed.Mode == Mode.SetWidth && _ed.DraftMode != ElementMode.Polygon;
             FlipDraftBtn.IsVisible = WidthPanel.IsVisible && !(_ed.Preview?.Centered ?? false);
             EqualRow(DraftBtnRow, FlipDraftBtn, EditDraftLineBtn, CancelDraftBtn);
@@ -1146,8 +1137,8 @@ public partial class MainWindow : Window
                     : s.Mode switch
                     {
                         ElementMode.Polygon => ("Poligono", "IconPolygon", (string?)null, (string?)null),
-                        ElementMode.Fill => s.TwoLines ? ("Tracciato", "IconTrack", "Due bordi", "IconModeTwo") : ("Tracciato", "IconTrack", "Riempimento", "IconModeFill"),
-                        _ => s.Centered ? ("Tracciato", "IconTrack", "Interasse", "IconModeAxis") : ("Tracciato", "IconTrack", "Un bordo", "IconModeBorder")
+                        ElementMode.Fill => ("Tracciato irregolare", "IconModeTwo", (string?)null, (string?)null),
+                        _ => s.IsTree ? ("Linea di alberi", "IconTrack", (string?)null, (string?)null) : ("Tracciato regolare", "IconModeBorder", (string?)null, (string?)null)
                     };
                 Avalonia.Media.Geometry? Ic(string? k) => k == null ? null : k.StartsWith("Icon") ? this.FindResource(k) as Avalonia.Media.Geometry : Avalonia.Media.Geometry.Parse(k);
                 SelTitle.Text = t1; SelTitleIcon.Data = Ic(i1);
@@ -1225,7 +1216,7 @@ public partial class MainWindow : Window
                     : s.Mode == ElementMode.Polygon
                     ? $"{Element.TypeLabel(s.Type)} · poligono di {s.Polygon.Count} vertici" + (follows is { Count: > 0 } ? " · segue " + string.Join(", ", follows) : "")
                     : own != null
-                    ? $"{Element.TypeLabel(s.Type)} · disegnato dal{(s.Centered ? "l'interasse" : " bordo")} ({M(PL.Length(own.Points))})"
+                    ? $"{Element.TypeLabel(s.Type)} · {(s.IsTree ? "linea" : s.Mode == ElementMode.Fill ? "tracciato irregolare" : "tracciato regolare")} ({M(PL.Length(own.Points))})"
                       + (follows is { Count: > 0 } ? " · segue " + string.Join(", ", follows) : "")
                     : $"{Element.TypeLabel(s.Type)} · agganciato a {p.EdgeName(s.Base)}"
                       + (s.Mode == ElementMode.Fill && s.Other is { } so ? $" e {p.EdgeName(so)}" : "");
@@ -1236,39 +1227,13 @@ public partial class MainWindow : Window
                 if (s.IsJunction) EditSelLineBtn.IsVisible = true;
                 EditSelLine2Text.Text = baseRight ? "Linea sinistra" : "Linea destra";
                 var tk = Editor.KindOf(s);
-                bool track = tk != Editor.TrackKind.None;
-                ConvOneBtn.IsVisible = track && tk is not (Editor.TrackKind.OneBorder or Editor.TrackKind.Axis);   // i tracciati sono su interasse: non si torna a un bordo
-                ConvTwoBtn.IsVisible = track && tk != Editor.TrackKind.TwoBorders;
-                ToPolygonBtn.IsVisible = s.Mode != ElementMode.Polygon && !s.IsTree;
-                bool two = tk == Editor.TrackKind.TwoBorders;
-                ConvOneLeftBtn.IsVisible = two;
-                ConvOneText.Text = two ? "1 bordo dx" : "Un bordo";
-                ToolTip.SetTip(ConvOneBtn, two ? "Resta la linea di destra, con una larghezza (la media di adesso)" : "Una linea sola e una larghezza (la media di adesso)");
-                // con due bordi: a sinistra «1 bordo sx» (barretta a sinistra), a destra «1 bordo dx» (barretta a destra)
-                ConvOneIcon.RenderTransform = two ? Avalonia.Media.Transformation.TransformOperations.Parse("scale(-1,1)") : null;
-                ConvOneLeftBtn.IsVisible = two;
-                // con due bordi si passa solo a interasse o a poligono
-                if (two) ConvOneLeftBtn.IsVisible = ConvOneBtn.IsVisible = false;
-                // «Trasforma in»: un bordo / due bordi e poligono, divisi in parti uguali
-                ConvAxisBtn.IsVisible = tk is Editor.TrackKind.OneBorder or Editor.TrackKind.TwoBorders;
-                // fino a tre pulsanti su una riga; quattro su due righe da due (le scritte restano leggibili)
-                {
-                    var conv = new Control[] { ConvOneLeftBtn, ConvOneBtn, ConvTwoBtn, ConvAxisBtn, ToPolygonBtn }.Where(c => c.IsVisible).ToList();
-                    ConvRow.RowDefinitions.Clear();
-                    if (conv.Count <= 3) { foreach (var c in conv) Grid.SetRow(c, 0); EqualRow(ConvRow, ConvOneLeftBtn, ConvOneBtn, ConvTwoBtn, ConvAxisBtn, ToPolygonBtn); }
-                    else
-                    {
-                        ConvRow.ColumnDefinitions.Clear();
-                        ConvRow.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star)); ConvRow.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-                        int rows = (conv.Count + 1) / 2;
-                        for (int r = 0; r < rows; r++) ConvRow.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                        ConvRow.RowSpacing = 6;
-                        for (int k = 0; k < conv.Count; k++) { Grid.SetRow(conv[k], k / 2); Grid.SetColumn(conv[k], k % 2); Grid.SetColumnSpan(conv[k], 1); }
-                    }
-                }
-                ConvPanel.IsVisible = s.Error == null && (ConvOneBtn.IsVisible || ConvTwoBtn.IsVisible || ConvAxisBtn.IsVisible || ToPolygonBtn.IsVisible);
+                // «Trasforma in»: regolare → irregolare o poligono, irregolare → poligono, poligono → niente
+                bool conv = !s.IsTree && !s.IsPoint;
+                ConvTwoBtn.IsVisible = conv && tk is (Editor.TrackKind.OneBorder or Editor.TrackKind.Axis);
+                ToPolygonBtn.IsVisible = conv && tk != Editor.TrackKind.None && !s.IsStack;   // lo stack è sempre un tracciato
+                PairRow(ConvRow, ConvTwoBtn, ToPolygonBtn);
+                ConvPanel.IsVisible = s.Error == null && ConvRow.IsVisible;
                 if (s.InStack) { EditSelLineBtn.IsVisible = false; ConvPanel.IsVisible = false; AttachText.Text = $"{Element.TypeLabel(s.Type)} · dentro {p.Find(s.StackId)?.Name}: i bordi seguono lo stack"; }
-                if (s.IsStack && ToPolygonBtn.IsVisible) { ToPolygonBtn.IsVisible = false; EqualRow(ConvRow, ConvOneLeftBtn, ConvOneBtn, ConvTwoBtn, ConvAxisBtn, ToPolygonBtn); ConvPanel.IsVisible = s.Error == null && (ConvTwoBtn.IsVisible || ConvAxisBtn.IsVisible); }
                 UpdateStackPanels(s);
                 PairRow(EditLineRow, EditSelLineBtn, EditSelLine2Btn);
                 if (s.IsPoint) { EditSelLineBtn.IsVisible = false; PairRow(EditLineRow, EditSelLineBtn, EditSelLine2Btn); }

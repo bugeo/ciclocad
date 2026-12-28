@@ -3,8 +3,8 @@ using CicloCAD.Geometry;
 namespace CicloCAD.Model;
 
 /// <summary>
-/// Conversione di un tracciato da una modalità all'altra: un bordo ↔ due bordi, interasse → un bordo o due bordi.
-/// L'elemento resta dov'è e con la stessa forma (a parte la larghezza, che con un bordo diventa costante: la media);
+/// Conversione di un tracciato da una modalità all'altra: da regolare a irregolare (due linee).
+/// L'elemento resta dov'è e con la stessa forma;
 /// il bordo interno (Inner) e quello esterno (Outer) restano dalla stessa parte, così gli elementi agganciati non si spostano.
 /// </summary>
 public partial class Editor
@@ -36,77 +36,47 @@ public partial class Editor
         Project.Edges.Remove(ed);
     }
 
-    /// <param name="keepRight">Da due bordi a uno: true = resta la linea di destra, false = quella di sinistra (null = la linea principale).</param>
-    public void ConvertSelected(TrackKind to, bool? keepRight = null)
+    /// <summary>Da tracciato regolare a irregolare: i due bordi diventano due linee, l'elemento resta dov'è.</summary>
+    public void ConvertSelectedToIrregular()
     {
         if (Selected is not { Error: null, InStack: false } e) return;
         var from = KindOf(e);
-        if (to == TrackKind.Axis) { ConvertToAxis(e); return; }
-        if (from == to || from == TrackKind.None || to is TrackKind.None or TrackKind.Fill) return;
-        if (e.Inner.Count < 2 || e.Outer.Count < 2) return;
+        if (from is not (TrackKind.OneBorder or TrackKind.Axis) || e.IsTree || e.Inner.Count < 2 || e.Outer.Count < 2) return;
         var inner = new List<V2>(e.Inner); var outer = new List<V2>(e.Outer);
-        double wMean = e.Metrics.WMean > 0.05 ? e.Metrics.WMean : e.Width;
-        var baseOwn = OwnEdge(e.Base, e);
-        var otherOwn = OwnEdge(e.Other, e);
-        // da due bordi a uno, tenendo la linea dell'altro lato: le due linee si scambiano i ruoli
-        if (to == TrackKind.OneBorder && from == TrackKind.TwoBorders && keepRight is { } kr && BaseIsRight(e) is { } br && kr != br && e.Other is { } oref)
-        {
-            (inner, outer) = (outer, inner);
-            (baseOwn, otherOwn) = (otherOwn, baseOwn);
-            e.Base = oref; e.Start = 0; e.End = Project.GetEdge(oref) is { } og ? PL.Length(og) : e.End; e.ToEnd = true; e.Reverse = false;
-        }
-
+        // chi era agganciato al suo bordo resta dov'è (un tracciato irregolare non fa da guida)
+        var linked = LinkedToSelected();
+        FreezeLinksTo(e.Id);
+        var baseOwn = OwnEdge(e.Base, e); var otherOwn = OwnEdge(e.Other, e);
         // la linea del bordo interno: si tiene quella che c'è (anche se è il bordo di un altro elemento, così resta agganciata);
-        // l'interasse invece sta in mezzo all'elemento, e il bordo interno diventa una linea nuova
+        // la linea di mezzo invece lascia il posto al bordo interno
         if (from == TrackKind.Axis)
         {
             var nb = OwnLine(e, inner, "Linea");
             e.Base = new EdgeRef(EdgeKind.Road, nb.Id); e.Start = 0; e.End = PL.Length(nb.Points); e.ToEnd = true; e.Reverse = false;
             DropOwnLine(baseOwn, e);
-            baseOwn = nb;
         }
-        if (to == TrackKind.TwoBorders)
-        {
-            var no = OwnLine(e, outer, "Linea");
-            DropOwnLine(otherOwn, e);
-            e.Other = new EdgeRef(EdgeKind.Road, no.Id);
-            e.Mode = ElementMode.Fill; e.TwoLines = true; e.Centered = false;
-            e.Profile = new(); e.Variators = new();
-            Project.Regenerate();
-            NameLines(e);
-            Message = $"{e.Name} ora sta tra due bordi: modifica la linea a destra o quella a sinistra.";
-        }
-        else // un bordo
-        {
-            // il lato è quello verso il bordo esterno, rispetto al verso del bordo interno
-            double L = PL.Length(inner);
-            var mid = PL.PointAt(inner, L / 2); var n = PL.TangentAt(inner, L / 2).LeftNormal;
-            e.Side = V2.Dot(PL.Project(outer, mid).Point - mid, n) >= 0 ? 1 : -1;
-            // larghezza: distanza media del bordo esterno dalla linea (smussata come la userà l'elemento)
-            var gs = PL.Simplify(inner, e.Smooth);
-            double OL = PL.Length(outer), sum = 0; int cnt = 0;
-            for (double s = OL * 0.02; s <= OL * 0.98; s += 0.5) { sum += PL.Project(gs, PL.PointAt(outer, s)).Distance; cnt++; }
-            e.Width = Math.Round(cnt > 0 ? sum / cnt : wMean, 2);
-            DropOwnLine(otherOwn, e);
-            e.Other = null; e.Mode = ElementMode.Offset; e.Centered = false; e.TwoLines = false;
-            e.Profile = new(); e.Variators = new();
-            if (baseOwn != null) baseOwn.Name = "Linea di " + e.Name;
-            Message = $"{e.Name} ora ha un bordo solo, largo {e.Width:0.00} m: cambia la larghezza se serve.";
-        }
+        var no = OwnLine(e, outer, "Linea");
+        DropOwnLine(otherOwn, e);
+        e.Other = new EdgeRef(EdgeKind.Road, no.Id);
+        e.Mode = ElementMode.Fill; e.TwoLines = true; e.Centered = false; e.RefSide = 0;
+        e.Profile = new(); e.Variators = new();
+        Project.Regenerate();
+        NameLines(e);
+        Message = $"{e.Name} ora è un tracciato irregolare: modifica la linea a destra o quella a sinistra."
+                  + (linked.Count > 0 ? $" {string.Join(", ", linked.Select(x => x.Name))}: resta dov'è, ma non segue più il suo bordo." : "");
         Project.Regenerate();
         NotifyAll();
     }
 
     /// <summary>
-    /// Da un bordo (o da due bordi) a interasse: la nuova linea passa a metà dell'elemento, che resta dov'è. Se la larghezza
+    /// Tracciato regolare appena disegnato da un bordo: la nuova linea passa a metà dell'elemento, che resta dov'è. Se la larghezza
     /// non è costante, ogni vertebra (punto della nuova linea) prende la larghezza che l'elemento ha lì. Gli elementi
     /// agganciati ai suoi lati restano sullo stesso contorno.
     /// </summary>
     /// <param name="autoFollow">false: i tratti agganciati allo stesso bordo non seguono da soli (elemento appena disegnato con «Segui il contorno» spento)</param>
     void ConvertToAxis(Element e, bool autoFollow = true)
     {
-        var from = KindOf(e);
-        if (from is not (TrackKind.OneBorder or TrackKind.TwoBorders) || e.Inner.Count < 2 || e.Outer.Count < 2) return;
+        if (KindOf(e) != TrackKind.OneBorder || e.Inner.Count < 2 || e.Outer.Count < 2) return;
         var inner = new List<V2>(e.Inner); var outer = new List<V2>(e.Outer);
         var mid = e.MidLine();
         if (mid.Count < 2) { Message = "Non riesco a trovare la linea a metà dell'elemento."; NotifyAll(); return; }
@@ -142,12 +112,12 @@ public partial class Editor
             foreach (var k0 in ed0.Anchors ?? new())
                 if (k0.El == e.Id) linked.Add((k0, Project.AnchorPoint(e, k0.S, k0.Sd) ?? new V2(k0.X, k0.Y)));
         // da un bordo: quel bordo resta il riferimento; ogni vertebra è agganciata col nodo che sta su di lui
-        int refSide = from == TrackKind.OneBorder ? -e.Side : 0;
-        var refLine = from == TrackKind.OneBorder ? new List<V2>(e.Guide) : null;
+        int refSide = -e.Side;
+        var refLine = new List<V2>(e.Guide);
 
         var baseOwn = OwnEdge(e.Base, e); var otherOwn = OwnEdge(e.Other, e);
-        var origAnchors = from == TrackKind.OneBorder ? baseOwn?.Anchors?.Select(k => (p: new V2(k.X, k.Y), k.El, k.Sd, k.Follow, k.Auto)).ToList() : null;
-        var nb = OwnLine(e, mid, "Interasse");
+        var origAnchors = baseOwn?.Anchors?.Select(k => (p: new V2(k.X, k.Y), k.El, k.Sd, k.Follow, k.Auto)).ToList();
+        var nb = OwnLine(e, mid, "Linea");
         DropOwnLine(baseOwn, e); DropOwnLine(otherOwn, e);
         e.Base = new EdgeRef(EdgeKind.Road, nb.Id); e.Start = 0; e.End = Lm; e.ToEnd = true; e.Reverse = false;
         e.Other = null; e.Mode = ElementMode.Offset; e.Centered = true; e.TwoLines = false; e.Side = 1; e.RefSide = refSide;
@@ -177,7 +147,7 @@ public partial class Editor
                 foreach (var k in ed.Anchors ?? new())
                     if (k.El == e.Id) k.Sd = -k.Sd;
         }
-        if (refLine is { Count: >= 2 })
+        if (refLine.Count >= 2)
         {
             nb.Anchors = VertebraAnchors(e, nb, mid, widths, refLine, refSide);
             // dove la linea disegnata seguiva il bordo di un altro elemento («segui il contorno», «Aggiungi a sinistra/destra»):
@@ -193,8 +163,8 @@ public partial class Editor
             if (e.Guide.Count >= 2) k.S = PL.Project(e.Guide, q).Station;
         Project.Regenerate();
         Message = constant
-            ? $"{e.Name} ora è disegnato sull'interasse, largo {e.Width:0.00} m."
-            : $"{e.Name} ora è disegnato sull'interasse; ogni punto della linea tiene la larghezza che aveva l'elemento (vertebre in «Modifica la linea»).";
+            ? $"{e.Name} è largo {e.Width:0.00} m."
+            : $"{e.Name} : ogni punto della linea tiene la larghezza che aveva l'elemento (vertebre in «Modifica la linea»).";
         NotifyAll();
     }
 

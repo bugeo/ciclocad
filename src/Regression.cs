@@ -36,7 +36,7 @@ public static partial class Regression
         void Run(string name, Action a0) { if (a.Length > 1 && !name.Contains(a[1])) return; try { a0(); } catch (Exception ex) { Log($"{name}: ECCEZIONE {ex.GetType().Name} {ex.Message}"); } }
 
         Run("1bordo", () => {
-            foreach (var k in new[] { 1, 0, -1 })
+            foreach (var k in new[] { 1, -1 })
             {
                 var ed = new Editor { Data = Data(), AutoCommit = true, FollowOn = true, SnapOn = true };
                 ed.StartDrawElement(ElementType.Marciapiede, false, false, 0, chooseSide: true);
@@ -56,9 +56,7 @@ public static partial class Regression
             Log($"interasse: {Sum(ed.Project)}");
             ed.InsertKeyPoint(new V2(12, e.Width / 2 + 0.05), 0.3);
             Log($"  vertebra da bordo: {ed.EditEdge!.Anchors!.Count} {Sum(ed.Project)}");
-            ed.StartAxisSide(1, 1, true); ed.MoveAxisSide(new V2(12, 5), 0.3, true);
-            Log($"  larghezza vertebra: {Sum(ed.Project)}");
-            ed.StartAxisSide(1, 1, false); ed.MoveAxisSide(new V2(12, 6), 0.3, true);
+            ed.StartAxisSide(1, 1); ed.MoveAxisSide(new V2(12, 6), 0.3, true);
             Log($"  sposta vertebra: {Sum(ed.Project)}");
             ed.ToggleSmoothAt(1); Log($"  curva: {Sum(ed.Project)}");
             ed.ToggleSmoothAt(1); Log($"  dritto: {Sum(ed.Project)}");
@@ -74,31 +72,47 @@ public static partial class Regression
             ed.Selected = e; ed.StartCut(); ed.CutClick(new V2(25, -10)); ed.CutClick(new V2(25, 10)); Log($"  taglio: {Sum(ed.Project)}");
             var dxf = Path.GetTempFileName() + ".dxf"; DxfWriter.Write(dxf, ed.Project, ed.Data, false, true); Log($"  dxf righe {File.ReadAllLines(dxf).Length}");
         });
-        Run("bordo: Ctrl non cambia la larghezza", () => {
+        Run("tipi: regolare, irregolare, poligono", () => {
             void Ok(bool ok, string what) => Log($"  {(ok ? "ok" : "ECCEZIONE prova fallita:")} {what}");
-            foreach (var k in new[] { 1, 0, -1 })
+            List<V2> Closed(Element x) { var l = x.Inner.Concat(Enumerable.Reverse(x.Outer)).ToList(); l.Add(l[0]); return l; }
+            Editor New() => new() { Data = new GpkgData(), AutoCommit = true, SnapOn = false };
+            Project Reopen(Editor ed) { var p = ProjectFile.ToProject(ProjectFile.FromJson(ProjectFile.ToJson("x.ciclo", ed.Project, ed.Data)), ed.Data!.Origin); p.Regenerate(); return p; }
+            Editor Regular(int k, bool drop = false)
             {
-                var ed = new Editor { Data = new GpkgData(), AutoCommit = true, SnapOn = false };
+                var ed = New();
                 ed.StartDrawElement(ElementType.Marciapiede, false, false, 0, chooseSide: true);
-                ed.TraceClick(new V2(0, 0), 0.3); ed.TraceClick(new V2(20, 0), 0.3); ed.ChooseSide(k);
-                ed.ExtendClick(new V2(40, 0), 0.3); ed.FinishExtend();
-                Log($"Ctrl su una vertebra, k={k}");
-                void Drag(Editor x, string when)
-                {
-                    var e = x.Project.Elements[0]; x.Selected = e; x.StartEditLine(); double w = e.Width, y0 = e.Guide[0].Y;
-                    int i = x.EditEdge!.Anchors!.FindIndex(q => Math.Abs(q.X - 20) < 0.01);
-                    x.StartAxisSide(i, 1, true); x.MoveAxisSide(new V2(20, y0 + w / 2 + 2), 0.3, true);
-                    bool one = e.Metrics.WMax - e.Metrics.WMin < 0.35 && e.Profile.Count == 0;
-                    Ok(k == 0 ? e.Profile.Count > 0 && e.WidthAt(20) > w + 1 : one && Math.Abs(x.EditEdge.Anchors[i].Y - y0 - 2) < 0.01, $"{when}: {(k == 0 ? "dall'interasse cambia la larghezza" : "da un bordo la vertebra si sposta, larghezza uguale")} ({F(e.WidthAt(20))})");
-                    Ok(x.VertebraWidthEditable == (k == 0), "suggerimento giusto"); x.FinishEditLine();
-                }
-                var p = ProjectFile.ToProject(ProjectFile.FromJson(ProjectFile.ToJson("x.ciclo", ed.Project, ed.Data)), ed.Data!.Origin); p.Regenerate();
-                var ed2 = new Editor { Data = new GpkgData(), Project = p, SnapOn = false }; ed2.ConvertLegacyTracks();
-                Drag(ed, "appena disegnato"); Drag(ed2, "riaperto");
-                if (k != 0) continue;
-                // larghezze diverse sui punti: «Trasforma in 1 bordo» le riporta a una sola
-                ed.Selected = ed.Project.Elements[0]; ed.ConvertSelected(Editor.TrackKind.OneBorder);
-                var o = ed.Project.Elements[0]; Ok(o.Profile.Count == 0 && o.Variators.Count == 0, $"a un bordo: larghezza unica {F(o.Width)}");
+                ed.TraceClick(new V2(0, 0), 0.3); ed.TraceClick(new V2(20, 0), 0.3);
+                ed.ChooseSide(0); if (!drop) Ok(ed.SideChoosing, "metà per parte non si può scegliere");
+                ed.ChooseSide(k); ed.ExtendClick(new V2(40, 5), 0.3); ed.FinishExtend();
+                ed.Selected = ed.Project.Elements[0];
+                return ed;
+            }
+            foreach (var k in new[] { 1, -1 })
+            {
+                Log($"lato {k}");
+                var ed = Regular(k); var e = ed.Selected!;
+                // vertebra: si sposta, la larghezza resta
+                ed.StartEditLine(); double w = e.WidthAt(20); int i = ed.EditEdge!.Anchors!.FindIndex(q => Math.Abs(q.X - 20) < 1);
+                ed.StartAxisSide(i, 1); ed.MoveAxisSide(new V2(20, 6), 0.3, true); ed.FinishEditLine();
+                Ok(e.Profile.Count == 0 && Math.Abs(e.WidthAt(20) - w) < 0.01, $"vertebra spostata, larghezza uguale ({F(w)})");
+                double area = e.Metrics.Area; var c0 = e.Inner.Concat(e.Outer).ToList();
+                ed.ConvertSelectedToIrregular();
+                Ok(e.Error == null && Editor.KindOf(e) == Editor.TrackKind.TwoBorders && e.RefSide == 0, "regolare → irregolare");
+                Ok(Math.Abs(e.Metrics.Area - area) < 0.05 && c0.Max(p => PL.Project(Closed(e), p).Distance) < 0.03, $"resta dov'è ({F(area)} → {F(e.Metrics.Area)} m²)");
+                var r = Reopen(ed).Elements[0]; Ok(Editor.KindOf(r) == Editor.TrackKind.TwoBorders && Math.Abs(r.Metrics.Area - e.Metrics.Area) < 0.02, "riaperto uguale");
+                ed.ConvertSelectedToIrregular(); Ok(Editor.KindOf(e) == Editor.TrackKind.TwoBorders, "irregolare → irregolare: niente");
+                ed.ConvertSelectedToPolygon(); Ok(ed.Selected is { Mode: ElementMode.Polygon, Error: null } q2 && Math.Abs(q2.Metrics.Area - area) < 0.1, "irregolare → poligono");
+                ed.ConvertSelectedToIrregular(); Ok(ed.Selected is { Mode: ElementMode.Polygon }, "poligono → niente");
+                var e2 = Regular(k, true); e2.ConvertSelectedToPolygon(); Ok(e2.Selected is { Mode: ElementMode.Polygon, Error: null }, "regolare → poligono");
+            }
+            // un elemento affiancato, agganciato al bordo
+            foreach (var poly in new[] { false, true })
+            {
+            var v = Regular(1, true); v.AddAlongside(true); v.Selected = v.Project.Elements[0]; var b1 = v.Project.Elements[1]; double a1 = b1.Metrics.Area; var g1 = b1.Guide.ToList();
+            if (poly) v.ConvertSelectedToPolygon(); else v.ConvertSelectedToIrregular();
+            for (int n = 0; n < 3; n++) v.Project.Regenerate();
+            Ok(v.Project.Elements.All(x => x.Error == null) && Math.Abs(b1.Metrics.Area - a1) < 0.1 && g1.Max(p => PL.Project(b1.Guide, p).Distance) < 0.02, (poly ? "in poligono" : "in irregolare") + ": l'elemento affiancato non si sposta");
+            v.Project = Reopen(v); Ok(Math.Abs(v.Project.Elements[1].Metrics.Area - a1) < 0.1, "  e neanche riaprendo");
             }
         });
         Run("duebordi", () => {
@@ -107,7 +121,6 @@ public static partial class Regression
             ed.TraceClick(new V2(0, 0), 0.3); ed.TraceClick(new V2(20, 0), 0.3); ed.TraceFinish();
             ed.TraceClick(new V2(0, 3), 0.3); ed.TraceClick(new V2(20, 4), 0.3); ed.TraceFinish();
             Log($"duebordi: {Sum(ed.Project)}");
-            ed.Selected = ed.Project.Elements[0]; ed.ConvertSelected(Editor.TrackKind.Axis); Log($"  a interasse: {Sum(ed.Project)}");
         });
         Run("poligoni", () => {
             var ed = new Editor { Data = Data(), AutoCommit = true, SnapOn = true, FollowOn = true };
@@ -248,8 +261,8 @@ public static partial class Regression
             // strumento «disegna_elemento» (connettore per Claude): bordo con lato e larghezza, interasse, poligono
             var d = Data();
             JsonArray Pts(params (double x, double y)[] p) { var r = new JsonArray(); foreach (var q in p) r.Add(new JsonArray(q.x, q.y)); return r; }
-            McpServer.TestCall(d, "disegna_elemento", new JsonObject { ["tipo"] = "Marciapiede", ["modalita"] = "bordo", ["lato"] = "sinistra", ["larghezza"] = 2.5, ["punti"] = Pts((100, 0), (130, 0)) });
-            McpServer.TestCall(d, "disegna_elemento", new JsonObject { ["tipo"] = "Carreggiata", ["modalita"] = "interasse", ["larghezza"] = 7.0, ["punti"] = Pts((100, 20), (130, 20), (140, 30)) });
+            McpServer.TestCall(d, "disegna_elemento", new JsonObject { ["tipo"] = "Marciapiede", ["modalita"] = "regolare", ["lato"] = "sinistra", ["larghezza"] = 2.5, ["punti"] = Pts((100, 0), (130, 0)) });
+            McpServer.TestCall(d, "disegna_elemento", new JsonObject { ["tipo"] = "Carreggiata", ["modalita"] = "regolare", ["larghezza"] = 7.0, ["punti"] = Pts((100, 20), (130, 20), (140, 30)) });
             McpServer.TestCall(d, "disegna_elemento", new JsonObject { ["tipo"] = "Aiuola", ["modalita"] = "poligono", ["punti"] = Pts((100, 40), (110, 40), (110, 50)) });
             Log($"claude: {Sum(McpServer.TestEditor.Project)}");
         });

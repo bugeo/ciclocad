@@ -44,7 +44,7 @@ public partial class Editor
         Message = EditIsPolygon
             ? "Modifica il poligono: trascina un punto per spostarlo, Canc per eliminarlo, doppio clic sul contorno per inserirne uno, doppio clic su un punto per farlo curvo."
             : "Modifica la linea: trascina un punto per spostarlo, Canc per eliminarlo, doppio clic sulla linea per inserirne uno, doppio clic su un punto per farlo curvo, «Prosegui» per aggiungerne all'inizio o alla fine.";
-        if (AxisEditElement != null) Message += " Sui bordi, i rombi: trascinane uno per spostare tutta la vertebra" + (VertebraWidthEditable ? "; con Ctrl cambi la larghezza in quel punto." : ".");
+        if (AxisEditElement != null) Message += " Sui bordi, i rombi: trascinane uno per spostare tutta la vertebra.";
         // calamite sulle linee della mappa: si ricontrollano (un percorso salvato non più valido torna dritto)
         if (edge.Anchors.Any(a => a.Follow && a.El < 0)) ApplyLineEdit();
         NotifyAll();
@@ -395,7 +395,7 @@ public partial class Editor
             DraftStart = 0; DraftEnd = PL.Length(first.Points); DraftSmooth = 0;
             Mode = Mode.SetWidth;
             BuildPreview();
-            Message = $"Elemento tra due bordi: {Preview?.Metrics.Area ?? 0:0.00} m². Premi «Salva».";
+            Message = $"Tracciato irregolare: {Preview?.Metrics.Area ?? 0:0.00} m². Premi «Salva».";
             if (AutoCommit && Preview is { Error: null }) { Commit(); return; }
             NotifyAll();
             return;
@@ -414,7 +414,7 @@ public partial class Editor
         Message = DraftPolygon
             ? $"Poligono di {Preview?.Metrics.Area ?? 0:0.00} m² (perimetro {Preview?.Metrics.Length ?? 0:0.00} m). Premi «Salva» per confermarlo."
             : DraftCentered
-            ? $"Interasse di {PL.Length(edge.Points):0.00} m. Imposta la larghezza (metà per parte) e premi «Salva»."
+            ? $"Linea di {PL.Length(edge.Points):0.00} m. Imposta la larghezza (metà per parte) e premi «Salva»."
             : $"Bordo di {PL.Length(edge.Points):0.00} m. Imposta la larghezza, controlla da che parte va («Inverti lato») e premi «Salva».";
         if (AutoCommit && Preview is { Error: null }) { Commit(); return; }
         NotifyAll();

@@ -638,7 +638,7 @@
               </StackPanel>
             </Border>
 
-            <!-- 3. Aggiungi elemento: si sceglie l'elemento e se ne disegna sulla mappa il bordo o l'interasse -->
+            <!-- 3. Aggiungi elemento: si sceglie l'elemento e se ne disegna sulla mappa la linea o il contorno -->
             <Border x:Name="AddCard" Classes="card" IsVisible="False">
               <StackPanel Spacing="8">
                 <DockPanel>
@@ -648,19 +648,24 @@
                     <TextBlock x:Name="AddSep0" Classes="sectionTitle" Text="›" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" IsVisible="False" />
                     <Button x:Name="AddCrumbTypeBtn" Classes="link" IsVisible="False" VerticalAlignment="Center" Padding="0" FontSize="13.5" ToolTip.Tip="Torna alla scelta del tipo" />
                     <TextBlock x:Name="AddSep1" Classes="sectionTitle" Text="›" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" IsVisible="False" />
-                    <Button x:Name="AddCrumbKindBtn" Classes="link" IsVisible="False" VerticalAlignment="Center" Padding="0" FontSize="13.5" ToolTip.Tip="Torna a Tracciato / Poligono" />
-                    <TextBlock x:Name="AddSep2" Classes="sectionTitle" Text="›" Foreground="{StaticResource TextTertiary}" VerticalAlignment="Center" IsVisible="False" />
-                    <Button x:Name="AddCrumbSubBtn" Classes="link" IsVisible="False" VerticalAlignment="Center" Padding="0" FontSize="13.5" ToolTip.Tip="Torna a Bordo / Interasse / Riempimento" />
+                    <Button x:Name="AddCrumbKindBtn" Classes="link" IsVisible="False" VerticalAlignment="Center" Padding="0" FontSize="13.5" ToolTip.Tip="Torna alla scelta di come disegnarlo" />
                   </WrapPanel>
                 </DockPanel>
                 <StackPanel x:Name="AddBody" Spacing="8">
-                  <!-- prima si sceglie solo tracciato o poligono -->
+                  <!-- come si disegna: un clic e il disegno parte -->
                   <StackPanel x:Name="KindRow" Spacing="6">
                     <ToggleButton x:Name="KindTrackBtn" Classes="choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
                       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
-                        <PathIcon Data="{StaticResource IconTrack}" Width="18" Height="18" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="Disegna tracciato" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="L'elemento si sviluppa lungo una linea" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <PathIcon Data="{StaticResource IconModeBorder}" Width="18" Height="18" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="Disegna tracciato regolare" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Disegni un bordo e scegli da che parte sta l'elemento: la larghezza è quella che imposti" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
+                      </Grid>
+                    </ToggleButton>
+                    <ToggleButton x:Name="KindIrrBtn" Classes="choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
+                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+                        <PathIcon Data="{StaticResource IconModeTwo}" Width="18" Height="18" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="Disegna tracciato irregolare" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Disegni il bordo destro, poi il sinistro: l'elemento sta in mezzo" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
                       </Grid>
                     </ToggleButton>
                     <ToggleButton x:Name="KindPolyBtn" Classes="choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
@@ -678,8 +683,7 @@
                       </Grid>
                     </ToggleButton>
                   </StackPanel>
-                  <!-- tracciato: la sotto-modalità si sceglie con un clic e il disegno parte subito -->
-                  <!-- in cima: ripete l'ultimo elemento (stesso tipo, stessa modalità e sotto-modalità) -->
+                  <!-- in cima: ripete l'ultimo elemento (stesso tipo, stessa modalità) -->
                   <Button VerticalAlignment="Stretch" x:Name="RepeatBtn" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9" IsVisible="False">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                       <PathIcon Data="{StaticResource IconRepeat}" Width="18" Height="18" VerticalAlignment="Center" />
@@ -701,23 +705,6 @@
                       <TextBlock x:Name="JunctionCreateText" Text="Crea intersezione" Foreground="White" FontWeight="SemiBold" />
                     </Button>
                   </StackPanel>
-                  <StackPanel x:Name="TrackOptions" Spacing="6" IsVisible="False">
-                    <Button VerticalAlignment="Stretch" x:Name="SubOneBtn" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
-                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
-                        <PathIcon Foreground="White" Data="{StaticResource IconModeBorder}" Width="18" Height="18" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Column="1" Text="Disegna 1 bordo" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni una linea; al secondo punto scegli se è il bordo sinistro, il destro o l'interasse" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
-                      </Grid>
-                    </Button>
-                    <Button VerticalAlignment="Stretch" x:Name="SubTwoBtn" Classes="wide accent choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">
-                      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
-                        <PathIcon Foreground="White" Data="{StaticResource IconModeTwo}" Width="18" Height="18" VerticalAlignment="Center" />
-                        <TextBlock Foreground="White" Grid.Column="1" Text="Disegna bordo destro e sinistro" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        <TextBlock Foreground="White" Grid.Row="1" Grid.Column="1" Text="Disegni la linea a destra, poi quella a sinistra: l'elemento sta in mezzo" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
-                      </Grid>
-                    </Button>
-                  </StackPanel>
-
                   <StackPanel x:Name="DrawPanel" Spacing="6" IsVisible="False">
                     <TextBlock x:Name="TraceNote" Classes="note" Text="Doppio clic o Invio per finire · Backspace toglie l'ultimo punto · Esc annulla" />
                     <CheckBox x:Name="SnapCheck" IsChecked="True" FontSize="12" Content="Aggancia a vertici, muri ed elementi" />
@@ -886,46 +873,28 @@
                         <TextBlock Classes="k" Text="Gruppo" VerticalAlignment="Center" />
                         <ComboBox x:Name="SelGroupCombo" Grid.Column="1" HorizontalAlignment="Stretch" FontSize="12.5" />
                       </Grid>
-                      <!-- come è disegnato l'elemento (Tracciato › Interasse, Poligono…) -->
+                      <!-- come è disegnato l'elemento (Tracciato regolare, Tracciato irregolare, Poligono) -->
                       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                         <TextBlock Classes="k" Text="Disegnato come" VerticalAlignment="Center" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                           <PathIcon x:Name="SelTitleIcon" Width="14" Height="14" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
-                          <TextBlock x:Name="SelTitle" Text="Tracciato" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          <TextBlock x:Name="SelTitle" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                           <TextBlock x:Name="SelTitleSep" Text="›" FontSize="13" Margin="2,0" VerticalAlignment="Center" />
                           <PathIcon x:Name="SelTitleIcon2" Width="14" Height="14" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
                           <TextBlock x:Name="SelTitle2" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                       </Grid>
-                      <!-- conversione tra le modalità del tracciato -->
+                      <!-- conversioni: regolare → irregolare o poligono, irregolare → poligono -->
                       <StackPanel x:Name="ConvPanel" Spacing="4">
                         <TextBlock Classes="k" Text="Trasforma in" />
                         <Grid x:Name="ConvRow" ColumnDefinitions="*,*" ColumnSpacing="6">
-                          <Button VerticalAlignment="Stretch" x:Name="ConvOneBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip.Tip="Una linea sola e una larghezza (la media di adesso)">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                              <PathIcon x:Name="ConvOneIcon" Data="{StaticResource IconModeBorder}" Width="14" Height="14" />
-                              <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Center" x:Name="ConvOneText" Text="Un bordo" VerticalAlignment="Center" />
-                            </Grid>
-                          </Button>
-                          <Button VerticalAlignment="Stretch" x:Name="ConvOneLeftBtn" Grid.Column="1" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsVisible="False" ToolTip.Tip="Resta la linea di sinistra, con una larghezza (la media di adesso)">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                              <PathIcon Data="{StaticResource IconModeBorder}" Width="14" Height="14" />
-                              <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Center" Text="1 bordo sx" VerticalAlignment="Center" />
-                            </Grid>
-                          </Button>
-                          <Button VerticalAlignment="Stretch" x:Name="ConvTwoBtn" Grid.Column="1" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip.Tip="Due linee, a destra e a sinistra, da modificare ciascuna">
+                          <Button VerticalAlignment="Stretch" x:Name="ConvTwoBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip.Tip="I due bordi diventano due linee, da modificare ciascuna: la larghezza non è più una sola. Non si può tornare a un tracciato regolare (se non con Annulla)">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                               <PathIcon Data="{StaticResource IconModeTwo}" Width="14" Height="14" />
-                              <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Center" Text="Due bordi" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Center" Text="Tracciato irregolare" VerticalAlignment="Center" />
                             </Grid>
                           </Button>
-                          <Button x:Name="ConvAxisBtn" Grid.Column="2" Classes="wide" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip.Tip="La linea passa a metà dell'elemento, che resta dov'è">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                              <PathIcon Data="{StaticResource IconModeAxis}" Width="14" Height="14" />
-                              <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Center" Text="Interasse" VerticalAlignment="Center" />
-                            </Grid>
-                          </Button>
-                          <Button VerticalAlignment="Stretch" x:Name="ToPolygonBtn" Grid.Column="2" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip.Tip="Trasforma l'elemento in un poligono con il contorno attuale (non si può tornare indietro)">
+                          <Button VerticalAlignment="Stretch" x:Name="ToPolygonBtn" Grid.Column="1" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip.Tip="Trasforma l'elemento in un poligono con il contorno attuale (non si può tornare indietro)">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                               <PathIcon Data="{StaticResource IconPolygon}" Width="13" Height="13" />
                               <TextBlock Grid.Column="1" TextWrapping="Wrap" TextAlignment="Center" Text="Poligono" VerticalAlignment="Center" />

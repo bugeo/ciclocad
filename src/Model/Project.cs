@@ -1119,10 +1119,13 @@ public class Project
             {
                 var a = an[i];
                 var el = a.El >= 0 ? Find(a.El) : null;
-                var p = el != null && AnchorPoint(el, a.S, a.Sd) is { } q ? q : new V2(a.X, a.Y);
-                V2? side = a.Vs != 0 ? (el == null ? new V2(a.Fx, a.Fy) : p) : null;
+                var onEl = el != null ? AnchorPoint(el, a.S, a.Sd) : null;
+                // l'elemento a cui è agganciato non ha più un bordo da seguire (irregolare, con un errore): il punto resta dov'è
+                bool lost = el != null && onEl == null;
+                var p = onEl ?? new V2(a.X, a.Y);
+                V2? side = a.Vs != 0 && !lost ? (el == null ? new V2(a.Fx, a.Fy) : p) : null;
                 // vertebra agganciata con un nodo di bordo: il punto dell'interasse sta a metà larghezza dal nodo
-                if (a.Vs != 0 && edge.Owner >= 0 && Find(edge.Owner) is { Mode: ElementMode.Offset, Centered: true } own && own.Guide.Count >= 2)
+                if (a.Vs != 0 && !lost && edge.Owner >= 0 && Find(edge.Owner) is { Mode: ElementMode.Offset, Centered: true } own && own.Guide.Count >= 2)
                 {
                     if (el == null) p = new V2(a.Fx, a.Fy);   // agganciato alla mappa: il nodo resta lì
                     var (vt, vm, vk) = own.Miter(new V2(a.X, a.Y));

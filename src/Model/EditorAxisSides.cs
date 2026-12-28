@@ -7,7 +7,7 @@ namespace CicloCAD.Model;
 /// dell'interasse e due nodi sui bordi (sinistro e destro).
 /// - Trascinando un nodo di bordo col tasto sinistro la vertebra si sposta tutta, con la sua larghezza. Se il nodo si
 ///   aggancia a un elemento diventa il nodo di aggancio della vertebra (uno solo dei tre lo è; all'inizio l'interasse).
-/// - Con Ctrl (⌘) premuto, solo negli elementi disegnati dall'interasse, si cambia la larghezza: quel bordo si sposta, l'altro resta fermo, l'interasse va a metà.
+/// La larghezza non si cambia sulle singole vertebre: è quella dell'elemento, più gli eventuali variatori.
 /// Spostando i punti le larghezze restano attaccate ai loro punti.
 /// </summary>
 public partial class Editor
@@ -50,22 +50,9 @@ public partial class Editor
 
     /// <summary>Nodo di bordo trascinato: (punto chiave, lato).</summary>
     public (int i, int sd)? AxisSideSel;
-    V2 _axisFixed; double _axisK = 1;
-    /// <summary>Aggancio della vertebra all'inizio del trascinamento.</summary>
-    (int El, double S, int Sd, int Vs, bool Fixed, double Fx, double Fy) _axisStartLink;
-    /// <summary>Trascinamento con Ctrl: cambia la larghezza della vertebra (altrimenti la sposta tutta).</summary>
-    public bool AxisWidthMode;
-    /// <summary>Un tracciato disegnato da un bordo (RefSide, che resta nel file) non cambia larghezza sulle singole vertebre.</summary>
-    public bool VertebraWidthEditable => AxisEditElement is { RefSide: 0 };
-
-    public void StartAxisSide(int i, int sd, bool widthMode = false)
+    public void StartAxisSide(int i, int sd)
     {
-        AxisWidthMode = widthMode && VertebraWidthEditable;
-        if (EditEdge?.Anchors is { } an0 && i >= 0 && i < an0.Count) _axisStartLink = (an0[i].El, an0[i].S, an0[i].Sd, an0[i].Vs, an0[i].Vs != 0 && an0[i].El < 0, an0[i].Fx, an0[i].Fy);
-        if (AxisEditElement is not { } e || EditEdge?.Anchors is not { } an || i < 0 || i >= an.Count) return;
-        var (t, m, k) = e.Miter(new V2(an[i].X, an[i].Y));
-        _axisFixed = PL.PointAt(e.Guide, t) - m * (sd * e.WidthAt(t) / 2 * k);   // il bordo opposto resta fermo
-        _axisK = k;
+        if (AxisEditElement == null || EditEdge?.Anchors is not { } an || i < 0 || i >= an.Count) return;
         AxisSideSel = (i, sd); EditSel = i;
         NotifyRedraw();
     }
@@ -103,51 +90,7 @@ public partial class Editor
         if (AxisSideSel is not { } sel || AxisEditElement is not { } e || EditEdge?.Anchors is not { } an || sel.i >= an.Count) return;
         var sn = FindSnap(w, tol);
         var b = sn?.P ?? w;
-        if (!AxisWidthMode) { MoveVertebra(e, an, sel, b, sn != null, final); return; }
-        var axis = (b + _axisFixed) * 0.5;
-        double width = Math.Clamp(V2.Dist(b, _axisFixed) / _axisK, 0.1, 100);
-        // larghezze attaccate ai punti chiave: la prima volta il profilo prende un punto per ogni punto chiave
-        if (e.Profile.Count == 0)
-            foreach (var t0 in KeyStations(e)) e.Profile.Add(new WidthPoint { T = t0, W = e.Width });
-        var old = an[sel.i];
-        int ki = an.Take(sel.i).Count(a => !a.Auto);
-        // il punto dell'interasse e la larghezza si correggono qualche volta: spostando il punto cambia l'angolo dello spigolo
-        for (int it = 0; it < 4; it++)
-        {
-            var kb = KeyStations(e);
-            an[sel.i] = new EdgeAnchor { X = axis.X, Y = axis.Y, Curve = old.Curve, Hx = old.Hx, Hy = old.Hy, SmoothNext = old.SmoothNext, Follow = old.Follow };
-            ApplyLineEdit();
-            var ka = KeyStations(e);
-            RemapProfile(e, kb, ka);
-            double t = ka[ki];
-            double baseW = Math.Max(0.05, width - (e.WidthAt(t) - e.BaseWidthAt(t)));   // i variatori restano in più
-            int pi = e.Profile.FindIndex(p => Math.Abs(p.T - t) < 0.05);
-            if (pi >= 0) { e.Profile[pi].T = t; e.Profile[pi].W = Math.Round(baseW, 3); }
-            else { e.Profile.Add(new WidthPoint { T = t, W = Math.Round(baseW, 3) }); e.Profile.Sort((x, y) => x.T.CompareTo(y.T)); }
-            Project.Regenerate();
-            var (_, m, k) = e.Miter(axis);
-            var g = PL.PointAt(e.Guide, t); double hw = e.WidthAt(t) / 2 * k;
-            V2 moved = g + m * (sel.sd * hw), fixedNow = g - m * (sel.sd * hw);
-            V2 eM = b - moved, eF = _axisFixed - fixedNow;
-            // il bordo opposto resta esattamente fermo; quello trascinato segue il mouse lungo la perpendicolare alla linea
-            if (eF.Len < 0.003 && Math.Abs(V2.Dot(eM, m)) < 0.003) break;
-            axis = axis + eF;
-            width = Math.Clamp(V2.Dot(b - _axisFixed, m) * sel.sd / k, 0.1, 100);
-        }
-        if (final)
-        {
-            // aggancio: il bordo spostato se si aggancia a un elemento; altrimenti resta quello del bordo fermo, se c'era
-            var cur = an[sel.i];
-            if (SideHost(b, sel.sd, e) is { } hn) { cur.El = hn.El; cur.S = hn.S; cur.Sd = hn.Sd; cur.Vs = sel.sd; }
-            else if (sn != null) { cur.El = -1; cur.Vs = sel.sd; cur.Fx = b.X; cur.Fy = b.Y; if (FollowOn) AutoFollowBg(an, sel.i); }   // agganciato a una linea della mappa
-            else if (_axisStartLink is { } sl && sl.Vs == -sel.sd && (sl.El >= 0 || sl.Fixed))
-            { cur.El = sl.El; cur.S = sl.S; cur.Sd = sl.Sd; cur.Vs = sl.Vs; cur.Fx = sl.Fx; cur.Fy = sl.Fy; }
-            if (cur.El >= 0 && FollowOn) AutoFollow(an, sel.i);
-            AttachKeep(e);
-        }
-        Project.Regenerate();
-        Message = $"Bordo {(sel.sd > 0 ? "sinistro" : "destro")} spostato: larghezza {width:0.00} m in quel punto.";
-        if (final) { AxisSideSel = null; NotifyAll(); } else NotifyRedraw();
+        MoveVertebra(e, an, sel, b, sn != null, final);
     }
 
     /// <summary>Elemento su cui cade il nodo di bordo (per agganciarlo), escluso l'elemento stesso.</summary>
@@ -223,7 +166,7 @@ public partial class Editor
         EditExtend = 0; ExtendSide = 0; EditSel = -1; ExtendPicking = true; ExtendPickEnd = end;
         var c = ExtendCandidates();
         if (c.Count == 1) { PickExtendFrom(c[0].p, 1); return; }
-        Message = $"Clic sul nodo da cui proseguire {(end > 0 ? "dalla fine" : "dall'inizio")}: interasse, bordo sinistro o bordo destro. Un clic altrove annulla.";
+        Message = $"Clic sul nodo da cui proseguire {(end > 0 ? "dalla fine" : "dall'inizio")}: linea di mezzo, bordo sinistro o bordo destro. Un clic altrove annulla.";
         NotifyAll();
     }
 
@@ -232,7 +175,7 @@ public partial class Editor
         if (Mode != Mode.EditLine || EditIsPolygon) return;
         EditExtend = 0; ExtendSide = 0; EditSel = -1; ExtendPicking = true; ExtendPickEnd = 0;
         Message = AxisEditElement != null
-            ? "Clic sul punto da cui proseguire: un nodo della prima o dell'ultima vertebra (interasse, bordo sinistro o bordo destro)."
+            ? "Clic sul punto da cui proseguire: un nodo della prima o dell'ultima vertebra (linea di mezzo, bordo sinistro o bordo destro)."
             : "Clic sul primo o sull'ultimo punto della linea, da dove proseguire.";
         NotifyAll();
     }
@@ -359,7 +302,7 @@ public partial class Editor
     }
 
     string ExtendMessage() =>
-        $"Prosegui dal {(ExtendSide == 0 ? "punto dell'interasse" : ExtendSide > 0 ? "bordo sinistro" : "bordo destro")}: clic per ogni punto; "
+        $"Prosegui dal {(ExtendSide == 0 ? "punto di mezzo" : ExtendSide > 0 ? "bordo sinistro" : "bordo destro")}: clic per ogni punto; "
         + "clic su un altro nodo dell'ultima vertebra per proseguire da lì; doppio clic, Invio o Esc per finire.";
 
     /// <summary>
