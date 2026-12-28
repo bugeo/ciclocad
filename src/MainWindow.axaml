@@ -823,6 +823,7 @@
                         <TextBlock x:Name="StackInfo" Classes="note" TextWrapping="Wrap" />
                         <TextBlock x:Name="StackWarn" Classes="note" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
                         <Button x:Name="StackOptimizeBtn" Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Ottimizza…" />
+                        <Button x:Name="StackSplitBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Scomponi" ToolTip.Tip="Elimina il contenitore e lascia i suoi elementi dove sono: diventano elementi normali, da modificare uno per uno. Si annulla con Ctrl+Z" />
                       </StackPanel>
 
                       <Grid x:Name="EditLineRow" ColumnDefinitions="*,*" ColumnSpacing="6">

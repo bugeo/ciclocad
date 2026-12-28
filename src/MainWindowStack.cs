@@ -26,6 +26,7 @@ public partial class MainWindow
         };
         MapOptimizeBtn.Click += async (_, _) => await ShowOptimize();
         StackOptimizeBtn.Click += async (_, _) => await ShowOptimize();
+        StackSplitBtn.Click += (_, _) => { if (_ed.Selected is { IsStack: true } st) _ed.SplitStack(st); Map.Focus(); };
         OptimizeStackMenu.Click += async (_, _) => await ShowOptimize();
         StackOptionalCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedOptional(StackOptionalCheck.IsChecked == true); };
         StackCushionCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedCushion(StackCushionCheck.IsChecked == true); };
@@ -77,7 +78,7 @@ public partial class MainWindow
             StackInfo.Text = (s.Stack is { } l ? $"Largo da {M(l.WMin)} a {M(l.WMax)} · " : "") + (n == 0 ? "vuoto: premi un «+» su uno dei bordi per aggiungere un elemento."
                 : $"{n} element{(n == 1 ? "o" : "i")} · {(s.Optimized ? "ottimizzato" : "da ottimizzare")}. Con i «+» ne aggiungi altri; doppio clic su un bordo viola per modificarne le linee.");
             StackWarn.Text = Editor.StackProblem(s) ?? ""; StackWarn.IsVisible = StackWarn.Text.Length > 0;
-
+            StackSplitBtn.IsEnabled = n > 0 && s.Error == null;
         }
     }
 

@@ -407,6 +407,13 @@ numero) e **Info** (estensione, superficie e larghezze).
   quando gli opzionali non ci sono più, tutti gli altri sono al loro minimo e manca ancora spazio. In quel caso compare l'avviso
   arancione. Se non basta nemmeno così, lo spazio che manca è segnalato. Per l'opzionale vale il suo delta −: se è scritto, prima
   di sparire si stringe fin lì.
+- **Scomponi** (pulsante nel riquadro dello stack): elimina il contenitore e lascia i suoi elementi dove sono, con il loro tipo e
+  il loro nome. Diventano elementi normali e **indipendenti**: modificarne uno non sposta i vicini. I tracciati regolari restano regolari, con la larghezza e
+  i variatori scritti nella scheda, ora modificabili; i cuscinetti e gli altri irregolari restano tracciati irregolari, con le loro due
+  linee. Un opzionale interrotto diventa un elemento per ogni tratto, con i raccordi alle estremità fatti di variatori (in un parcheggio ora si contano i posti anche nei raccordi); quelli che non
+  avevano spazio in nessun punto si tolgono. Un tracciato regolare finisce sempre ad angolo retto e ha una larghezza sola tra un variatore e
+  l'altro: alle estremità tagliate in obliquo e negli spigoli stretti può scostarsi di qualche decimetro da com'era nello stack.
+  Non si può ricomporre lo stack, ma Ctrl+Z annulla tutto in un passo.
 - **Spezzare il bordo esterno**: doppio clic sul bordo esterno (linea blu) in un punto. Compare un
   quadratino: trascinalo per cambiare la larghezza in quel punto (la larghezza varia linearmente tra
   i punti). Ctrl+clic su un quadratino per toglierlo.

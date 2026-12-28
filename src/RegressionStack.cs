@@ -400,6 +400,46 @@ public static partial class Regression
             var ns = ed.Project.Elements.Last(e => e.IsStack);
             Ok(ns != s && Kids(ed, ns).Count == 3 && Kids(ed, s).Count == 3 && Kids(ed, ns).All(e => e.Error == null), "gruppo duplicato: stack con i suoi elementi");
         });
+        run("stack: scomponi", () =>
+        {
+            log("stack: scomponi");
+            void Split(Editor ed, Element s, string what, double tol, int count)
+            {
+                var ks = Kids(ed, s); var sg = G(s.Polygon); double L = s.Stack!.Length;
+                var old = ks.SelectMany(e => (e.Parts ?? new()).Prepend(e)).Where(e => e.Error == null).Select(e => (e.Name, e.Type, irr: e.StackIrregular, A: e.Metrics.Area, poly: G(e.Polygon))).ToList();
+                ed.SplitStack(s); var p = ed.Project; var now = old.Select(o => p.Elements.FirstOrDefault(e => e.Name == o.Name)).ToList();
+                Ok(p.Elements.Count == count && now.All(e => e is { Error: null, InStack: false }) && !p.Elements.Any(e => e.IsStack || e.StackId != 0), $"{what}: {count} elementi indipendenti, senza contenitore");
+                if (now.Any(e => e == null)) return;
+                Ok(now.Zip(old).All(z => z.First!.Type == z.Second.Type && (z.Second.irr ? z.First.TwoLines : z.First is { Mode: ElementMode.Offset, Centered: true, Profile.Count: 0 })), $"{what}: stesso tipo, regolari e irregolari come prima");
+                double diff = now.Zip(old).Max(z => G(z.First!.Polygon).Buffer(0).SymmetricDifference(z.Second.poly.Buffer(0)).Area);
+                Ok(diff < tol, $"{what}: fermi dove erano, scarto massimo {F(diff)} m²");
+                var js = ProjectFile.ToJson("x.ciclo", p, ed.Data!); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate();
+                Ok(p.Elements.All(e => Math.Abs(p2.Find(e.Id)!.Metrics.Area - e.Metrics.Area) < 0.01) && p.Edges.All(q => q.Owner < 0 || p.Find(q.Owner) != null), $"{what}: riaperto identico, nessuna linea orfana");
+            }
+            Element Fill4(Editor ed, Element s, int cushion)
+            {
+                NoMins(ed); foreach (var t in new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Corsia, ElementType.Aiuola }) ed.AddToStack(s, 1, 99, t);
+                var k = Kids(ed, s); if (cushion >= 0) k[cushion].Cushion = true;
+                Set(ed, s, (2, 0, 0), (2.5, 0, 0), (3.5, 0.5, cushion < 0 ? 0 : 0.5), (2, cushion < 0 ? 0 : 1.5, null)); return s;
+            }
+            { var ed = New(); var s = Fill4(ed, Two(ed, new[] { (0.0, 0.0), (80.0, 0.0) }, new[] { (0.0, 10.0), (80.0, 10.0) }), 3); Split(ed, s, "dritto", 0.01, 4); }
+            { var ed = New(); var s = Fill4(ed, Two(ed, new[] { (0.0, 0.0), (80.0, 0.0) }, new[] { (0.0, 10.0), (30.0, 9.0), (80.0, 13.0) }), 3); Split(ed, s, "cuscinetto e bordo spezzato", 2, 4);
+              var c = ed.Project.Elements.First(e => e.Type == ElementType.Corsia); ed.Selected = c; ed.SetSelectedWidth(3);
+              Ok(Math.Abs(c.Width - 3) < 1e-9 && ed.CanAddVariator, "larghezza e variatori modificabili"); }
+            { var ed = New(); var s = Fill4(ed, Axis(ed, 10, (0, 0), (40, 0), (70, 25), (110, 25)), 3); Split(ed, s, "con due spigoli", 1.5, 4); }
+            {
+                var ed = New(); NoMins(ed);
+                var s = Two(ed, new[] { (0.0, 0.0), (150.0, 0.0) }, new[] { (0.0, 9.0), (50.0, 9.0), (56.0, 7.0), (94.0, 7.0), (100.0, 9.0), (150.0, 9.0) });
+                foreach (var t in new[] { ElementType.Marciapiede, ElementType.Parcheggio, ElementType.Corsia }) ed.AddToStack(s, 1, 99, t);
+                var k = Kids(ed, s); k[1].Optional = true; k[2].Cushion = true; Set(ed, s, (2, 0, 0), (2, 0, 0), (5, 0.5, 0.5));
+                int n = 1 + (k[1].Parts?.Count ?? 0); int posti = k[1].AllStalls;
+                Ok(n == 2, "l'opzionale è interrotto in due tratti");
+                Split(ed, s, "opzionale interrotto", 1.0, 2 + n);
+                var pk = ed.Project.Elements.Where(e => e.Type == ElementType.Parcheggio).ToList();
+                Ok(pk.All(e => e.Width == 2 && e.Variators.Count > 0), "i tratti hanno la larghezza scritta e i raccordi come variatori");
+                log($"  posti {posti} prima, {pk.Sum(e => e.StallCount)} dopo");
+            }
+        });
         run("stack: tempi", () =>
         {
             var ed = New(); NoMins(ed); var pts = Enumerable.Range(0, 60).Select(i => (i * 12.0, 25 * Math.Sin(i * 0.3))).ToArray();

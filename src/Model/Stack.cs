@@ -110,6 +110,12 @@ public partial class Element
         if (b - a < 0.05 || a < 1e-6 && b > L - 1e-6) { FullSpan = null; _fullLine = null; return; }
         _fullLine = PL.Sub(Guide, a, b); FullSpan = _fullLine.Count >= 2 ? (a, b) : null;
     }
+    /// <summary>L'elemento non è più di uno stack.</summary>
+    internal void LeaveStack()
+    {
+        StackId = 0; StackSide = 1; StackIndex = 0; DeltaMinus = DeltaPlus = null; Optional = Cushion = StackIrregular = false;
+        StackW = null; Parts = null; Whole = null; StackPresent = 0; ClearFullSpan();
+    }
     internal void ClearFullSpan() { FullSpan = null; _fullLine = null; }
 
     /// <summary>Posti auto di tutti i tratti insieme.</summary>
