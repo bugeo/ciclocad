@@ -255,7 +255,7 @@ public partial class Editor
 
     // ───────────── inverti inizio e fine ─────────────
 
-    /// <summary>Si può invertire: elemento tracciato (a uno o due bordi) senza errori.</summary>
+    /// <summary>Si può invertire: elemento tracciato (bordo, interasse o riempimento) senza errori.</summary>
     public bool CanReverseSelected => Mode == Mode.Idle && Selected is { Error: null, Guide.Count: >= 2 } e && e.Mode != ElementMode.Polygon;
 
     /// <summary>

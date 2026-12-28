@@ -62,7 +62,7 @@ public class EdgeAnchor
     public double Hx { get; set; }
     public double Hy { get; set; }
     /// <summary>
-    /// Solo nei progetti fatti prima (interasse): quale nodo della «vertebra» del punto è agganciato all'elemento El (0 = il punto dell'interasse,
+    /// Interasse: quale nodo della «vertebra» del punto è agganciato all'elemento El (0 = il punto dell'interasse,
     /// 1 = il nodo sul bordo sinistro, −1 = quello sul bordo destro). Con un nodo di bordo agganciato il punto dell'interasse
     /// sta a metà larghezza da lui.
     /// </summary>
@@ -158,11 +158,11 @@ public partial class Element
     /// <summary>Il tratto arriva fino alla fine del bordo di aggancio, anche se questo si allunga.</summary>
     public bool ToEnd { get; set; }
     public int Side { get; set; } = 1;
-    /// <summary>La linea sta in mezzo: solo per il filare di alberi, e per i tracciati su interasse dei progetti fatti prima (vedi LegacyTracks).</summary>
+    /// <summary>La linea disegnata è l'interasse: l'elemento si estende per metà larghezza da ciascun lato.</summary>
     public bool Centered { get; set; }
     /// <summary>
-    /// Solo nei progetti fatti prima, per gli elementi su interasse: da che parte sta il bordo da cui erano stati disegnati
-    /// (1 sinistro, −1 destro, 0 nessuno).
+    /// Interasse disegnato da un bordo: da che parte sta il bordo di riferimento (1 sinistro, −1 destro, 0 nessuno).
+    /// Fa da «marciapiede» per gli stalli, la sosta bus e la segnaletica che hanno un lato verso la strada.
     /// </summary>
     public int RefSide { get; set; }
     bool AxisRef => Centered && RefSide != 0 && Inner.Count >= 2 && Outer.Count >= 2;
@@ -737,7 +737,7 @@ public class Project
 {
     /// <summary>Disegni a mano libera e note di testo sulla mappa.</summary>
     public List<Annotation> Annotations { get; } = new();
-    /// <summary>Linee di riferimento: quelle disegnate per ogni elemento (i loro bordi) e i bordi strada dei progetti precedenti.</summary>
+    /// <summary>Linee di riferimento: quelle disegnate per ogni elemento (bordo o interasse) e i bordi strada dei progetti precedenti.</summary>
     public List<RoadEdge> Edges { get; } = new();
 
     public List<Element> Elements { get; } = new();
@@ -746,8 +746,6 @@ public class Project
     public double ViewRotation { get; set; }
     /// <summary>Fotoinserimenti del progetto.</summary>
     public List<PhotoInsertRef> Photos { get; } = new();
-    /// <summary>Tracciati dei progetti fatti prima portati a uno o due bordi all'apertura (non si salva).</summary>
-    public LegacyTracks.Result Upgraded;
     /// <summary>Sezioni stradali disegnate sulla mappa.</summary>
     public List<CrossSection> Sections { get; } = new();
     /// <summary>Segnaletica orizzontale posata sulla mappa (stop e frecce).</summary>

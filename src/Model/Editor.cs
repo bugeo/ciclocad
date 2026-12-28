@@ -39,9 +39,8 @@ public partial class Editor
     public double DraftSmooth = 0;
     public int DraftSide = 1;
     public EdgeRef? DraftOther;
-    /// <summary>Si sta disegnando sulla mappa la linea (un bordo) di un nuovo elemento.</summary>
+    /// <summary>Si sta disegnando sulla mappa la linea (bordo o interasse) di un nuovo elemento.</summary>
     public bool DrawingElement;
-    /// <summary>Solo i filari di alberi: la linea sta in mezzo (gli alberi ci stanno sopra).</summary>
     public bool DraftCentered;
     /// <summary>Tracciato da un bordo: lato scelto da chi disegna (1 = la linea è il bordo destro, l'elemento le sta a sinistra; −1 = bordo sinistro; 0 = lo propone il programma).</summary>
     public int DraftForcedSide;
@@ -78,6 +77,7 @@ public partial class Editor
 
     // Selezione
     public Element? Selected;
+    public int DragCp = -1;
 
     public event Action? StructureChanged;
     public event Action? Redraw;
@@ -113,6 +113,8 @@ public partial class Editor
 
     // ───────────────────────── Nuovo elemento ─────────────────────────
 
+    /// <summary>Nuovo elemento: si disegna sulla mappa il suo bordo (l'elemento sta da un lato) o il suo interasse.</summary>
+
     /// <summary>«Due bordi»: si disegna la linea a destra, poi quella a sinistra; l'elemento sta tra le due.</summary>
     public bool DraftTwoLines;
     /// <summary>Linea a destra già disegnata (in attesa della sinistra).</summary>
@@ -120,47 +122,47 @@ public partial class Editor
 
     public void StartTwoLines(ElementType t)
     {
-        StartDrawElement(t);
+        StartDrawElement(t, false);
         DraftTwoLines = true; TwoFirst = null;
         Message = $"«{Element.TypeLabel(t)}» tra due bordi: disegna la linea di demarcazione a DESTRA (si aggancia agli elementi se vuoi), doppio clic o Invio per finire.";
         NotifyAll();
     }
 
-    /// <summary>«Disegna 1 bordo»: il lato (la linea è il bordo sinistro o il destro) si sceglie dopo il secondo punto.</summary>
+    /// <summary>«Disegna 1 bordo»: il lato (bordo sinistro, destro o interasse) si sceglie dopo il secondo punto.</summary>
     public bool DraftChooseSide;
-    /// <summary>Secondo punto messo: si aspetta il clic su una delle due frecce.</summary>
+    /// <summary>Secondo punto messo: si aspetta il clic su una delle tre frecce.</summary>
     public bool SideChoosing;
 
-    /// <summary>Scelta con le frecce: +1 l'elemento sta a sinistra della linea, −1 a destra.</summary>
+    /// <summary>Scelta con le frecce: +1 l'elemento sta a sinistra della linea, 0 metà per parte, −1 a destra.</summary>
     public void ChooseSide(int k)
     {
-        if (!SideChoosing || k == 0) return;
+        if (!SideChoosing) return;
         SideChoosing = false; DraftChooseSide = false;
-        DraftForcedSide = Math.Sign(k);
+        DraftCentered = k == 0; DraftForcedSide = k;
         ContinueAsElement();
     }
 
-    /// <summary>Anteprima dell'elemento per una delle due scelte (stesso verso di <see cref="ChooseSide"/>).</summary>
+    /// <summary>Anteprima dell'elemento per una delle tre scelte (stesso verso di <see cref="ChooseSide"/>).</summary>
     public List<V2>? SidePreview(int k)
     {
         var line = PL.Dedup(TracePts.ToList());
         if (line.Count < 2) return null;
         double w = DraftWidth;
-        var poly = new List<V2>(line); poly.AddRange(Enumerable.Reverse(PL.OffsetProfile(line, _ => w, k, Array.Empty<double>(), 5)));
+        List<V2> a, b;
+        if (k == 0) { a = PL.OffsetProfile(line, _ => w / 2, 1, Array.Empty<double>(), 5); b = PL.OffsetProfile(line, _ => w / 2, -1, Array.Empty<double>(), 5); }
+        else { a = line; b = PL.OffsetProfile(line, _ => w, k, Array.Empty<double>(), 5); }
+        var poly = new List<V2>(a); poly.AddRange(Enumerable.Reverse(b));
         return poly;
     }
 
-    /// <summary>Nuovo elemento: si disegna sulla mappa il suo bordo (l'elemento sta da un lato) o il contorno del poligono.
-    /// Il filare di alberi fa eccezione: gli alberi stanno sulla linea.</summary>
-    public void StartDrawElement(ElementType t, bool polygon = false, int side = 0, bool chooseSide = false)
+    public void StartDrawElement(ElementType t, bool centered, bool polygon = false, int side = 0, bool chooseSide = false)
     {
-        bool centered = t == ElementType.FilareAlberi && !polygon;
         DraftForcedSide = centered || polygon ? 0 : side;
         DraftChooseSide = chooseSide && !centered && !polygon; SideChoosing = false;
         if (Mode == Mode.Trace) TraceCancel();
         CancelDraft(false);
         DraftTwoLines = false; DropTwoFirst();
-        DraftType = t; DraftCentered = centered; DraftPolygon = polygon; DraftMode = polygon ? ElementMode.Polygon : ElementMode.Offset;
+        DraftType = t; DraftCentered = centered && !polygon; DraftPolygon = polygon; DraftMode = polygon ? ElementMode.Polygon : ElementMode.Offset;
         DraftWidth = Element.DefaultWidth(t);
         Selected = null;
         int n = 1; while (Project.Edges.Any(e => e.Name == $"Linea {n}")) n++;
@@ -170,7 +172,7 @@ public partial class Editor
         DrawingElement = true;
         Message = (polygon ? $"Disegna il poligono di «{Element.TypeLabel(t)}»: clic su ogni vertice (si aggancia a muri ed elementi), doppio clic, Invio o clic sul primo punto per chiuderlo."
                   : DraftChooseSide ? $"Disegna una linea di «{Element.TypeLabel(t)}»: clic sul primo e sul secondo punto (si aggancia a muri ed elementi), poi scegli dove sta l'elemento."
-                  : (centered ? $"Disegna la linea di «{Element.TypeLabel(t)}»" : side < 0 ? $"Disegna il bordo sinistro di «{Element.TypeLabel(t)}»" : side > 0 ? $"Disegna il bordo destro di «{Element.TypeLabel(t)}»" : $"Disegna il bordo di «{Element.TypeLabel(t)}»")
+                  : (centered ? $"Disegna l'interasse di «{Element.TypeLabel(t)}»" : side < 0 ? $"Disegna il bordo sinistro di «{Element.TypeLabel(t)}»" : side > 0 ? $"Disegna il bordo destro di «{Element.TypeLabel(t)}»" : $"Disegna il bordo di «{Element.TypeLabel(t)}»")
                   + ": clic per ogni punto (si aggancia a muri ed elementi), doppio clic o Invio per finire.");
         NotifyAll();
     }
@@ -235,6 +237,8 @@ public partial class Editor
         Project.Regenerate();
         Selected = e; Preview = null; DraftBase = null; DraftOther = null; DraftTwoLines = false;
         Mode = Mode.Idle;
+        // un tracciato disegnato da un bordo diventa sempre un tracciato su interasse (il bordo disegnato resta il riferimento)
+        if (KindOf(e) == TrackKind.OneBorder && e.Error == null && !e.IsTree && !e.IsPoint) ConvertToAxis(e, FollowOn);
         Message = $"{e.Name} disegnato: {e.Metrics.Area:0.00} m². Puoi modificarne la larghezza o aggiungere un nuovo elemento.";
         NotifyAll();
     }
@@ -368,6 +372,70 @@ public partial class Editor
         return (P + n * an, P + n * far);
     }
 
+    public V2 CpWorld(Element e, WidthPoint cp)
+    {
+        var P = PL.PointAt(e.Guide, cp.T);
+        var n = PL.TangentAt(e.Guide, cp.T).LeftNormal;
+        return P + n * (e.Centered ? cp.W : e.BandAt(cp.T, cp.W).far);
+    }
+
+    public int HitCp(V2 w, double tol)
+    {
+        if (Selected is not { Mode: ElementMode.Offset, Centered: false } e) return -1;
+        for (int i = 0; i < e.Profile.Count; i++)
+            if (V2.Dist(CpWorld(e, e.Profile[i]), w) < tol) return i;
+        return -1;
+    }
+
+    /// <summary>Doppio clic sul bordo esterno: spezza la linea inserendo un punto di larghezza.</summary>
+    public bool TryAddCp(V2 w, double tol)
+    {
+        if (Selected is not { Mode: ElementMode.Offset, Error: null, Centered: false, InStack: false } e) return false;
+        var po = PL.Project(e.Outer, w);
+        if (po.Distance > tol) return false;
+        double L = PL.Length(e.Guide);
+        double t = PL.Project(e.Guide, po.Point).Station;
+        if (e.Profile.Count == 0)
+        {
+            e.Profile.Add(new WidthPoint { T = 0, W = e.Width });
+            e.Profile.Add(new WidthPoint { T = L, W = e.Width });
+        }
+        if (e.Profile.Any(p => Math.Abs(p.T - t) < 0.05)) return false;
+        e.Profile.Add(new WidthPoint { T = t, W = e.WidthAt(t) });
+        e.Profile.Sort((a, b) => a.T.CompareTo(b.T));
+        Project.Regenerate();
+        DragCp = e.Profile.FindIndex(p => Math.Abs(p.T - t) < 1e-9);
+        Message = $"Bordo spezzato a {t:0.00} m. Trascina il punto per cambiare la larghezza in quel punto.";
+        NotifyAll();
+        return true;
+    }
+
+    public void MoveCp(V2 w)
+    {
+        if (Selected is not { Mode: ElementMode.Offset } e || DragCp < 0 || DragCp >= e.Profile.Count) return;
+        var cp = e.Profile[DragCp];
+        double L = PL.Length(e.Guide);
+        double lo = DragCp > 0 ? e.Profile[DragCp - 1].T + 0.05 : 0;
+        double hi = DragCp < e.Profile.Count - 1 ? e.Profile[DragCp + 1].T - 0.05 : L;
+        bool endpoint = DragCp == 0 || DragCp == e.Profile.Count - 1;
+        double t = endpoint ? cp.T : Math.Clamp(PL.Project(e.Guide, w).Station, lo, hi);
+        var P = PL.PointAt(e.Guide, t); var n = PL.TangentAt(e.Guide, t).LeftNormal;
+        var (an0, far0) = e.BandAt(t);
+        double wd = (V2.Dot(w - P, n) - an0) * (far0 >= an0 ? 1 : -1);
+        cp.T = t; cp.W = Math.Clamp(Math.Round(wd, 2), 0.05, 100);
+        Project.Regenerate();
+        Message = $"Punto a {cp.T:0.00} m: larghezza {cp.W:0.00} m";
+        NotifyAll();
+    }
+
+    public void RemoveCp(int i)
+    {
+        if (Selected is not { } e || i < 0 || i >= e.Profile.Count) return;
+        e.Profile.RemoveAt(i);
+        if (e.Profile.Count < 2) { e.Width = e.Profile.Count == 1 ? e.Profile[0].W : e.Width; e.Profile.Clear(); }
+        Project.Regenerate(); NotifyAll();
+    }
+
     /// <summary>Cambia il tipo dell'elemento selezionato; se il nome era quello automatico («Marciapiede 2»), si aggiorna.</summary>
     public void SetSelectedType(ElementType t)
     {
@@ -375,22 +443,7 @@ public partial class Editor
         var old = e.Type;
         bool autoName = System.Text.RegularExpressions.Regex.IsMatch(e.Name, "^" + System.Text.RegularExpressions.Regex.Escape(Element.TypeLabel(old)) + @" \d+$");
         if (autoName) { e.Name = ""; e.Name = Project.NewName(t); }   // calcolato prima del cambio: l'elemento non conta se stesso
-        // nel filare di alberi la linea sta in mezzo; tornando a un tracciato la linea è di nuovo un bordo, e l'elemento resta dov'è
-        bool toTrees = t == ElementType.FilareAlberi && !e.Centered && e.Mode == ElementMode.Offset && e.Error == null;
-        if (toTrees && e.MidLine() is { Count: >= 2 } mid)
-        {
-            var links = new LegacyTracks.Links(Project, e);
-            var own = OwnEdge(e.Base, e);
-            var line = OwnLine(e, PL.Simplify(mid, 0.03), "Linea");
-            DropOwnLine(own, e);
-            if (e.Side < 0) links.SwapSides();
-            e.Base = new EdgeRef(EdgeKind.Road, line.Id); e.Start = 0; e.End = PL.Length(line.Points); e.ToEnd = true; e.Reverse = false;
-            e.Centered = true; e.Side = 1; e.RefSide = 0; e.Profile = new(); e.Variators = new();
-            e.Type = t;
-            Project.Build(e); links.Restore();
-        }
         e.Type = t;
-        if (e.Centered && t != ElementType.FilareAlberi) LegacyTracks.Upgrade(Project, e);
         if (t == ElementType.Corsia) e.OneWay = true;   // le corsie sono a senso unico (si può togliere nelle opzioni)
         foreach (var edge in Project.Edges.Where(x => x.Owner == e.Id)) edge.Name = "Linea di " + e.Name;
         Project.Regenerate();

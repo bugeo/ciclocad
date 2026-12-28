@@ -16,6 +16,95 @@ public partial class Editor
 
     public bool CanAddVariator => Mode == Mode.Idle && Selected is { Mode: ElementMode.Offset, Error: null, InStack: false } s && s.Guide.Count >= 2;
 
+    // ── vertebre ai capi dei variatori: tra le due il cambio di larghezza, e il lato agganciato resta dov'è ──
+
+    double? _varDragFrom;
+
+    /// <summary>Linea (interasse) dell'elemento, se è sua e ha i punti chiave.</summary>
+    RoadEdge? OwnAxisLine(Element e) =>
+        e is { Mode: ElementMode.Offset, Centered: true } && e.Guide.Count >= 2 && e.Base.Kind == EdgeKind.Road
+        && Project.FindEdge(e.Base.Id) is { Anchors.Count: >= 2 } ed && ed.Owner == e.Id ? ed : null;
+
+    double StationOf(Element e, EdgeAnchor a) => PL.Project(e.Guide, new V2(a.X, a.Y)).Station;
+
+    const double VertTol = 0.3;
+    internal bool VarEndUsedElsewhere(Element e, double t, SectionVariator? skip) =>
+        e.Variators.Any(o => !ReferenceEquals(o, skip) && (Math.Abs(o.T1 - t) < VertTol || Math.Abs(o.T2 - t) < VertTol));
+
+    /// <summary>
+    /// Nuova vertebra alla progressiva t dell'interasse (se non ce n'è già una lì). Se le vertebre vicine sono agganciate
+    /// con il nodo dello stesso lato e il bordo tra loro segue un altro elemento o una linea della mappa, anche questa si
+    /// aggancia lì e il bordo continua a seguirlo; se il bordo è dritto, il nodo di quel lato resta fermo dov'è.
+    /// </summary>
+    public void AddVertebraAt(Element e, double t)
+    {
+        if (OwnAxisLine(e) is not { Anchors: { } an }) return;
+        double L = PL.Length(e.Guide);
+        if (t <= 0.05 || t >= L - 0.05) return;
+        var st = an.Select(a => StationOf(e, a)).ToList();
+        // (la progressiva di una vertebra si sposta un poco quando cambia la larghezza: si guarda entro 30 cm)
+        for (int i = 0; i < an.Count; i++) if (!an[i].Auto && Math.Abs(st[i] - t) < VertTol) return;
+        int at = st.FindIndex(x => x > t); if (at < 0) at = an.Count;
+        int pi = at - 1; while (pi >= 0 && an[pi].Auto) pi--;
+        int ni = at; while (ni < an.Count && an[ni].Auto) ni++;
+        if (pi < 0 || ni >= an.Count) return;
+        var prev = an[pi]; var next = an[ni];
+        var axis = PL.PointAt(e.Guide, t);
+        var na = new EdgeAnchor { X = axis.X, Y = axis.Y, El = -1 };
+        if (prev.Vs != 0 && next.Vs == prev.Vs)
+        {
+            int sd = prev.Vs;
+            var (_, m, k) = e.Miter(axis);
+            var node = axis + m * (sd * e.WidthAt(t) / 2 * k);
+            na.Vs = sd;
+            if (prev.Follow && prev.El >= 0 && prev.SameHost(next) && Project.Find(prev.El) is { } h)
+            {
+                // sul bordo dell'altro elemento
+                var line = Project.SideLine(h, prev.Sd);
+                if (line.Count >= 2) node = PL.Project(line, node).Point;
+                na.El = prev.El; na.Sd = prev.Sd; na.S = PL.Project(h.Guide, node).Station; na.Follow = true;
+            }
+            else if (prev.Follow && prev.El < 0 && prev.Bg is { } bg)
+            {
+                // sulla linea della mappa seguita
+                var path = new List<V2> { new(prev.Fx, prev.Fy) };
+                for (int k2 = 0; k2 + 1 < bg.Count; k2 += 2) path.Add(new V2(bg[k2], bg[k2 + 1]));
+                path.Add(new V2(next.Fx, next.Fy));
+                node = PL.Project(path, node).Point;
+                na.Fx = node.X; na.Fy = node.Y; na.Follow = true;
+            }
+            else { na.Fx = node.X; na.Fy = node.Y; }
+        }
+        else na.SmoothNext = prev.SmoothNext;
+        an.Insert(at, na);
+        RefreshBgFollow(an);
+        Project.Regenerate();
+    }
+
+    /// <summary>Toglie la vertebra alla progressiva t (non i capi della linea).</summary>
+    public void RemoveVertebraAt(Element e, double t)
+    {
+        if (OwnAxisLine(e) is not { Anchors: { } an }) return;
+        int keys = an.Count(a => !a.Auto), best = -1; double bd = VertTol;
+        for (int i = 0; i < an.Count; i++)
+        {
+            if (an[i].Auto) continue;
+            double d = Math.Abs(StationOf(e, an[i]) - t);
+            if (d < bd) { bd = d; best = i; }
+        }
+        int first = an.FindIndex(a => !a.Auto), last = an.FindLastIndex(a => !a.Auto);
+        if (best < 0 || best == first || best == last || keys <= 2) return;
+        an.RemoveAt(best);
+        RefreshBgFollow(an);
+        Project.Regenerate();
+    }
+
+    /// <summary>Vertebre ai capi di tutti i variatori dell'elemento (progetti fatti prima, strumenti per Claude).</summary>
+    public void SyncVariatorVertebrae(Element e)
+    {
+        foreach (var v in e.Variators.ToList()) { AddVertebraAt(e, v.T1); AddVertebraAt(e, v.T2); }
+    }
+
     public void StartVariator()
     {
         if (!CanAddVariator) return;
@@ -42,6 +131,7 @@ public partial class Editor
         e.Variators.Add(new SectionVariator { T1 = t1, T2 = t, Delta = 0 });
         VarSel = e.Variators.Count - 1;
         Mode = Mode.Idle; VarStart = null;
+        AddVertebraAt(e, t1); AddVertebraAt(e, t);
         Project.Regenerate();
         Message = $"Variatore {VarSel + 1} di {e.Name}: da {t1:0.00} a {t:0.00} m. Usa + e − per allargare o restringere il tratto in uscita di 10 cm alla volta.";
         NotifyAll();
@@ -78,8 +168,16 @@ public partial class Editor
         if (end) t = dir > 0 ? Math.Max(t, other + 0.2) : Math.Min(t, other - 0.2);
         else t = dir > 0 ? Math.Min(t, other - 0.2) : Math.Max(t, other + 0.2);
         t = Math.Clamp(t, 0, PL.Length(e.Guide));
+        _varDragFrom ??= end ? v.T2 : v.T1;
         if (end) v.T2 = Math.Round(t, 2); else v.T1 = Math.Round(t, 2);
         VarSel = i;
+        if (final)
+        {
+            // la vertebra di quel capo si sposta con lui
+            if (!VarEndUsedElsewhere(e, _varDragFrom.Value, v)) RemoveVertebraAt(e, _varDragFrom.Value);
+            AddVertebraAt(e, end ? v.T2 : v.T1);
+            _varDragFrom = null;
+        }
         Project.Regenerate();
         if (final)
         {
@@ -144,7 +242,9 @@ public partial class Editor
     public void RemoveVariator(int i)
     {
         if (Selected is not { } e || i < 0 || i >= e.Variators.Count) return;
+        var v = e.Variators[i];
         e.Variators.RemoveAt(i); VarSel = -1;
+        foreach (var t in new[] { v.T1, v.T2 }) if (!VarEndUsedElsewhere(e, t, null)) RemoveVertebraAt(e, t);
         Project.Regenerate();
         Message = $"Variatore {i + 1} eliminato.";
         NotifyAll();
