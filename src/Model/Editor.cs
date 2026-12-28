@@ -128,27 +128,28 @@ public partial class Editor
         NotifyAll();
     }
 
-    /// <summary>«Disegna tracciato regolare»: da che parte sta l'elemento si sceglie dopo il secondo punto.</summary>
+    /// <summary>«Disegna tracciato regolare»: dove sta l'elemento (a sinistra, al centro o a destra della linea) si sceglie dopo il secondo punto.</summary>
     public bool DraftChooseSide;
-    /// <summary>Secondo punto messo: si aspetta il clic su una delle due frecce.</summary>
+    /// <summary>Secondo punto messo: si aspetta il clic su una delle tre frecce.</summary>
     public bool SideChoosing;
 
-    /// <summary>Scelta con le frecce: +1 l'elemento sta a sinistra della linea, −1 a destra.</summary>
+    /// <summary>Scelta con le frecce: +1 l'elemento sta a sinistra della linea, 0 al centro (metà per parte), −1 a destra.</summary>
     public void ChooseSide(int k)
     {
-        if (!SideChoosing || k is not (1 or -1)) return;
+        if (!SideChoosing || k is not (1 or 0 or -1)) return;
         SideChoosing = false; DraftChooseSide = false;
-        DraftForcedSide = k;
+        DraftCentered = k == 0; DraftForcedSide = k;
         ContinueAsElement();
     }
 
-    /// <summary>Anteprima dell'elemento per una delle due scelte (stesso verso di <see cref="ChooseSide"/>).</summary>
+    /// <summary>Anteprima dell'elemento per una delle tre scelte (stesso verso di <see cref="ChooseSide"/>).</summary>
     public List<V2>? SidePreview(int k)
     {
         var line = PL.Dedup(TracePts.ToList());
         if (line.Count < 2) return null;
         double w = DraftWidth;
-        List<V2> a = line, b = PL.OffsetProfile(line, _ => w, k, Array.Empty<double>(), 5);
+        List<V2> a = k == 0 ? PL.OffsetProfile(line, _ => w / 2, 1, Array.Empty<double>(), 5) : line;
+        var b = PL.OffsetProfile(line, _ => k == 0 ? w / 2 : w, k == 0 ? -1 : k, Array.Empty<double>(), 5);
         var poly = new List<V2>(a); poly.AddRange(Enumerable.Reverse(b));
         return poly;
     }

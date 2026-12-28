@@ -1024,11 +1024,11 @@ public partial class MapCanvas : Control
         {
             var arrows = SideArrows(ed);
             foreach (var (k, cc, un) in arrows) DrawArrowBadge(ctx, cc, un, _hoverSide == k);
-            if (arrows.Count == 2)
+            if (arrows.Count == 3)
             {
                 // l'indicazione accanto alle frecce, dalla parte in cui puntano
-                var un0 = arrows[0].un; var tp = new Point((arrows[0].c.X + arrows[1].c.X) / 2, (arrows[0].c.Y + arrows[1].c.Y) / 2) + un0 * 30;
-                const string hint = "Scegli da che parte della linea sta l'elemento";
+                var un0 = arrows[0].un; var tp = arrows[1].c + un0 * 30;
+                const string hint = "Scegli dove sta l'elemento: a sinistra, al centro o a destra della linea";
                 if (un0.X < -0.3) tp += new Vector(-hint.Length * 6.4, 0);
                 Label(ctx, tp + new Vector(0, -8), hint, TextBrush);
             }
@@ -1315,8 +1315,8 @@ public partial class MapCanvas : Control
     }
 
     /// <summary>
-    /// «Disegna tracciato regolare», dopo il secondo punto: due frecce oltre l'ultimo punto, nel verso del disegno. Quella a sinistra
-    /// mette l'elemento a sinistra della linea (+1), quella a destra a destra (−1).
+    /// «Disegna tracciato regolare», dopo il secondo punto: tre frecce oltre l'ultimo punto, nel verso del disegno. Quella a sinistra
+    /// mette l'elemento a sinistra della linea (+1), quella in mezzo al centro (0), quella a destra a destra (−1).
     /// </summary>
     List<(int k, Point c, Vector un)> SideArrows(Editor ed)
     {
@@ -1329,7 +1329,7 @@ public partial class MapCanvas : Control
         var un = len < 1e-3 ? new Vector(1, 0) : d / len;
         var left = new Vector(un.Y, -un.X);   // sullo schermo (y verso il basso): la sinistra di chi disegna
         var b0 = sp2 + un * 34;
-        foreach (var k in new[] { 1, -1 }) res.Add((k, b0 + left * (k * 20), un));
+        foreach (var k in new[] { 1, 0, -1 }) res.Add((k, b0 + left * (k * 36), un));
         return res;
     }
 

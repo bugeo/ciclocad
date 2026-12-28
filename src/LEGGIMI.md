@@ -163,10 +163,10 @@ e gli strumenti penna e testo.
      solo elemento. Dal primo poligono scelto si accende in alto, verde, **Conferma (n) poligoni selezionati**: premuto, ogni
      gruppo di parti diventa un elemento poligono del tipo scelto, come con *Crea elemento* dalla mappa. Se la scelta non va
      bene (per esempio le parti racchiudono un vuoto) il pulsante resta verde e al clic un avviso spiega il motivo. Esc o ✕ annullano.
-   - **Disegna tracciato regolare**: disegni un bordo dell'elemento e la larghezza è quella che imposti (es. un marciapiede
+   - **Disegna tracciato regolare**: disegni una linea, che è un bordo dell'elemento o il suo centro, e la larghezza è quella che imposti (es. un marciapiede
      lungo i muri, una ciclabile lungo un marciapiede). Clic sul primo e sul secondo punto; oltre il secondo punto compaiono
-     **due frecce** con la scritta «Scegli da che parte della linea sta l'elemento»: sinistra o destra, nel verso in cui
-     disegni. Passando con il mouse su una freccia si vede l'elemento in anteprima; un clic la sceglie e si prosegue col
+     **tre frecce** con la scritta «Scegli dove sta l'elemento: a sinistra, al centro o a destra della linea»: sinistra e
+     destra nel verso in cui disegni; al centro l'elemento sta metà per parte. Passando con il mouse su una freccia si vede l'elemento in anteprima; un clic la sceglie e si prosegue col
      disegno continuo. Backspace toglie il secondo punto, Esc annulla.
      - **Disegno continuo**: scelto il lato, l'elemento è già disegnato per intero, con la linea di mezzo e le vertebre, e si prosegue dall'ultima vertebra. I suoi
        tre nodi (linea di mezzo, bordo sinistro, bordo destro) restano sempre attivi, cerchiati in arancione: quello da cui stai
@@ -179,7 +179,7 @@ e gli strumenti penna e testo.
        i tre nodi dell'ultima vertebra sono cerchiati in arancione. Un clic su **uno dei nodi del tracciato** (non quelli
        dell'ultima vertebra) o sull'elemento stesso (dentro, sui bordi o sulla linea di mezzo) passa a *modifica linea*, con quel
        punto selezionato.
-     - **Bordo di riferimento**: finito il disegno, l'elemento ha una linea di mezzo con le vertebre e il bordo disegnato resta il
+     - **Bordo di riferimento**: scelta la sinistra o la destra, finito il disegno l'elemento ha una linea di mezzo con le vertebre e il bordo disegnato resta il
        **bordo di riferimento**. Ogni vertebra è agganciata col nodo che sta sul bordo disegnato (rosso): se quel punto è sul
        contorno di un altro elemento lo segue, altrimenti resta fermo dov'è. Così cambiando la larghezza il bordo
        disegnato non si sposta. Il bordo di riferimento fa anche da «lato marciapiede» per gli stalli dei parcheggi, la
@@ -188,7 +188,7 @@ e gli strumenti penna e testo.
      - **Vertebre**: in *Modifica la linea* ogni punto della linea di mezzo ha una **vertebra**: il punto stesso e **due nodi sui
        bordi** (rombi), uno per lato, collegati da un tratteggio. Trascinando uno dei tre nodi la vertebra si sposta tutta e la sua
        **larghezza resta fissa**: la larghezza si cambia solo nel riquadro (*Larghezza*) o con i *variatori di sezione*.
-       Ogni vertebra ha **un solo nodo di aggancio**: quello sul bordo di riferimento. Se un nodo di bordo, trascinato,
+       Ogni vertebra ha **un solo nodo di aggancio**: quello sul bordo di riferimento, o il punto di mezzo se l'elemento è disegnato al centro. Se un nodo di bordo, trascinato,
        si aggancia al contorno di un elemento o a una linea della mappa (muro, marciapiede esistente…), diventa lui il nodo di aggancio (il nodo agganciato è rosso dentro, gli altri
        bianchi): quando quell'elemento cambia, il
        bordo lo segue e la vertebra si sposta con la sua larghezza; se è agganciato alla mappa resta lì anche cambiando la
@@ -1061,7 +1061,7 @@ disegnati sono sempre nitidi.
   Se il file è in gradi (EPSG:4326) viene proiettato in metri locali e il DXF non è georiferito.
 - Ritaglio da riga di comando (prova): `CicloCAD --clip-test uscita.gpkg dbgt.gpkg zona.shp`
   (usa l'estensione dello shapefile come area).
-- Prove automatiche senza interfaccia: `CicloCAD --selftest [risultati.txt]` disegna tracciati (regolari con le due
+- Prove automatiche senza interfaccia: `CicloCAD --selftest [risultati.txt]` disegna tracciati (regolari con le tre
   frecce, vertebre e curve, calamita, affiancati, irregolari, conversioni), poligoni (chiusura, unione, calamita), salva e
   riapre, taglia ed esporta il DXF, e scrive una riga di misure per passo. Confrontando il file prima e dopo una modifica
   al codice si vede subito se qualcosa è cambiato.

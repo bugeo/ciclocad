@@ -658,7 +658,7 @@
                       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
                         <PathIcon Data="{StaticResource IconModeBorder}" Width="18" Height="18" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="Disegna tracciato regolare" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Disegni un bordo e scegli da che parte sta l'elemento: la larghezza è quella che imposti" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="Disegni una linea e scegli se l'elemento sta a sinistra, al centro o a destra: la larghezza è quella che imposti" FontSize="11.5" Opacity="0.78" TextWrapping="Wrap" Margin="0,2,0,0" />
                       </Grid>
                     </ToggleButton>
                     <ToggleButton x:Name="KindIrrBtn" Classes="choice" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,9">

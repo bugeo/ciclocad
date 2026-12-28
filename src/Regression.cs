@@ -36,7 +36,7 @@ public static partial class Regression
         void Run(string name, Action a0) { if (a.Length > 1 && !name.Contains(a[1])) return; try { a0(); } catch (Exception ex) { Log($"{name}: ECCEZIONE {ex.GetType().Name} {ex.Message}"); } }
 
         Run("1bordo", () => {
-            foreach (var k in new[] { 1, -1 })
+            foreach (var k in new[] { 1, 0, -1 })
             {
                 var ed = new Editor { Data = Data(), AutoCommit = true, FollowOn = true, SnapOn = true };
                 ed.StartDrawElement(ElementType.Marciapiede, false, false, 0, chooseSide: true);
@@ -77,20 +77,20 @@ public static partial class Regression
             List<V2> Closed(Element x) { var l = x.Inner.Concat(Enumerable.Reverse(x.Outer)).ToList(); l.Add(l[0]); return l; }
             Editor New() => new() { Data = new GpkgData(), AutoCommit = true, SnapOn = false };
             Project Reopen(Editor ed) { var p = ProjectFile.ToProject(ProjectFile.FromJson(ProjectFile.ToJson("x.ciclo", ed.Project, ed.Data)), ed.Data!.Origin); p.Regenerate(); return p; }
-            Editor Regular(int k, bool drop = false)
+            Editor Regular(int k)
             {
                 var ed = New();
                 ed.StartDrawElement(ElementType.Marciapiede, false, false, 0, chooseSide: true);
                 ed.TraceClick(new V2(0, 0), 0.3); ed.TraceClick(new V2(20, 0), 0.3);
-                ed.ChooseSide(0); if (!drop) Ok(ed.SideChoosing, "metà per parte non si può scegliere");
                 ed.ChooseSide(k); ed.ExtendClick(new V2(40, 5), 0.3); ed.FinishExtend();
                 ed.Selected = ed.Project.Elements[0];
                 return ed;
             }
-            foreach (var k in new[] { 1, -1 })
+            foreach (var k in new[] { 1, 0, -1 })
             {
                 Log($"lato {k}");
                 var ed = Regular(k); var e = ed.Selected!;
+                Ok(Math.Abs(PL.Project(e.Inner, new V2(5, 0)).Distance - (k == 0 ? e.Width / 2 : k == 1 ? e.Width : 0)) < 0.02 && e.Centered && e.RefSide == -k, "la linea disegnata è " + (k == 0 ? "il centro" : "un bordo"));
                 // vertebra: si sposta, la larghezza resta
                 ed.StartEditLine(); double w = e.WidthAt(20); int i = ed.EditEdge!.Anchors!.FindIndex(q => Math.Abs(q.X - 20) < 1);
                 ed.StartAxisSide(i, 1); ed.MoveAxisSide(new V2(20, 6), 0.3, true); ed.FinishEditLine();
@@ -103,12 +103,12 @@ public static partial class Regression
                 ed.ConvertSelectedToIrregular(); Ok(Editor.KindOf(e) == Editor.TrackKind.TwoBorders, "irregolare → irregolare: niente");
                 ed.ConvertSelectedToPolygon(); Ok(ed.Selected is { Mode: ElementMode.Polygon, Error: null } q2 && Math.Abs(q2.Metrics.Area - area) < 0.1, "irregolare → poligono");
                 ed.ConvertSelectedToIrregular(); Ok(ed.Selected is { Mode: ElementMode.Polygon }, "poligono → niente");
-                var e2 = Regular(k, true); e2.ConvertSelectedToPolygon(); Ok(e2.Selected is { Mode: ElementMode.Polygon, Error: null }, "regolare → poligono");
+                var e2 = Regular(k); e2.ConvertSelectedToPolygon(); Ok(e2.Selected is { Mode: ElementMode.Polygon, Error: null }, "regolare → poligono");
             }
             // un elemento affiancato, agganciato al bordo
             foreach (var poly in new[] { false, true })
             {
-            var v = Regular(1, true); v.AddAlongside(true); v.Selected = v.Project.Elements[0]; var b1 = v.Project.Elements[1]; double a1 = b1.Metrics.Area; var g1 = b1.Guide.ToList();
+            var v = Regular(1); v.AddAlongside(true); v.Selected = v.Project.Elements[0]; var b1 = v.Project.Elements[1]; double a1 = b1.Metrics.Area; var g1 = b1.Guide.ToList();
             if (poly) v.ConvertSelectedToPolygon(); else v.ConvertSelectedToIrregular();
             for (int n = 0; n < 3; n++) v.Project.Regenerate();
             Ok(v.Project.Elements.All(x => x.Error == null) && Math.Abs(b1.Metrics.Area - a1) < 0.1 && g1.Max(p => PL.Project(b1.Guide, p).Distance) < 0.02, (poly ? "in poligono" : "in irregolare") + ": l'elemento affiancato non si sposta");

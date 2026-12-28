@@ -43,11 +43,11 @@ public partial class Editor
         if (DrawingElement && AutoCommit && !DraftPolygon && !DraftTwoLines && DraftType != ElementType.FilareAlberi
             && TraceAuto.Count(a => !a) == 2)
         {
-            // «Disegna tracciato regolare»: con il secondo punto si sceglie, con le frecce, da che parte sta l'elemento
+            // «Disegna tracciato regolare»: con il secondo punto si sceglie, con le frecce, se l'elemento sta a sinistra, al centro o a destra
             if (DraftChooseSide)
             {
                 SideChoosing = true;
-                Message = "Scegli con le frecce da che parte della linea sta l'elemento.";
+                Message = "Scegli con le frecce se l'elemento sta a sinistra, al centro o a destra della linea.";
                 NotifyAll(); return;
             }
             ContinueAsElement(); return;
