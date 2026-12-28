@@ -814,7 +814,7 @@
                           <TextBox x:Name="DeltaPlusBox" Grid.Row="1" Grid.Column="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Di quanto può allargarsi: vuoto = quanto serve, 0 = non si può allargare" />
                         </Grid>
                         <CheckBox x:Name="StackOptionalCheck" Content="Opzionale" FontSize="12.5" ToolTip.Tip="Nei tratti in cui non c'è spazio per tutti gli elementi, questo viene soppresso (solo lì)" />
-                        <CheckBox x:Name="StackCushionCheck" Content="Cuscinetto" FontSize="12.5" ToolTip.Tip="Tracciato irregolare che riempie lo spazio tra gli elementi vicini. Gli altri restano tracciati regolari: dove il cuscinetto non basta si stringono con pochi variatori di sezione. Uno solo per stack" />
+                        <CheckBox x:Name="StackCushionCheck" Content="Cuscinetto" FontSize="12.5" ToolTip.Tip="Tracciato irregolare che riempie lo spazio tra gli elementi vicini. Gli altri restano tracciati regolari: dove il cuscinetto non basta si stringono con pochi variatori di sezione. Se sono più di uno, si dividono lo spazio in proporzione alle larghezze indicate" />
                         <TextBlock x:Name="StackItemWarn" TextWrapping="Wrap" FontSize="12" Foreground="#E0A030" IsVisible="False" />
                         <TextBlock x:Name="StackItemInfo" Classes="note" TextWrapping="Wrap" />
                         <Button x:Name="SelectStackBtn" Classes="wide" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Seleziona lo stack" />

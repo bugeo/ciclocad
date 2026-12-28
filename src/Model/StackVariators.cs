@@ -1,7 +1,7 @@
 namespace CicloCAD.Model;
 
 /// <summary>
-/// Stack con un cuscinetto: gli altri elementi sono tracciati regolari. Dove devono cambiare larghezza lo fanno con pochi
+/// Stack con uno o più cuscinetti: gli altri elementi sono tracciati regolari. Dove devono cambiare larghezza lo fanno con pochi
 /// variatori di sezione (tratti a larghezza costante e raccordi), e il cuscinetto prende quello che resta.
 /// </summary>
 public static class StackVariators
@@ -122,15 +122,16 @@ public static class StackVariators
     /// Dalle larghezze ideali del piano a quelle con i variatori. Il cuscinetto riempie quello che resta, nei suoi limiti; se non
     /// basta, lo spazio che manca o avanza resta segnalato.
     /// </summary>
-    public static void Apply(StackPlan plan, IReadOnlyList<StackRung> rungs, IReadOnlyList<StackItem> it, int cushion)
+    public static void Apply(StackPlan plan, IReadOnlyList<StackRung> rungs, IReadOnlyList<StackItem> it, IReadOnlyList<int> cushions)
     {
-        int n = it.Count, k = rungs.Count; if (k < 2 || n < 2) return;
+        int n = it.Count, k = rungs.Count; if (k < 2 || cushions.Count == 0 || cushions.Count >= n) return;   // tutti cuscinetti: nessuno ha bisogno di variatori
         var s = rungs.Select(r => r.S).ToList();
-        var c = it[cushion]; double others = n - 1;
+        var isC = new bool[n]; foreach (int i in cushions) isC[i] = true;
+        var c = cushions.Select(i => it[i]).ToList(); double cLo = c.Sum(x => x.Lo), cHi = c.Sum(x => x.Hi), others = n - c.Count; var xc = new double[c.Count];
         // quanto ogni elemento può allargarsi o stringersi in più, a spese del cuscinetto
         var up = new double[k]; var down = new double[k];
-        for (int j = 0; j < k; j++) { up[j] = Math.Max(0, plan.W[cushion, j] - c.Lo) / others; down[j] = Math.Max(0, c.Hi - plan.W[cushion, j]) / others; }
-        // con un cuscinetto che non può cedere nulla, pochi variatori non bastano a riempire tutto: meglio un po' di spazio che avanza
+        for (int j = 0; j < k; j++) { double w = cushions.Sum(i => plan.W[i, j]); up[j] = Math.Max(0, w - cLo) / others; down[j] = Math.Max(0, cHi - w) / others; }
+        // con cuscinetti che non possono cedere nulla, pochi variatori non bastano a riempire tutto: meglio un po' di spazio che avanza
         var tight = Enumerable.Range(0, k).Select(j => up[j] * others < 0.1).ToArray();
         var upNew = (double[])up.Clone(); var downNew = (double[])down.Clone();
         double Full(int i, int j) => plan.Cut[i, j] < 1 - 1e-9 ? plan.W[i, j] / (1 - plan.Cut[i, j]) : it[i].W;
@@ -143,7 +144,7 @@ public static class StackVariators
             var w = new double[n, k]; var gap = new double[k]; var nodes = new List<(int, double)>?[n];
             for (int i = 0; i < n; i++)
             {
-                if (i == cushion) continue;
+                if (isC[i]) continue;
                 var all = nodes[i] = new(); var id = ideal[i]; var x = it[i];
                 for (int j = 0; j < k; j++)
                 {
@@ -158,8 +159,9 @@ public static class StackVariators
             double Extra(int j) => gap[j] > 0 && tight[j] ? 0 : Math.Abs(gap[j]) - Math.Abs(gap0[j]);
             for (int j = 0; j < k; j++)
             {
-                double left = rungs[j].W; for (int i = 0; i < n; i++) if (i != cushion) left -= w[i, j];
-                w[cushion, j] = Math.Clamp(left, c.Lo, c.Hi); gap[j] = left - w[cushion, j];
+                double left = rungs[j].W; for (int i = 0; i < n; i++) if (!isC[i]) left -= w[i, j];
+                // più cuscinetti si dividono lo spazio in proporzione alle larghezze indicate, ognuno nei suoi limiti
+                gap[j] = StackCalc.Solve(left, c, xc); for (int q = 0; q < c.Count; q++) w[cushions[q], j] = xc[q];
                 if (Math.Abs(gap[j]) < 1e-9) gap[j] = 0;
                 worst = Math.Max(worst, Extra(j));
             }

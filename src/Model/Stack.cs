@@ -335,8 +335,8 @@ public static class StackCalc
                 for (int q = 0; q < idx.Count; q++) res.W[idx[q], j] += w * x[q];
             }
         for (int t = 0; t < m; t++) for (int j = 0; j < k; j++) res.Cut[order[t], j] = s[t, j];
-        int cu = Enumerable.Range(0, n).Where(i => it[i].Cushion && !it[i].Opt).Append(-1).First();
-        if (cu >= 0 && variators) StackVariators.Apply(res, rungs, it, cu);
+        var cu = Enumerable.Range(0, n).Where(i => it[i].Cushion && !it[i].Opt).ToList();
+        if (variators) StackVariators.Apply(res, rungs, it, cu);
         for (int i = 0; i < n; i++)
         {
             double mn = double.MaxValue, mx = 0, len = 0;
@@ -361,8 +361,7 @@ public static class StackCalc
         for (int i = 0; i < R.Count; i++) R[i].StackIndex = i;
         var all = L.Concat(Enumerable.Reverse(R)).ToList();   // da sinistra a destra, come nel popup
         foreach (var c in all) c.Group = stack.Group;
-        // un cuscinetto solo, e sempre presente: è lui che riempie lo spazio lasciato dagli altri
-        foreach (var c in all.Where(c => c.Cushion).Skip(1)) c.Cushion = false;
+        // i cuscinetti ci sono sempre: sono loro che riempiono lo spazio lasciato dagli altri
         foreach (var c in all.Where(c => c.Cushion)) c.Optional = false;
         if (stack.Error != null || stack.Inner.Count < 2 || stack.Outer.Count < 2)
         {

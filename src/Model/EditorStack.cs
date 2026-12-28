@@ -104,7 +104,7 @@ public partial class Editor
     }
 
     /// <summary>Spazio che avanza con un cuscinetto: è lui che non può allargarsi abbastanza.</summary>
-    public const string CushionHint = "Il cuscinetto non può allargarsi abbastanza: aumenta il suo delta + o lascialo vuoto.";
+    public const string CushionHint = "I cuscinetti non possono allargarsi abbastanza: aumenta il loro delta + o lascialo vuoto.";
 
     /// <summary>Imposta larghezze e delta di tutti gli elementi dello stack e lo ottimizza (o torna alle larghezze indicate).</summary>
     public void ApplyStack(Element stack, IEnumerable<(int id, double w, double? minus, double? plus)> values, bool optimize) =>
@@ -150,8 +150,8 @@ public partial class Editor
     public void SetSelectedCushion(bool on)
     {
         if (Selected is not { InStack: true } e || e.Cushion == on) return;
-        // uno solo per stack, e non può essere anche opzionale
-        if (on) { foreach (var o in Project.Elements.Where(x => x.StackId == e.StackId)) o.Cushion = false; e.Optional = false; }
+        // non può essere anche opzionale
+        if (on) e.Optional = false;
         e.Cushion = on;
         Project.Regenerate();
         Message = CurrentStack is { } s && StackProblem(s) is { } why ? $"{s.Name}: {why}" : "";

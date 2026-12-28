@@ -309,14 +309,14 @@ public static partial class Regression
             log("stack: variatori accanto al cuscinetto");
             // a caso: limiti, somma, larghezze tonde, pochi variatori, e mai più spazio mancante di quanto ne manca stringendo tutto
             var rnd = new Random(33); bool lim = true, sum = true, round = true, gap = true; int most = 0; double worst = 0;
-            for (int q = 0; q < 150; q++)
+            for (int q = 0; q < 200; q++)
             {
-                int n = rnd.Next(2, 7), cu = rnd.Next(n); double? D() => rnd.Next(3) switch { 0 => null, 1 => 0, _ => Math.Round(rnd.NextDouble() * 2, 2) };
-                var a = Enumerable.Range(0, n).Select(i => StackItem.Of(Math.Round(0.5 + rnd.NextDouble() * 5, 2), D(), i == cu ? 0.5 + rnd.NextDouble() * 2 : D(), i != cu && rnd.Next(4) == 0, 0.5 + rnd.Next(5) * 0.25, i == cu)).ToList();
+                int n = rnd.Next(2, 7), cu = rnd.Next(n), cv = q % 2 == 0 ? cu : rnd.Next(n); double? D() => rnd.Next(3) switch { 0 => null, 1 => 0, _ => Math.Round(rnd.NextDouble() * 2, 2) };
+                var a = Enumerable.Range(0, n).Select(i => StackItem.Of(Math.Round(0.5 + rnd.NextDouble() * 5, 2), D(), i == cu ? 0.5 + rnd.NextDouble() * 2 : D(), i != cu && i != cv && rnd.Next(4) == 0, 0.5 + rnd.Next(5) * 0.25, i == cu || i == cv)).ToList();
                 double S = a.Sum(z => z.W), f = 0.01 + rnd.NextDouble() * 0.01;
                 var ly = new StackLayout { Length = 199.5 }; for (int i = 0; i < 400; i++) { double w = S * (1.0 + 0.2 * Math.Sin(i * f + q)); ly.Rungs.Add(new StackRung(new V2(i * 0.5, 0), new V2(i * 0.5, w), w, i * 0.5)); }
                 var pl = StackCalc.Plan(ly, a, true); var id = StackCalc.Plan(ly, a, true, false);
-                for (int i = 0; i < n; i++) if (i != cu && !a[i].Opt)
+                for (int i = 0; i < n; i++) if (!a[i].Cushion && !a[i].Opt)
                 {
                     most = Math.Max(most, pl.Changes(i, a[i].W));
                     round &= pl.Nodes[i]!.All(z => new[] { a[i].W, a[i].Lo, a[i].Hi }.Any(v => Math.Abs(v - z.w) < 1e-6) || Math.Abs(z.w / 0.05 - Math.Round(z.w / 0.05)) < 1e-6);
@@ -346,7 +346,11 @@ public static partial class Regression
                 string js = ProjectFile.ToJson("x", ed.Project, ed.Data); Ok(!js.Contains("\"Variators\": [") && !js.Contains("\"Variators\":["), "nel file non si scrivono");
                 var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate(); Ok(p2.Find(k[1].Id)!.Variators.Count == k[1].Variators.Count && ProjectFile.ToJson("x", p2, ed.Data) == js, "riaperto uguale");
                 ed.Selected = k[1]; Ok(!ed.CanAddVariator && ed.HitVarHandle(ed.VarHandle(k[1], 0, true), 1) == null, "i variatori dello stack non si toccano a mano");
-                ed.Selected = k[0]; ed.SetSelectedCushion(true); Ok(k[0].Cushion && !k[2].Cushion && k[0].IsIrregular && !k[2].IsIrregular, "un cuscinetto solo"); Full(ed, s, "altro cuscinetto");
+                ed.Selected = k[0]; ed.SetSelectedCushion(true); Ok(k[0].Cushion && k[2].Cushion && k[0].IsIrregular && k[2].IsIrregular && !k[1].IsIrregular && !k[3].IsIrregular, "due cuscinetti"); Full(ed, s, "due cuscinetti"); Deltas(ed, s, "due cuscinetti");
+                Ok(Math.Abs(k[0].Metrics.WMax - k[2].Metrics.WMax) < 0.02, "stessa larghezza indicata: si allargano uguale");
+                ed.Selected = k[1]; ed.SetSelectedCushion(true); Full(ed, s, "due cuscinetti vicini e uno staccato"); ed.Selected = k[3]; ed.SetSelectedCushion(true); Full(ed, s, "tutti cuscinetti"); Ok(k.All(e => e.IsIrregular && e.Variators.Count == 0), "tutti cuscinetti: tutti irregolari");
+                js = ProjectFile.ToJson("x", ed.Project, ed.Data); p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate(); Ok(k.All(e => p2.Find(e.Id)!.Cushion) && ProjectFile.ToJson("x", p2, ed.Data) == js, "più cuscinetti salvati");
+                foreach (int z in new[] { 1, 2, 3 }) { ed.Selected = k[z]; ed.SetSelectedCushion(false); }
                 ed.Selected = k[0]; ed.SetSelectedOptional(true); Ok(!k[0].Cushion && k[0].Optional, "opzionale: non è più cuscinetto"); Full(ed, s, "senza cuscinetto");
                 Ok(k.All(e => e.Variators.Count == 0), "senza cuscinetto niente variatori");
             }

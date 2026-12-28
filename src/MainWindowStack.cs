@@ -252,9 +252,9 @@ public partial class MainWindow
             q.Opt = new CheckBox { IsChecked = e?.Optional ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
             ToolTip.SetTip(q.Opt, "Dove non c'è spazio per tutti, questo elemento viene soppresso (solo in quel tratto)");
             q.Cus = new CheckBox { IsChecked = e?.Cushion ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
-            ToolTip.SetTip(q.Cus, "Tracciato irregolare che riempie lo spazio tra i vicini. Gli altri restano regolari e, dove non basta, si stringono con pochi variatori di sezione. Uno solo per stack");
-            // uno solo per stack, e non può essere anche opzionale
-            q.Cus.IsCheckedChanged += (_, _) => { if (q.Cus.IsChecked != true) return; q.Opt.IsChecked = false; foreach (var o in rows) if (o != q) o.Cus.IsChecked = false; };
+            ToolTip.SetTip(q.Cus, "Tracciato irregolare che riempie lo spazio tra i vicini. Gli altri restano regolari e, dove non basta, si stringono con pochi variatori di sezione. Se sono più di uno, si dividono lo spazio in proporzione alle larghezze indicate");
+            // non può essere anche opzionale
+            q.Cus.IsCheckedChanged += (_, _) => { if (q.Cus.IsChecked == true) q.Opt.IsChecked = false; };
             q.Opt.IsCheckedChanged += (_, _) => { if (q.Opt.IsChecked == true) q.Cus.IsChecked = false; };
             q.Res = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, FontWeight = FontWeight.SemiBold };
             q.Title = new StackPanel
@@ -398,7 +398,7 @@ public partial class MainWindow
         page.Children.Add(strip);
         page.Children.Add(new ScrollViewer { MaxHeight = 480, Content = table });
         page.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Res("TextSecondary"), FontSize = 12,
-            Text = "Delta − vuoto = si stringe fino al minimo del tipo. Delta + vuoto = si allarga quanto serve. 0 = in quella direzione non cambia.\nOpzionale = sparisce solo nei tratti in cui non ci stanno tutti nemmeno stretti al massimo.\nCuscinetto = uno solo, riempie lo spazio tra gli altri: loro restano alla larghezza indicata finché basta, poi cambiano con pochi variatori." });
+            Text = "Delta − vuoto = si stringe fino al minimo del tipo. Delta + vuoto = si allarga quanto serve. 0 = in quella direzione non cambia.\nOpzionale = sparisce solo nei tratti in cui non ci stanno tutti nemmeno stretti al massimo.\nCuscinetto = riempie lo spazio tra gli altri (più cuscinetti se lo dividono in proporzione alle larghezze): gli altri restano alla larghezza indicata finché basta, poi cambiano con pochi variatori." });
         page.Children.Add(msg); page.Children.Add(warn); page.Children.Add(foot);
         dlg.Content = new Border { Padding = new Thickness(24, 20), Child = new Panel { Children = { page, pickPage } } };
         foreach (var e in kids) rows.Add(NewRow(e, e.Type));
