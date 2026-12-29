@@ -849,18 +849,20 @@ public partial class MapCanvas : Control
                 ctx.DrawGeometry(f, P(s, 1.5, new DashStyle(new double[] { 3, 2 }, 0), PenLineCap.Flat), Line(pv.Polygon, true, true));
             }
 
+            // la linea di mezzo si vede solo negli elementi selezionati (quindi mai nel PDF)
+            bool Chosen(Element e) => !Print && (ed.Selected?.Real == e || ed.GroupSel.Contains(e));
             foreach (var e in ed.Project.Edges)
             {
                 if (e.Points.Count < 2 || !ed.Project.IsShown(e)) continue;
                 if (e.Owner == -1) ctx.DrawGeometry(null, P(RoadEdge, 2.6), Line(e.Points));          // bordo strada dei progetti precedenti
                 else if (e.Owner == -2) ctx.DrawGeometry(null, P(SelBrush, 2.2), Line(e.Points));     // linea appena disegnata
-                else if (ed.Project.Find(e.Owner) is { Centered: true })                                // interasse
+                else if (ed.Project.Find(e.Owner) is { Centered: true } ce && Chosen(ce))              // interasse
                     ctx.DrawGeometry(null, P(RoadEdge, 1.1, new DashStyle(new double[] { 6, 4 }, 0), PenLineCap.Flat), Line(e.Points));
             }
 
             // tracciati irregolari: linea mediana
             foreach (var e in ed.Project.Shown)
-                if (e.Median is { Count: >= 2 } md) ctx.DrawGeometry(null, P(RoadEdge, 1.1, new DashStyle(new double[] { 6, 4 }, 0), PenLineCap.Flat), Line(md));
+                if (Chosen(e) && e.Median is { Count: >= 2 } md) ctx.DrawGeometry(null, P(RoadEdge, 1.1, new DashStyle(new double[] { 6, 4 }, 0), PenLineCap.Flat), Line(md));
 
             if (!Print) {
             // Tratto evidenziato

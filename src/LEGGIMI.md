@@ -227,8 +227,8 @@ e gli strumenti penna e testo.
      elemento (o alla stessa linea della mappa), a metà del tratto compare la calamita; un clic e il tratto segue quel
      contorno (spigoli compresi) anche quando cambia, la calamita barrata lo riporta dritto. Esc durante il disegno annulla tutte e due.
 
-     **Linea mediana**: ogni tracciato irregolare mostra a tratteggio la linea che sta in ogni punto alla stessa distanza dai
-     due bordi, come l'interasse dei regolari (anche nel PDF e nel DXF, layer `CD_INTERASSI`). Si aggiorna da sola.
+     **Linea mediana**: un tracciato irregolare selezionato mostra a tratteggio la linea che sta in ogni punto alla stessa distanza dai
+     due bordi, come l'interasse dei regolari. Sulla mappa si vede solo negli elementi selezionati e nel PDF non c'è; nel DXF è sul layer `CD_INTERASSI`.
      **Larghezza minima** (nel riquadro dell'elemento, scheda *Disegna*): la larghezza che deve esserci in ogni punto. Vuota vale il
      minimo del tipo (per esempio 1,50 m per un marciapiede), 0 spegne il controllo. Dove l'elemento è più stretto i
      bordi diventano rossi, sulla mappa si legge la misura nel punto più stretto e il nome nell'elenco ha il segno ⚠. Il programma avvisa, ma
