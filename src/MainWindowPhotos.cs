@@ -94,7 +94,7 @@ public partial class MainWindow
         v.CloseRequested += ClosePhotoView;
         PhotoHost.Child = v;
         PhotoHost.IsVisible = true;
-        LeftColumn.IsVisible = false;   // il fotoinserimento prende tutta la larghezza
+        ApplyLeftColumn();   // il fotoinserimento prende tutta la larghezza
         MainStatusBar.IsVisible = false; // e non serve la riga di stato
         _photoSig = ""; UpdatePhotoList(); UpdateState();
         await v.OpenPhoto(r.Path);
@@ -107,7 +107,7 @@ public partial class MainWindow
         if (_photoView == null) return;
         var r = _photoRef;
         PhotoHost.Child = null; PhotoHost.IsVisible = false;
-        LeftColumn.IsVisible = true;
+        ApplyLeftColumn();
         MainStatusBar.IsVisible = true;
         _photoView = null; _photoRef = null;
         if (r != null && _ed.Data != null) ProjectFile.RefreshPhoto(r, _ed.Data.Origin);
@@ -140,6 +140,6 @@ public partial class MainWindow
             foreach (var sc in _ed.Project.Sections) { yield return sc.A; yield return sc.B; }
         }
         double right = RightPanel.IsVisible ? RightPanel.Bounds.Width + 24 : 16;
-        if (!Map.FitPoints(Pts(), new Avalonia.Thickness(16, 64, right, 64))) Map.ZoomTo(_ed.Extent());
+        if (!Map.FitPoints(Pts(), new Avalonia.Thickness(16 + LeftSpace, 64, right, 64))) Map.ZoomTo(_ed.Extent());
     }
 }

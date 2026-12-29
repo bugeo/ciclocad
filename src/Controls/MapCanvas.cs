@@ -278,7 +278,9 @@ public partial class MapCanvas : Control
         double w0 = Math.Max(b.MaxX - b.MinX, 1), h0 = Math.Max(b.MaxY - b.MinY, 1);
         // ingombro del riquadro ruotato
         double w = Math.Abs(w0 * Cos) + Math.Abs(h0 * Sin), h = Math.Abs(w0 * Sin) + Math.Abs(h0 * Cos);
-        _s = Math.Min(Bounds.Width / w, Bounds.Height / h) * 0.9;
+        double left = Math.Min(Covered.Left, Bounds.Width / 2);   // al centro della parte non coperta dalla colonna di sinistra
+        _s = Math.Min((Bounds.Width - left) / w, Bounds.Height / h) * 0.9;
+        _cx -= left / 2 / _s * Cos; _cy += left / 2 / _s * Sin;
         InvalidateVisual();
     }
 
@@ -1539,7 +1541,7 @@ public partial class MapCanvas : Control
         double mag = Math.Pow(10, Math.Floor(Math.Log10(target)));
         double len = new[] { 1, 2, 5, 10 }.Select(k => k * mag).Last(v => v <= target * 1.0001);
         double px = len * _s;
-        var o = new Point(16, Bounds.Height - 22 - ScaleBarLift);
+        var o = new Point(16 + Covered.Left, Bounds.Height - 22 - ScaleBarLift);
         if (HasWebLayers && !Print) ctx.DrawRectangle(ScaleBg, null, new Rect(o.X - 8, o.Y - 12, px + 64, 22), 4, 4);   // leggibile sopra le foto
         var pen = new Pen(TextBrush, 2);
         ctx.DrawLine(pen, o, o + new Vector(px, 0));

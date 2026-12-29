@@ -81,9 +81,10 @@ public partial class MainWindow : Window
         foreach (var tb in new[] { GroupSearch, PhotoSearch, SectionSearch, ElemSearch })
             tb.TextChanged += (_, _) => UpdatePanels();
         LeftTabs.SelectionChanged += (_, _) => { if (!_updating && LeftTabs.SelectedIndex >= 0 && LeftTabs.SelectedIndex != _leftTab) SetLeftTab(LeftTabs.SelectedIndex); };
+        InitLeftColumn();
         NewGroupBtn.Click += (_, _) => { _editGroupId = _ed.NewGroup().Id; _groupSig = ""; };
         SaveGroupBtn.Click += (_, _) => { if (_ed.FindGroup(_ed.AssignGroup) is { } sg) _ed.ToggleAssign(sg); Map.Focus(); };
-        NewGroupFromSelBtn.Click += (_, _) => { _leftTab = 0; _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; };
+        NewGroupFromSelBtn.Click += (_, _) => { _leftTab = 0; _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; OpenLeftColumn(); };
         MergeBtn.Click += async (_, _) => { if (_ed.JoinBlocker() is { } why) await ShowAlert("Non si possono unire", why); else _ed.StartJoin(); Map.Focus(); };
         // «Congiungi»: come Aggiungi › Intersezione, con i tracciati già scelti
         ConnectBtn.Click += (_, _) => { _chosenType = ElementType.Intersezione; _typeChosen = true; _kind = 4; _drawStarted = true; _ed.StartConnect(); OpenAddPanelForJunction(); Map.Focus(); };
@@ -828,8 +829,9 @@ public partial class MainWindow : Window
             if (_startOverlay && !ReferenceEquals(_ed.Data, _overlayData)) CloseStartOverlay();   // aperto il nuovo progetto
             StartCard.IsVisible = !hasData || _startOverlay;
             // senza progetto: niente colonna di sinistra né barra in fondo, la schermata iniziale al centro della finestra
-            if (!hasData && !_noDataChrome) { _noDataChrome = true; LeftColumn.IsVisible = false; MainStatusBar.IsVisible = false; ShowStartBg(true); }
-            else if (hasData && _noDataChrome) { _noDataChrome = false; LeftColumn.IsVisible = true; MainStatusBar.IsVisible = true; ShowStartBg(false); }
+            if (!hasData && !_noDataChrome) { _noDataChrome = true; MainStatusBar.IsVisible = false; ShowStartBg(true); }
+            else if (hasData && _noDataChrome) { _noDataChrome = false; MainStatusBar.IsVisible = true; ShowStartBg(false); }
+            ApplyLeftColumn();
             StartVeil.IsVisible = _startOverlay;
             if (hasData && !_startOverlay && (StartClipsPage.IsVisible || StartNewPage.IsVisible || StartComunePage.IsVisible || StartUploadPage.IsVisible)) ShowStartPage(false);
             if (!hasData) UpdateRecentList();
@@ -1104,7 +1106,7 @@ public partial class MainWindow : Window
             RightPanel.HorizontalAlignment = centerAdd ? Avalonia.Layout.HorizontalAlignment.Center : Avalonia.Layout.HorizontalAlignment.Right;
             RightPanel.VerticalAlignment = centerAdd ? Avalonia.Layout.VerticalAlignment.Center : Avalonia.Layout.VerticalAlignment.Stretch;
             RightPanel.Margin = centerAdd ? new Avalonia.Thickness(0, 12, 0, 64) : new Avalonia.Thickness(0, 12, 12, 64);
-            Map.Covered = new Avalonia.Thickness(0, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, 64);
+            Map.Covered = new Avalonia.Thickness(LeftSpace, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, 64);
             RightPanel.Width = centerAdd && TypeList.IsVisible ? 760 : 360;   // l'elenco di «Aggiungi» ha nomi lunghi
             UpdateState();
             NoteTools.IsVisible = hasData;

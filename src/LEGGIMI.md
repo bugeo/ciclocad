@@ -78,7 +78,10 @@ In alto ci sono i menu: **File** (Nuovo progetto, Apri progetto, Progetti recent
 **Esporta** (DXF, 3D, CSV, PDF) e **Visualizza** (*Etichette con i nomi degli elementi*
 sulla mappa, attive o no; DXF con o senza contesto, con o senza etichette). Il riquadro con la **cornice verde** è quello su cui agire adesso (stessi colori e stessa
 guida di SpeedVision). A sinistra ci sono le schede **Gruppi (n) · Foto ins. (n) · Sezioni (n) · Elementi (n)** e, in fondo alla colonna, i **Livelli** (tra
-parentesi quante voci ci sono; si vede un riquadro alla volta). I riquadri per
+parentesi quante voci ci sono; si vede un riquadro alla volta). La **puntina** nell'angolo in alto a destra della colonna la tiene
+aperta. Senza puntina la colonna si riduce a una striscia con i nomi delle quattro schede: un clic su un nome la apre,
+un clic fuori la richiude. La colonna sta sopra la mappa: quando si apre o si chiude la mappa resta ferma. La prima volta la puntina è spenta se lo schermo è sotto i 15 pollici e accesa negli altri
+casi (anche quando il programma non riesce a sapere la misura dello schermo); poi vale l'ultima scelta fatta. Finché i livelli non sono confermati la colonna resta aperta. I riquadri per
 aggiungere o modificare un elemento compaiono a destra, sopra la mappa, solo quando servono: la mappa
 resta sempre a tutta larghezza. La scelta del tipo e della modalità di *+ Elemento* si apre al centro; quando si
 comincia a disegnare il riquadro torna a destra. In fondo alla colonna di sinistra c'è sempre lo **stato** della
