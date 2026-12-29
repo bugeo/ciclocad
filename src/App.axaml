@@ -170,6 +170,11 @@
     <Style Selector="Button:disabled">
       <Setter Property="Opacity" Value="0.5" />
     </Style>
+    <!-- casella con un valore che non va -->
+    <Style Selector="TextBox.bad /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#FF6E2226" />
+      <Setter Property="BorderBrush" Value="#FFE5484D" />
+    </Style>
     <!-- riquadri che galleggiano sopra la mappa: fondo pieno e ombra -->
     <Style Selector="Border.floating Border.card">
       <Setter Property="Background" Value="#FF262B33" />

@@ -364,7 +364,7 @@
             <TextBlock Text="Elimina ultimo punto" VerticalAlignment="Center" FontSize="13.5" />
           </StackPanel>
         </Button>
-        <Button x:Name="MapOptimizeBtn" Classes="mapbtn" Content="Ottimizza" IsVisible="False" Padding="14,9" FontSize="13.5" ToolTip.Tip="Larghezze e delta di tutti gli elementi dello stack, e adattamento allo spazio disponibile" />
+        <Button x:Name="MapOptimizeBtn" Classes="mapbtn" Content="Ottimizza" IsVisible="False" Padding="14,9" FontSize="13.5" ToolTip.Tip="Larghezze, minimi e massimi di tutti gli elementi dello stack, con l'anteprima sulla mappa" />
         <ToggleButton x:Name="CutBtn" Classes="maptool" IsVisible="False" Padding="14,9" ToolTip.Tip="Cutter: due clic sulla mappa, da una parte all'altra dell'elemento selezionato, per tagliarlo in due">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon Data="M-0.10,19.85 L8.67,11.09 L12.91,15.33 L4.15,24.10 Z M9.66,11.23 L11.99,8.89 L14.68,11.58 L12.35,13.91 Z M12.35,8.54 L14.68,6.21 L17.37,8.89 L15.04,11.23 Z M15.04,5.85 L18.57,2.32 L17.72,8.54 Z" Width="15" Height="15" />
@@ -861,13 +861,13 @@
                         <TextBlock x:Name="MinCheckText" FontSize="12" TextWrapping="Wrap" />
                       </StackPanel>
 
-                      <!-- elemento di uno stack: di quanto può cambiare larghezza (vuoto = libero, 0 = bloccato) -->
+                      <!-- elemento di uno stack: tra quali larghezze può stare -->
                       <StackPanel x:Name="StackItemPanel" Spacing="6" IsVisible="False">
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
-                          <TextBlock Classes="k" Text="Delta − (m)" />
-                          <TextBlock Grid.Column="1" Classes="k" Text="Delta + (m)" />
-                          <TextBox x:Name="DeltaMinusBox" Grid.Row="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Di quanto può restringersi: vuoto = fino al minimo del tipo, 0 = non si può comprimere" />
-                          <TextBox x:Name="DeltaPlusBox" Grid.Row="1" Grid.Column="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Di quanto può allargarsi: vuoto = quanto serve, 0 = non si può allargare" />
+                          <TextBlock Classes="k" Text="Min (m)" />
+                          <TextBlock Grid.Column="1" Classes="k" Text="Max (m)" />
+                          <TextBox x:Name="StackMinBox" Grid.Row="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Larghezza minima consentita: vuoto = il minimo del tipo. Rossa se è più piccola di quel minimo. Min e Max uguali alla larghezza = larghezza costante" />
+                          <TextBox x:Name="StackMaxBox" Grid.Row="1" Grid.Column="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Larghezza massima consentita: vuoto = quanto serve" />
                         </Grid>
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
                           <TextBlock Classes="k" Text="All'inizio dello stack (m)" TextWrapping="Wrap" />
@@ -876,7 +876,7 @@
                           <TextBox x:Name="StackEndBox" Grid.Row="1" Grid.Column="1" FontSize="12" PlaceholderText="libera" HorizontalContentAlignment="Center" ToolTip.Tip="Larghezza esatta alla fine dello stack (la scritta «fine» sulla mappa quando è selezionato): vuoto = quella che viene" />
                         </Grid>
                         <CheckBox x:Name="StackOptionalCheck" Content="Opzionale" FontSize="12.5" ToolTip.Tip="Nei tratti in cui non c'è spazio per tutti gli elementi, questo viene soppresso (solo lì)" />
-                        <CheckBox x:Name="StackCushionCheck" Content="Cuscinetto" FontSize="12.5" ToolTip.Tip="Tracciato irregolare che riempie lo spazio tra gli elementi vicini. Gli altri restano tracciati regolari: dove il cuscinetto non basta si stringono con pochi variatori di sezione. Se sono più di uno, si dividono lo spazio in proporzione alle larghezze indicate" />
+                        <CheckBox x:Name="StackCushionCheck" Content="Cuscinetto" FontSize="12.5" ToolTip.Tip="Tracciato irregolare che riempie lo spazio tra gli elementi vicini. Gli altri restano tracciati regolari: dove il cuscinetto non basta si stringono con pochi variatori di sezione. Se sono più di uno, si dividono lo spazio in proporzione alle larghezze indicate. Se la larghezza è costante non cambia: lo spazio che resta è vuoto, ai suoi due lati" />
                         <CheckBox x:Name="StackStraightCheck" Content="Dritto" FontSize="12.5" ToolTip.Tip="L'elemento non segue le irregolarità dei bordi: resta una linea sola da un capo all'altro dello stack, e si adattano gli altri (prima i cuscinetti). Dove lo spazio non lo permette fa meno pieghe possibile" />
                         <TextBlock x:Name="StackItemWarn" TextWrapping="Wrap" FontSize="12" Foreground="#E0A030" IsVisible="False" />
                         <TextBlock x:Name="StackItemInfo" Classes="note" TextWrapping="Wrap" />

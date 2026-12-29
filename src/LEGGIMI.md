@@ -232,7 +232,7 @@ e gli strumenti penna e testo.
      **Larghezza minima** (nel riquadro dell'elemento, scheda *Disegna*): la larghezza che deve esserci in ogni punto. Vuota vale il
      minimo del tipo (per esempio 1,50 m per un marciapiede), 0 spegne il controllo. Dove l'elemento è più stretto i
      bordi diventano rossi, sulla mappa si legge la misura nel punto più stretto e il nome nell'elenco ha il segno ⚠. Il programma avvisa, ma
-     non sposta i bordi. La larghezza è la distanza più breve tra un bordo e l'altro. Negli stack valgono invece i minimi per tipo e i delta.
+     non sposta i bordi. La larghezza è la distanza più breve tra un bordo e l'altro. Negli stack valgono invece i minimi per tipo, il Min e il Max di ogni elemento.
 
    **Trasforma in** (riquadro dell'elemento, scheda *Disegna*): le conversioni vanno in un verso solo.
    - Un **tracciato regolare** diventa **irregolare** o **poligono**.
@@ -409,29 +409,37 @@ numero) e **Info** (estensione, superficie e larghezze).
   degli elementi vicini, o dello stack se è il primo o l'ultimo, e riempie lo spazio che resta. Più cuscinetti si dividono quello
   spazio **in proporzione alle larghezze indicate**: con 2 m e 1 m, il primo è largo il doppio del secondo. Se uno arriva al
   suo minimo o massimo si ferma, e continuano gli altri. Tra due cuscinetti vicini il bordo in comune lo mette lo stack con questa regola.
-  Gli altri sono **tracciati regolari**: tengono la larghezza indicata finché i cuscinetti bastano. Quando sono al minimo e manca spazio si stringono entro i loro delta, con pochi
+  Gli altri sono **tracciati regolari**: tengono la larghezza indicata finché i cuscinetti bastano. Quando sono al minimo e manca spazio si stringono fino al loro Min, con pochi
   **variatori di sezione** che lo stack calcola da sé: larghezze tonde a 5 cm, raccordi lunghi di norma almeno 5 volte il cambio
   di larghezza, e un variatore in più solo se cambia almeno 4 m² di superficie (o se senza mancherebbe spazio). Si leggono nella
   scheda *Variatori*, ma non si modificano a mano. Allo stesso modo si allargano se i cuscinetti sono al massimo; se i cuscinetti hanno
-  i delta quasi bloccati può avanzare dello spazio, che resta segnalato. In uno stack ottimizzato **senza cuscinetti** nessuno
+  il Max vicino alla larghezza può avanzare dello spazio, che resta segnalato. In uno stack ottimizzato **senza cuscinetti** nessuno
   prende il resto: gli elementi si dividono lo spazio punto per punto, e quelli che cambiano larghezza sono tracciati irregolari.
+- **Anteprima di *Ottimizza***: mentre cambi i dati nel popup lo stack sulla mappa si aggiorna subito. **Conferma** tiene i cambiamenti (un solo
+  passo per Ctrl+Z); chiudendo con *Annulla*, Esc o la X tornano i valori di prima. Il popup si apre in basso e si può spostare; se lo stack
+  resterebbe coperto la mappa lo inquadra sopra al popup, e alla chiusura torna dov'era. Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
 - **Larghezza costante o variabile** (nel popup *Ottimizza*, due pulsanti per ogni elemento): **Costante** tiene la larghezza indicata in
-  ogni punto e blocca i delta; **Variabile** la adatta allo spazio e sblocca *Delta −* e *Delta +*. Un cuscinetto è sempre variabile. Se
-  sono tutti costanti lo spazio che avanza o manca è segnalato. Costante equivale a delta 0 e 0, anche nel riquadro dell'elemento.
+  ogni punto; **Variabile** la adatta allo spazio e sblocca *Min* e *Max*. Se sono tutti costanti e nessuno è un cuscinetto, lo spazio che
+  avanza o manca è segnalato.
+- **Min e Max** (nel popup *Ottimizza* e nel riquadro dell'elemento): la larghezza minima e massima consentite. *Min* contiene già il minimo
+  del tipo, per i tipi che ne hanno uno; se ne scrivi uno più piccolo la casella diventa **rossa** (si può fare, ma resta l'avviso). *Max* vuoto = si allarga
+  quanto serve. Min non può superare la larghezza e Max non può essere più piccolo. Min e Max uguali alla larghezza = larghezza costante.
+- **Cuscinetto a larghezza costante**: l'elemento non cambia e lo spazio che resta è **vuoto**, metà per lato. Se lo spazio vuoto finisce si stringono gli
+  altri, fino al loro Min. Con altri cuscinetti nello stack si divide con loro lo spazio in proporzione alle larghezze indicate.
 - **Larghezze esatte alle estremità di uno stack** (*All'inizio* e *Alla fine*, solo nel riquadro dell'elemento; scegliere *Costante* nel popup *Ottimizza* le toglie): la
   larghezza che l'elemento deve avere a quel capo dello stack, per esempio 1,60 m all'inizio per un marciapiede cuscinetto. Valgono per
-  qualsiasi elemento, anche oltre i suoi delta o sotto il suo minimo (con l'avviso arancione), e solo nello stack ottimizzato. Inizio e
+  qualsiasi elemento, anche oltre il suo Max o sotto il suo Min (con l'avviso arancione), e solo nello stack ottimizzato. Inizio e
   fine sono quelli scritti sulla mappa quando lo stack è selezionato. Il resto della larghezza va agli elementi senza un valore scritto, prima
   ai cuscinetti; se tutti ne hanno uno e la somma non torna, lo spazio che avanza o manca è segnalato. Verso l'interno si torna alla larghezza
   di sempre con un raccordo lungo 5 volte il cambio, almeno 2 m (in un tracciato regolare è un variatore).
 - **Elementi dritti di uno stack** (la spunta *Dritto*, non per i cuscinetti): l'elemento non segue le irregolarità dei bordi ma resta **una
-  linea sola** da un capo all'altro. Si adattano gli altri: prima i cuscinetti, poi chi ha margine nei delta, che diventa irregolare. Più elementi
+  linea sola** da un capo all'altro. Si adattano gli altri: prima i cuscinetti, poi chi ha margine tra Min e Max, che diventa irregolare. Più elementi
   dritti vicini si muovono insieme. Se una linea sola non ci sta (una curva, una strettoia) fa meno pieghe possibile, e il riquadro dice quante. Contro un
   bordo dello stack, senza niente in mezzo che si adatti, non può stare dritto: segue il bordo.
 - **Elementi opzionali di uno stack** (la spunta *Opzionale*): nei tratti stretti si tolgono **prima** che un altro elemento scenda
-  sotto il minimo del suo tipo, dal più largo al più stretto. Un delta − scritto a mano che va sotto il minimo si usa solo dopo:
+  sotto il minimo del suo tipo, dal più largo al più stretto. Un Min scritto a mano più piccolo del minimo del tipo si usa solo dopo:
   quando gli opzionali non ci sono più, tutti gli altri sono al loro minimo e manca ancora spazio. In quel caso compare l'avviso
-  arancione. Se non basta nemmeno così, lo spazio che manca è segnalato. Per l'opzionale vale il suo delta −: se è scritto, prima
+  arancione. Se non basta nemmeno così, lo spazio che manca è segnalato. Per l'opzionale vale il suo Min: se è scritto, prima
   di sparire si stringe fin lì.
 - **Scomponi** (pulsante nel riquadro dello stack): elimina il contenitore e lascia i suoi elementi dove sono, con il loro tipo e
   il loro nome. Diventano elementi normali e **indipendenti**: modificarne uno non sposta i vicini. I tracciati regolari restano regolari, con la larghezza e

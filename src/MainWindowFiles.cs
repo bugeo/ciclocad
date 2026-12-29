@@ -278,7 +278,7 @@ public partial class MainWindow
 
     async Task ProjectChangedOnDisk()
     {
-        if (_projectPath is not { } path || _askingReload || !File.Exists(path)) return;
+        if (_ed.Previewing || _projectPath is not { } path || _askingReload || !File.Exists(path)) return;
         string text;
         try { text = File.ReadAllText(path); } catch { return; }
         if (text == _diskText) return;

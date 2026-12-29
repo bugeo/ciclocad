@@ -427,6 +427,7 @@ public static class McpServer
 
     static object CallTool(string name, JsonObject a)
     {
+        if (Ed.Previewing) throw new ToolError("Nel programma è aperto il riquadro «Ottimizza stack»: chiedi all'utente di confermarlo o chiuderlo, poi riprova.");
         switch (name)
         {
             case "apri_progetto": return OpenProject(Str(a, "percorso"), OptStr(a, "geopackage"));

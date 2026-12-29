@@ -232,8 +232,8 @@ public static partial class Regression
                 ed.Selected = pk; ed.SetSelectedOptional(false); ed.Selected = au; ed.SetSelectedOptional(false); log($"  stalli fuori, elemento intero: {F(Out(pk))}");
                 Ok(pk.Parts == null && pk.FullSpan == null && Math.Abs(pk.StackPresent - s.Stack!.Length) < 0.01 && s.Stack.Issues.Any(q => q.Gap < 0), "flag spento: elemento intero, spazio mancante segnalato");
                 // opzionale che non ci sta mai, poi torna
-                ed.Selected = pk; ed.SetSelectedOptional(true); double w0 = pk.Width; ed.SetSelectedWidth(9); Ok(pk.Error != null && pk.Polygon.Count == 0, "mai abbastanza spazio: soppresso ovunque"); Full(ed, s, "soppresso ovunque");
-                ed.Selected = pk; ed.SetSelectedWidth(w0); Ok(pk.Error == null && pk.Polygon.Count > 3, "torna quando c'è spazio"); Full(ed, s, "tornato");
+                ed.Selected = pk; ed.SetSelectedOptional(true); double w0 = pk.Width; ed.SetSelectedWidth(9); ed.SetSelectedDeltas(0.2, null); Ok(pk.Error != null && pk.Polygon.Count == 0, "mai abbastanza spazio: soppresso ovunque"); Full(ed, s, "soppresso ovunque");
+                ed.Selected = pk; ed.SetSelectedWidth(w0); ed.SetSelectedDeltas(0.2, null); Ok(pk.Error == null && pk.Polygon.Count > 3, "torna quando c'è spazio"); Full(ed, s, "tornato");
             }
         });
         run("stack: contenuto dal popup", () =>
@@ -256,6 +256,40 @@ public static partial class Regression
                 string js = ProjectFile.ToJson("x", ed.Project, ed.Data); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate(); Ok(StackCalc.Items(p2, p2.Find(s.Id)!).Select(e => e.Id).SequenceEqual(k.Select(e => e.Id)), "ordine salvato");
                 ed.ApplyStackRows(s, Array.Empty<Editor.StackRow>(), opt); Ok(Kids(ed, s).Count == 0 && !s.Optimized && s.Error == null && ed.Project.Edges.All(e => e.Owner <= 0 || ed.Project.Find(e.Owner) != null), "svuotato");
                 ed.ApplyStackRows(s, new[] { N(ElementType.Carreggiata, 6), N(ElementType.Marciapiede, 2) }, true); Ok(Kids(ed, s).Count == 2, "riempito da vuoto"); Full(ed, s, "riempito da vuoto");
+            }
+        });
+        run("stack: minimo, massimo e spazi vuoti", () =>
+        {
+            log("stack: minimo, massimo e spazi vuoti");
+            Ok(StackCalc.Limits(3, null, null, 2.5) == (null, null) && StackCalc.Limits(3, 2.5, null, 2.5) == (null, null), "vuoto o uguale al minimo del tipo: segue quel minimo");
+            Ok(StackCalc.Limits(3, 2, 4, 2.5) == (1, 1) && StackCalc.Limits(3, 3, 3, 2.5) == (0, 0) && StackCalc.Limits(2.5, 2.5, 2.5, 2.5) == (0, 0), "minimo e massimo scritti; uguali alla larghezza = costante");
+            Ok(StackCalc.Limits(3, 3.2, null, 2.5) == null && StackCalc.Limits(3, null, 2.8, 2.5) == null && StackCalc.Limits(2, 2.5, null, 2.5) == (null, null), "minimo sopra la larghezza o massimo sotto: rifiutati");
+            foreach (bool bent in new[] { false, true })
+                foreach (int pos in new[] { 0, 1, 2 })
+                {
+                    var ed = New(); var s = bent ? Two(ed, new[] { (0.0, 0.0), (40.0, 0.0), (80.0, 15.0) }, new[] { (0.0, 12.0), (30.0, 10.0), (75.0, 28.0) }) : Two(ed, new[] { (0.0, 0.0), (60.0, 0.0) }, new[] { (0.0, 12.0), (30.0, 10.0), (60.0, 13.0) });
+                    foreach (var t in new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Corsia }) ed.AddToStack(s, pos == 2 ? -1 : 1, 99, t);
+                    var k = Kids(ed, s); k[pos].Cushion = true; Set(ed, s, (2, 0, 0), (2.5, 0, 0), (3.5, 0, 0));
+                    var c = k[pos]; var gs = k.Select(e => G(e.Polygon)).ToList(); string what = $"{(bent ? "curva" : "dritto")}, {c.Name}";
+                    double over = gs[0].Intersection(gs[1]).Area + gs[1].Intersection(gs[2]).Area, empty = G(s.Polygon).Area - gs.Sum(q => q.Area);
+                    Ok(k.All(e => e.Error == null && !e.IsIrregular && Math.Abs(e.Metrics.WMax - e.Width) < 1e-6 && Math.Abs(e.Metrics.WMin - e.Width) < 1e-6) && gs.All(q => q.IsValid) && over < 0.1 && s.Stack!.Issues.Count == 0, $"{what}: larghezze costanti, niente da segnalare, sovrapposto {F(over)}");
+                    var pl = s.Stack!.Plan!; double worst = Enumerable.Range(0, pl.Gap.Length).Max(j => Math.Abs(pl.PadL![pos, j] + pl.PadR![pos, j] + 8 - s.Stack.Rungs[j].W) + Math.Abs(pl.PadL[pos, j] - pl.PadR[pos, j]));
+                    Ok(worst < 1e-6 && empty > 50 && c.StackPad.min > 0.5 && c.StackPad.max > c.StackPad.min, $"{what}: vuoto uguale ai due lati, da {F(c.StackPad.min)} a {F(c.StackPad.max)}, {F(empty)} m²");
+                    if (pos == 1) Ok(gs[1].Distance(gs[0]) > 0.4 && gs[1].Distance(gs[2]) > 0.4, $"{what}: staccato dai vicini ({F(gs[1].Distance(gs[0]))}, {F(gs[1].Distance(gs[2]))})");
+                    else Ok(gs[1].Distance(gs[2 - pos]) < 0.01 && gs[1].Distance(gs[pos]) > 0.4, $"{what}: gli altri due restano attaccati");
+                    var js = ProjectFile.ToJson("x", ed.Project, ed.Data); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate();
+                    Ok(k.All(e => Math.Abs(p2.Find(e.Id)!.Metrics.Area - e.Metrics.Area) < 0.01) && p2.Find(c.Id)!.Cushion && p2.Find(c.Id)!.StackFixed, $"{what}: riaperto uguale");
+                }
+            {
+                var ed = New(); var s = Two(ed, new[] { (0.0, 0.0), (60.0, 0.0) }, new[] { (0.0, 12.0), (30.0, 7.0), (60.0, 12.0) });
+                foreach (var t in new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Corsia }) ed.AddToStack(s, 1, 99, t);
+                var k = Kids(ed, s); k[1].Cushion = true; Set(ed, s, (2, 0.5, 0), (2.5, 0, 0), (3.5, 0.75, 0));
+                Ok(k[1].StackPad.min < 0.05 && k[0].Metrics.WMin < 1.9 && s.Stack!.Issues.Count == 0 && k[1].Metrics.WMin == 2.5, $"dove il vuoto finisce si stringono gli altri: {F(k[0].Metrics.WMin)} {F(k[2].Metrics.WMin)}, vuoto {F(k[1].StackPad.min)}, {k[1].Metrics.WMin} {Editor.StackProblem(s)}");
+                Set(ed, s, (2, 0, 0), (2.5, 0, 0), (3.5, 0, 0)); Ok(s.Stack!.Issues.Count > 0 && s.Stack.Issues.All(i => i.Gap < 0), "tutti costanti: manca spazio solo nella strettoia, " + Editor.StackProblem(s));
+                Set(ed, s, (2, 0, 0), (2.5, null, null), (3.5, 0, 0)); Ok(k[1].IsIrregular && k[1].StackPad == (0, 0), "cuscinetto variabile: riempie, senza vuoti");
+                Set(ed, s, (2, 0.5, 1), (2.5, 0, 0), (3.5, 0, 0)); ed.Selected = k[0]; ed.SetSelectedWidth(2.2);
+                Ok(Math.Abs(k[0].Width - k[0].DeltaMinus!.Value - 1.5) < 1e-6 && Math.Abs(k[0].Width + k[0].DeltaPlus!.Value - 3) < 1e-6, "cambiata la larghezza, minimo e massimo restano quelli scritti");
+                ed.Selected = k[1]; ed.SetSelectedWidth(2); Ok(k[1].StackFixed, "un elemento costante resta costante");
             }
         });
         run("stack: minimi e cuscinetto", () =>
@@ -284,7 +318,7 @@ public static partial class Regression
                 }
                 var rg = Enumerable.Range(0, 200).Select(i => { double w = S * (0.9 + 0.4 * Math.Sin(i * 0.05 + q)); return new StackRung(new V2(i * 0.5, 0), new V2(i * 0.5, w), w, i * 0.5); }).ToList();
                 var ly = new StackLayout { Length = 99.5 }; ly.Rungs.AddRange(rg); var pl = StackCalc.Plan(ly, a, true);
-                for (int j = 0; j < rg.Count; j++) { double t = 0; for (int i = 0; i < n; i++) { t += pl.W[i, j]; plan &= pl.Cut[i, j] > 0 || pl.W[i, j] >= a[i].Lo - 1e-6; } plan &= Math.Abs(t + pl.Gap[j] - rg[j].W) < 1e-6; }
+                for (int j = 0; j < rg.Count; j++) { double t = 0; for (int i = 0; i < n; i++) { t += pl.W[i, j] + (pl.PadL?[i, j] + pl.PadR?[i, j] ?? 0); plan &= pl.Cut[i, j] > 0 || pl.W[i, j] >= a[i].Lo - 1e-6; } plan &= Math.Abs(t + pl.Gap[j] - rg[j].W) < 1e-6; }
             }
             Ok(cont, "larghezze continue, senza scalini"); Ok(sum, "somma e limiti rispettati"); Ok(plan, "con opzionali e più cuscinetti");
             // nel progetto
@@ -323,7 +357,7 @@ public static partial class Regression
                 }
                 for (int j = 0; j < 400; j++)
                 {
-                    double t = 0; for (int i = 0; i < n; i++) { t += pl.W[i, j]; lim &= pl.Cut[i, j] > 0 || pl.W[i, j] >= a[i].Lo - 1e-6 && pl.W[i, j] <= a[i].Hi + 1e-6; }
+                    double t = 0; for (int i = 0; i < n; i++) { t += pl.W[i, j] + (pl.PadL?[i, j] + pl.PadR?[i, j] ?? 0); lim &= pl.Cut[i, j] > 0 || pl.W[i, j] >= a[i].Lo - 1e-6 && pl.W[i, j] <= a[i].Hi + 1e-6; }
                     sum &= Math.Abs(t + pl.Gap[j] - ly.Rungs[j].W) < 1e-6; worst = Math.Max(worst, Math.Min(0, id.Gap[j]) - pl.Gap[j]);
                 }
             }

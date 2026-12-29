@@ -29,6 +29,8 @@ public partial class Editor
     /// <summary>Finito il disegno l'elemento si salva subito (larghezza predefinita, lato proposto): niente passaggio intermedio.
     /// Il programma lo attiva; il server MCP e le prove lo lasciano spento per impostare larghezza e lato prima di salvare.</summary>
     public bool AutoCommit;
+    /// <summary>Il progetto mostra l'anteprima di un riquadro aperto, non ancora confermata: niente cronologia e niente modifiche da fuori.</summary>
+    public bool Previewing;
 
     // Nuovo elemento (bozza)
     public ElementType DraftType = ElementType.Marciapiede;
@@ -510,6 +512,12 @@ public partial class Editor
         if (Selected is not { Mode: ElementMode.Offset } e) return;
         value = Math.Max(0.05, value);
         double delta = value - e.Width;
+        // nello stack il minimo e il massimo scritti restano quelli; un elemento a larghezza costante resta costante
+        if (e.InStack && !e.StackFixed)
+        {
+            if (e.DeltaMinus is { } dm) e.DeltaMinus = Math.Round(Math.Max(0, dm + delta), 4);
+            if (e.DeltaPlus is { } dp) e.DeltaPlus = Math.Round(Math.Max(0, dp - delta), 4);
+        }
         e.Width = value;
         foreach (var p in e.Profile) p.W = Math.Max(0.05, p.W + delta);
         Project.Regenerate(); NotifyAll();

@@ -34,7 +34,7 @@ public partial class MainWindow
     /// <summary>Le notifiche dello stesso momento diventano un solo passo: si registra appena l'operazione è finita.</summary>
     void ScheduleHistory()
     {
-        if (_restoring || _ed.Data == null || _histPending) return;
+        if (_restoring || _ed.Previewing || _ed.Data == null || _histPending) return;
         _histPending = true;
         Avalonia.Threading.Dispatcher.UIThread.Post(() => { _histPending = false; RecordHistory(); }, Avalonia.Threading.DispatcherPriority.Background);
     }
@@ -42,7 +42,7 @@ public partial class MainWindow
     /// <summary>Se il progetto è cambiato (e non si sta disegnando), la versione precedente va nella cronologia.</summary>
     void RecordHistory()
     {
-        if (_restoring || _ed.Data == null || _ed.Mode is not (Mode.Idle or Mode.HideFeatures)) return;
+        if (_restoring || _ed.Previewing || _ed.Data == null || _ed.Mode is not (Mode.Idle or Mode.HideFeatures)) return;
         var snap = Snapshot();
         if (_histSnap == null) { _histSnap = snap; UpdateUndoMenu(); return; }
         if (snap == _histSnap) return;

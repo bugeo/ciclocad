@@ -99,13 +99,13 @@ public partial class Editor
     {
         if (stack.Stack is not { Issues.Count: > 0 } l) return null;
         var worst = l.Issues.OrderByDescending(i => Math.Abs(i.Gap)).Take(3).OrderBy(i => i.S0);
-        return (stack.Optimized ? "Minimi e delta non permettono di riempire lo stack: " : "Le larghezze indicate non ci stanno: ")
+        return (stack.Optimized ? "Minimi e massimi non permettono di riempire lo stack: " : "Le larghezze indicate non ci stanno: ")
             + string.Join("; ", worst.Select(StackCalc.Describe)) + (l.Issues.Count > 3 ? $" (e altri {l.Issues.Count - 3} tratti)" : "") + "."
-            + (stack.Optimized && l.PlanItems?.Any(x => x.Cushion) == true && l.Issues.Any(i => i.Gap > 0) ? " " + CushionHint : "");
+            + (stack.Optimized && l.PlanItems?.Any(x => x.Cushion && !x.Padded) == true && l.Issues.Any(i => i.Gap > 0) ? " " + CushionHint : "");
     }
 
     /// <summary>Spazio che avanza con un cuscinetto: è lui che non può allargarsi abbastanza.</summary>
-    public const string CushionHint = "I cuscinetti non possono allargarsi abbastanza: aumenta il loro delta + o lascialo vuoto.";
+    public const string CushionHint = "I cuscinetti non possono allargarsi abbastanza: aumenta il loro Max o lascialo vuoto.";
 
     /// <summary>Imposta larghezze e delta di tutti gli elementi dello stack e lo ottimizza (o torna alle larghezze indicate).</summary>
     public void ApplyStack(Element stack, IEnumerable<(int id, double w, double? minus, double? plus)> values, bool optimize) =>
@@ -123,6 +123,7 @@ public partial class Editor
         Project.Regenerate();
         Selected = stack;
         Message = StackProblem(stack) is { } why ? $"{stack.Name}: {why}"
+            : optimize && StackCalc.Items(Project, stack).Any(e => e.StackPad.max > 0.005) ? $"{stack.Name} ottimizzato, con spazio vuoto attorno ai cuscinetti a larghezza costante."
             : optimize ? $"{stack.Name} ottimizzato: gli elementi riempiono tutta la larghezza." : $"{stack.Name}: elementi alla larghezza indicata.";
         NotifyAll();
     }
