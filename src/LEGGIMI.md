@@ -216,7 +216,8 @@ e gli strumenti penna e testo.
        «I» lo rifà dritto. Sui tratti che seguono un bordo (calamita) il pulsante non c'è.
 
    - **Disegna tracciato irregolare** (`| ▢ |`): l'elemento sta tra due linee che disegni tu: prima il **bordo destro**, poi
-     quello **sinistro** (ciascuna con clic per ogni punto, doppio clic o Invio per finire; possono agganciarsi agli
+     quello **sinistro** (ciascuna con clic per ogni punto; per finire doppio clic, Invio o il pulsante verde, che si chiama
+     **Fine primo bordo** e poi **Fine secondo bordo**; possono agganciarsi agli
      elementi già disegnati, con *Aggancia* e *Segui il contorno*, oppure essere libere). Finita la seconda linea
      l'elemento si salva. Le due linee possono avere lunghezze e versi diversi; se una è agganciata a un elemento, il
      nuovo elemento lo segue quando cambia. Le due linee si modificano **insieme**: doppio clic sull'elemento

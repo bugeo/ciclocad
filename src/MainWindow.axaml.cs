@@ -1024,7 +1024,8 @@ public partial class MainWindow : Window
             // «Fine tracciato» (largo, sotto): solo con almeno due punti; per il poligono «Chiudi poligono» dal terzo
             int nClicks = _ed.TraceAuto.Count(a => !a);
             TraceFinishBtn.IsVisible = _ed.Mode == Mode.Trace && !_ed.SideChoosing && nClicks >= (_ed.DraftPolygon && _ed.DrawingElement ? 3 : 2);
-            TraceFinishText.Text = _ed.DrawingElement && _ed.DraftPolygon ? "Chiudi poligono" : _ed.DrawingElement ? "Fine tracciato" : "Fine linea";
+            TraceFinishText.Text = _ed.DrawingElement && _ed.DraftPolygon ? "Chiudi poligono" : _ed.DrawingElement && _ed.DraftTwoLines ? (_ed.TwoFirst == null ? "Fine primo bordo" : "Fine secondo bordo")
+                : _ed.DrawingElement ? "Fine tracciato" : "Fine linea";
             var fh = _ed.FirstPointHost;
             MatchHostBtn.IsVisible = fh != null;
             if (fh is { } fhv) MatchHostBtn.Content = $"Lungo come «{fhv.e.Name}»";
