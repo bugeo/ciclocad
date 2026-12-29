@@ -419,7 +419,8 @@ numero) e **Info** (estensione, superficie e larghezze).
   passo per Ctrl+Z); chiudendo con *Annulla* o Esc tornano i valori di prima. Il riquadro occupa la parte bassa della finestra e non blocca la mappa, che si può
   spostare (anche trascinando con il tasto sinistro) e ingrandire; se lo stack resterebbe coperto la mappa lo inquadra sopra al riquadro. Mentre è aperto il riquadro
   dello stack, la colonna di sinistra e i pulsanti si nascondono, e tornano alla chiusura; il resto del progetto si modifica, si salva e si esporta dopo aver confermato o chiuso.
-  La colonna *Tracciato* mostra con un'icona come viene disegnato ogni elemento: regolare se è costante, irregolare se è variabile. Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
+  Accanto alla larghezza, **−** e **+** la cambiano di 10 cm (tenendoli premuti continua), fermandosi a *Min* e *Max*. Con il mouse su una riga, il suo
+  elemento è evidenziato in arancione sulla mappa. La colonna *Tracciato* mostra con un'icona come viene disegnato ogni elemento: regolare se è costante, irregolare se è variabile. Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
 - **Larghezza costante o variabile** (nel riquadro *Ottimizza*, due pulsanti per ogni elemento): **Costante** tiene la larghezza indicata in
   ogni punto; **Variabile** la adatta allo spazio e sblocca *Min* e *Max*. Se sono tutti costanti e nessuno è un cuscinetto, lo spazio che
   avanza o manca è segnalato.

@@ -920,6 +920,7 @@ public partial class MapCanvas : Control
         // elemento tracciato selezionato: verso della linea (frecce, inizio/fine) e i pulsanti «+» sui due lati,
         // per aggiungere un elemento a destra o a sinistra
         _sideBtns.Clear(); _stackBtns.Clear();
+        DrawHighlight(ctx, ed.Project);
         DrawStackIssueLabels(ctx, ed);
         if (ed.Mode == Mode.Idle && !ed.Previewing && ed.GroupSel.Count == 0 && ed.AssignGroup == 0 && ed.PickType == null && ed.CurrentStack is { Error: null, Stack: { } lay } && ed.Project.IsShown(ed.CurrentStack)) DrawStackButtons(ctx, lay);
         if (ed.Mode == Mode.Idle && ed.CanAddAlongside && ed.Selected is { } se && se.Guide.Count >= 2)

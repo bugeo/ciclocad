@@ -179,6 +179,8 @@ public partial class MainWindow
     sealed class OptRow
     {
         public Element? E; public ElementType T; public string Name = "";
+        /// <summary>Larghezza con i pulsanti − e + ai lati.</summary>
+        public Control WCell = null!; public RepeatButton Less = null!, More = null!;
         public TextBox W = null!, Lo = null!, Hi = null!;
         /// <summary>Larghezza variabile: solo così Min e Max si possono scrivere.</summary>
         /// <summary>Elemento nuovo: il suo id nell'anteprima sulla mappa (0 = non ancora creato).</summary>
@@ -190,7 +192,7 @@ public partial class MainWindow
         /// <summary>Costante = tracciato regolare, variabile = tracciato irregolare.</summary>
         public PathIcon Shape = null!; public Border ShapeCell = null!;
         public Control Title = null!; public Border Grip = null!; public Button Del = null!;
-        public IEnumerable<Control> Cells => new Control[] { Grip, Title, W, Mode, Lo, Hi, Opt, Cus, Str, Res, ShapeCell, Del };
+        public IEnumerable<Control> Cells => new Control[] { Grip, Title, WCell, Mode, Lo, Hi, Opt, Cus, Str, Res, ShapeCell, Del };
     }
 
     static readonly IBrush Amber = Brush.Parse("#E0A030");
@@ -207,7 +209,7 @@ public partial class MainWindow
         var kids = StackCalc.Items(_ed.Project, st);
         var rows = new List<OptRow>(); var gaps = new List<Border>();
         (OptRow row, int at)? removed = null; int dragFrom = -1, dragTo = -1;
-        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,76,164,70,70,68,72,50,138,62,34"), ColumnSpacing = 6, RowSpacing = 0 };
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,118,152,70,70,68,72,50,138,62,34"), ColumnSpacing = 6, RowSpacing = 0, Background = Brushes.Transparent };
         var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left };
         var warn = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Amber, IsVisible = false };
         var go = new Button { Content = "Conferma", MinWidth = 110, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
@@ -243,8 +245,40 @@ public partial class MainWindow
             return ok ? res : null;
         }
 
+        // la larghezza dopo un clic su − o +: 10 cm, senza superare Min e Max; null = non si può
+        double? Step(OptRow q, int dir)
+        {
+            if (!ReadNum(q.W.Text, out var w) || w is not { } v) return null;
+            double lo = 0.05, hi = 200;
+            if (q.Var && ReadNum(q.Lo.Text, out var a) && a is { } mn) lo = Math.Max(lo, mn);
+            if (q.Var && ReadNum(q.Hi.Text, out var b) && b is { } mx) hi = Math.Min(hi, mx);
+            double to = Math.Round(dir < 0 ? Math.Max(v - 0.1, lo) : Math.Min(v + 0.1, hi), 2);
+            return dir < 0 ? to < v - 1e-6 ? to : null : to > v + 1e-6 ? to : null;
+        }
+        // la riga sotto il mouse e il suo elemento sulla mappa
+        var bands = new List<Border>(); int lit = -1;
+        void Light(int i)
+        {
+            if (i >= rows.Count) i = -1;
+            if (i != lit) for (int k = 0; k < bands.Count; k++) bands[k].Background = k == i ? new SolidColorBrush(Color.Parse("#1CFFFFFF")) : null;
+            lit = i; Map.HighlightId = i < 0 ? 0 : rows[i].E?.Id ?? rows[i].NewId;
+        }
+        table.PointerMoved += (_, pe) =>
+        {
+            if (dragFrom >= 0) return;   // trascinando resta in evidenza l'elemento che si sposta
+            double y = pe.GetPosition(table).Y;
+            int at = bands.FindIndex(b => y >= b.Bounds.Top && y <= b.Bounds.Bottom);
+            Light(at);
+        };
+        table.PointerExited += (_, _) => { if (dragFrom < 0) Light(-1); };
+
         void Refresh()
         {
+            foreach (var q in rows)
+            {
+                q.Less.IsEnabled = Step(q, -1) != null; q.More.IsEnabled = Step(q, 1) != null;
+                ToolTip.SetTip(q.Less, q.Less.IsEnabled ? "10 cm in meno" : "È già al Min: per scendere cambia Min"); ToolTip.SetTip(q.More, q.More.IsEnabled ? "10 cm in più" : "È già al Max: per salire cambia Max");
+            }
             foreach (var q in rows) { q.Lo.PlaceholderText = q.Var ? q.Min(mins).ToString("0.00", It) : q.W.Text; q.Hi.PlaceholderText = q.Var ? "libero" : q.W.Text; }
             var v = Read(); go.IsEnabled = back.IsEnabled = v != null; warn.IsVisible = false;
             // con numeri che non valgono sulla mappa resta l'ultima anteprima buona
@@ -288,7 +322,7 @@ public partial class MainWindow
         void Put(Control c, int r, int col) { Grid.SetRow(c, r); Grid.SetColumn(c, col); table.Children.Add(c); }
         void Rebuild()
         {
-            table.Children.Clear(); table.RowDefinitions.Clear(); gaps.Clear();
+            table.Children.Clear(); table.RowDefinitions.Clear(); gaps.Clear(); Light(-1); bands.Clear();
             for (int i = 0; i < 2 + 2 * rows.Count; i++) table.RowDefinitions.Add(new RowDefinition(GridLength.Auto) { MinHeight = i > 0 && i % 2 == 0 ? 36 : 0 });
             (string name, string tip)[] heads =
             {
@@ -322,7 +356,12 @@ public partial class MainWindow
                 ToolTip.SetTip(add, rows.Count == 0 ? "Aggiungi un elemento" : g == 0 ? "Aggiungi un elemento sul bordo sinistro" : g == rows.Count ? "Aggiungi un elemento sul bordo destro" : $"Aggiungi un elemento tra «{rows[g - 1].Name}» e «{rows[g].Name}»");
                 add.Click += (_, _) => Pick(at);
                 Put(add, 1 + 2 * g, 0);
-                if (g < rows.Count) { int c = 0; foreach (var x in rows[g].Cells) Put(x, 2 + 2 * g, c++); }
+                if (g < rows.Count)
+                {
+                    var band = new Border { CornerRadius = new CornerRadius(5), Margin = new Thickness(-4, 0), IsHitTestVisible = false };
+                    bands.Add(band); Put(band, 2 + 2 * g, 0); Grid.SetColumnSpan(band, 12);
+                    int c = 0; foreach (var x in rows[g].Cells) Put(x, 2 + 2 * g, c++);
+                }
             }
             putBack.IsVisible = removed != null; putBack.Content = $"Rimetti «{removed?.row.Name}»";
             Refresh();
@@ -354,11 +393,22 @@ public partial class MainWindow
             TextBox Box(double? v, string? hint) => new() { Text = NumText(v), PlaceholderText = hint, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
             var q = new OptRow { E = e, T = t, Name = e?.Name ?? Element.TypeLabel(t) + " (nuovo)" };
             q.W = Box(e?.Width ?? Element.DefaultWidth(t), null); q.Lo = Box(null, null); q.Hi = Box(e?.DeltaPlus is { } dp ? e.Width + dp : null, "libero");
+            RepeatButton Plus(string text, int dir)
+            {
+                // senza fuoco: si continua a scrivere nella casella, e Invio conferma
+                var b = new RepeatButton { Content = text, Tag = dir < 0 ? "less" : "more", Width = 24, Height = 26, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), FontSize = 15, Focusable = false, Delay = 450, Interval = 110,
+                    HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                ToolTip.SetShowOnDisabled(b, true);
+                b.Click += (_, _) => { if (Step(q, dir) is { } to) q.W.Text = NumText(to); };
+                return b;
+            }
+            q.Less = Plus("−", -1); q.More = Plus("+", 1); q.W.Width = 62;
+            q.WCell = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { q.Less, q.W, q.More } };
             q.Lo.Text = MinText(e?.Width ?? 0, e?.DeltaMinus, t, q.Min(mins), mins);
             ToolTip.SetTip(q.Lo, "Larghezza minima consentita. Rossa se è più piccola del minimo del tipo"); ToolTip.SetTip(q.Hi, "Larghezza massima consentita. Vuoto = quanto serve");
             Button Half(string text, string tag, string tip, CornerRadius r)
             {
-                var b = new Button { Content = text, Tag = tag, Width = 82, MinWidth = 0, Padding = new Thickness(0, 7), FontSize = 12.5, CornerRadius = r, HorizontalContentAlignment = HorizontalAlignment.Center };
+                var b = new Button { Content = text, Tag = tag, Width = 76, MinWidth = 0, Padding = new Thickness(0, 7), FontSize = 12.5, CornerRadius = r, HorizontalContentAlignment = HorizontalAlignment.Center };
                 ToolTip.SetTip(b, tip); return b;
             }
             var fix = Half("Costante", "fix", "La larghezza resta quella indicata in ogni punto. Con «Cuscinetto» lo spazio che resta è vuoto, ai suoi due lati", new CornerRadius(4, 0, 0, 4));
@@ -420,7 +470,7 @@ public partial class MainWindow
             {
                 if (dragFrom < 0) return;
                 double y = pe.GetPosition(table).Y;
-                int gap = rows.Count(r => r.W.Bounds.Center.Y < y);
+                int gap = rows.Count(r => r.WCell.Bounds.Center.Y < y);
                 ShowDrop(gap); gaps[gap].BringIntoView();
             };
             q.Grip.PointerReleased += (_, pe) => { EndDrag(true); pe.Pointer.Capture(null); };
@@ -456,7 +506,7 @@ public partial class MainWindow
         }
 
         // ── scelta del tipo: lo stesso elenco dei «+» sulla mappa, al posto della tabella ──
-        void ShowPick(bool on) { page.IsVisible = !on; pickPage.IsVisible = on; go.IsDefault = cancel.IsCancel = !on; }
+        void ShowPick(bool on) { Light(-1); page.IsVisible = !on; pickPage.IsVisible = on; go.IsDefault = cancel.IsCancel = !on; }
         void Pick(int at)
         {
             var list = new StackPanel();
@@ -528,7 +578,7 @@ public partial class MainWindow
         void Done(List<Editor.StackRow>? v, bool optimize)
         {
             if (_closeOptimize == null) return;
-            _closeOptimize = null; _optimizeKey = null;
+            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0;
             OptimizeHost.SizeChanged -= Sized; OptimizeHost.IsVisible = false; OptimizeHost.Child = null;
             foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = true;
             preview.End(v, optimize, v == null ? null : mins);

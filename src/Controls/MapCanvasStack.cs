@@ -17,6 +17,29 @@ public partial class MapCanvas
     /// <summary>Spazio coperto dai riquadri ai lati della mappa (px): i «+» si mettono dove si vedono.</summary>
     public Thickness Covered { get; set; }
 
+    /// <summary>Elemento da mettere in evidenza: quello della riga di «Ottimizza» sotto il mouse (0 = nessuno).</summary>
+    public int HighlightId { get => _highlight; set { if (_highlight != value) { _highlight = value; InvalidateVisual(); } } }
+    int _highlight;
+    static readonly IBrush LightFill = B("#FF5A0A", 70);
+    static readonly Pen LightHalo = new(Brushes.White, 7, lineJoin: PenLineJoin.Round), LightLine = new(B("#FF5A0A"), 3.5, lineJoin: PenLineJoin.Round);
+
+    void DrawHighlight(DrawingContext ctx, Project p)
+    {
+        if (_highlight == 0 || p.Find(_highlight) is not { } e) return;
+        foreach (var part in (e.Parts ?? new()).Prepend(e))   // un opzionale può essere in più tratti
+        {
+            if (part.Error != null || part.Polygon.Count < 3) continue;
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                c.BeginFigure(ToScreen(part.Polygon[0]), true);
+                foreach (var v in part.Polygon.Skip(1)) c.LineTo(ToScreen(v));
+                c.EndFigure(true);
+            }
+            ctx.DrawGeometry(null, LightHalo, g); ctx.DrawGeometry(LightFill, LightLine, g);
+        }
+    }
+
     int? HitStackBtn(Point sp)
     {
         for (int i = 0; i < _stackBtns.Count; i++) if (Point.Distance(_stackBtns[i].c, sp) <= StackBtnR + 2) return i;
