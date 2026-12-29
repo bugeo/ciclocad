@@ -733,7 +733,7 @@ public class Annotation
     public string Text { get; set; } = "";
 }
 
-public class Project
+public partial class Project
 {
     /// <summary>Disegni a mano libera e note di testo sulla mappa.</summary>
     public List<Annotation> Annotations { get; } = new();

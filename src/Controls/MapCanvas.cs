@@ -858,6 +858,10 @@ public partial class MapCanvas : Control
                     ctx.DrawGeometry(null, P(RoadEdge, 1.1, new DashStyle(new double[] { 6, 4 }, 0), PenLineCap.Flat), Line(e.Points));
             }
 
+            // tracciati irregolari: linea mediana
+            foreach (var e in ed.Project.Shown)
+                if (e.Median is { Count: >= 2 } md) ctx.DrawGeometry(null, P(RoadEdge, 1.1, new DashStyle(new double[] { 6, 4 }, 0), PenLineCap.Flat), Line(md));
+
             if (!Print) {
             // Tratto evidenziato
             if (ed.Mode == Mode.SetWidth && ed.DraftBase is { } db && !IsDrawnLine(ed, db) && ed.Project.GetEdge(db) is { } bl)
@@ -880,6 +884,8 @@ public partial class MapCanvas : Control
                 foreach (var pt in sel.Parts ?? new()) { ctx.DrawGeometry(null, P(SelBrush, 2), Line(pt.Polygon, true)); ctx.DrawGeometry(null, P(SelBrush, 3.5), Line(pt.Outer)); }
             }
 
+            DrawNarrow(ctx, ed);
+
             // «Disegna tracciato regolare»: anteprima dell'elemento per la freccia sotto il mouse
             if (ed.Mode == Mode.Trace && ed.SideChoosing && _hoverSide is { } hs && ed.SidePreview(hs) is { Count: >= 3 } spv)
             {
@@ -896,7 +902,7 @@ public partial class MapCanvas : Control
             }
         }
 
-        if (!Print) DrawNotes(ctx);
+        if (!Print) { DrawNarrowLabels(ctx, ed); DrawNotes(ctx); }
 
         // ── sovrapposizioni in coordinate schermo ──
         foreach (var e in ed.Project.Edges)

@@ -852,6 +852,15 @@
                         </Grid>
                       </StackPanel>
 
+                      <!-- tracciato irregolare: larghezza minima da garantire -->
+                      <StackPanel x:Name="MinCheckPanel" Spacing="4" IsVisible="False">
+                        <Grid ColumnDefinitions="*,110" ColumnSpacing="8">
+                          <TextBlock Classes="k" Text="Larghezza minima (m)" VerticalAlignment="Center" />
+                          <TextBox x:Name="MinCheckBox" Grid.Column="1" FontSize="12" HorizontalContentAlignment="Center" ToolTip.Tip="Larghezza che deve esserci in ogni punto: vuoto = il minimo del tipo, 0 = nessun controllo" />
+                        </Grid>
+                        <TextBlock x:Name="MinCheckText" FontSize="12" TextWrapping="Wrap" />
+                      </StackPanel>
+
                       <!-- elemento di uno stack: di quanto può cambiare larghezza (vuoto = libero, 0 = bloccato) -->
                       <StackPanel x:Name="StackItemPanel" Spacing="6" IsVisible="False">
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">

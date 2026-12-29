@@ -275,6 +275,7 @@ public static partial class Regression
                 Log($"schermo {w}x{h} mm: {(inches is { } i ? F(i) : "?")} pollici{(IO.ScreenSize.IsSmall(inches) == small ? "" : " ECCEZIONE prova fallita")}");
             }
         });
+        RunIrregular(Run, Log);
         RunStack(Run, Log);
         RunJoin(Run, Log);
         RunCutIrregular(Run, Log);

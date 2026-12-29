@@ -903,6 +903,7 @@ public static class McpServer
                 estensione_m = R(e.AllMetrics.Length), superficie_m2 = R(e.AllMetrics.Area),
                 larghezza_min_m = R(e.AllMetrics.WMin), larghezza_max_m = R(e.AllMetrics.WMax), larghezza_media_m = R(e.AllMetrics.WMean)
             },
+            larghezza_minima = Ed.Project.CheckWidth(e) is { } wc ? new { da_rispettare_m = R(wc.Min), punto_piu_stretto_m = R(wc.Narrowest), rispettata = wc.Ok } : null,
             variatori = e.Variators.Select((v, i) => new
             {
                 numero = i + 1, inizio_m = R(v.T1), fine_m = R(v.T2), variazione_m = R(v.Delta),

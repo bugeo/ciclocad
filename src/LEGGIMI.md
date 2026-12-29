@@ -226,6 +226,13 @@ e gli strumenti penna e testo.
      elemento (o alla stessa linea della mappa), a metà del tratto compare la calamita; un clic e il tratto segue quel
      contorno (spigoli compresi) anche quando cambia, la calamita barrata lo riporta dritto. Esc durante il disegno annulla tutte e due.
 
+     **Linea mediana**: ogni tracciato irregolare mostra a tratteggio la linea che sta in ogni punto alla stessa distanza dai
+     due bordi, come l'interasse dei regolari (anche nel PDF e nel DXF, layer `CD_INTERASSI`). Si aggiorna da sola.
+     **Larghezza minima** (nel riquadro dell'elemento, scheda *Disegna*): la larghezza che deve esserci in ogni punto. Vuota vale il
+     minimo del tipo (per esempio 1,50 m per un marciapiede), 0 spegne il controllo. Dove l'elemento è più stretto i
+     bordi diventano rossi, sulla mappa si legge la misura nel punto più stretto e il nome nell'elenco ha il segno ⚠. Il programma avvisa, ma
+     non sposta i bordi. La larghezza è la distanza più breve tra un bordo e l'altro. Negli stack valgono invece i minimi per tipo e i delta.
+
    **Trasforma in** (riquadro dell'elemento, scheda *Disegna*): le conversioni vanno in un verso solo.
    - Un **tracciato regolare** diventa **irregolare** o **poligono**.
    - Un **tracciato irregolare** diventa solo **poligono**.
@@ -1294,7 +1301,7 @@ centinaio di KB).
 | `Origin` | origine locale (Est, Nord) |
 | `LayerRoles`, `HiddenLayers` | ruolo di ogni livello (per nome) e livelli nascosti |
 | `Edges` | le linee disegnate (bordi, interassi, contorni dei poligoni), in coordinate assolute; per ogni punto anche l'aggancio a un altro elemento (`El`, `S`) e l'eventuale curva di Bézier (`Curve`, `Hx`, `Hy`) |
-| `Elements` | gli elementi: nome, tipo, modalità (`Offset` = tracciato regolare, `Fill` = tracciato irregolare, `Polygon` = poligono), linea di riferimento, tratto (`Start`/`End`), lato, larghezza, profilo delle larghezze, variatori di sezione, strisce, stalli, altezza, gruppo |
+| `Elements` | gli elementi: nome, tipo, modalità (`Offset` = tracciato regolare, `Fill` = tracciato irregolare, `Polygon` = poligono), linea di riferimento, tratto (`Start`/`End`), lato, larghezza, profilo delle larghezze, larghezza minima degli irregolari (`MinWidth`), variatori di sezione, strisce, stalli, altezza, gruppo |
 | `Groups` | gruppi: nome, colore, visibilità |
 | `Sections` | sezioni stradali: punti A e B, verso |
 | `Photos` | fotoinserimenti: percorso della foto, anche relativo alla cartella del progetto |
@@ -1382,6 +1389,7 @@ Nel repository il codice sta nella cartella `src` e il sito web nella cartella `
 | `Model/CrossSection.cs`, `Controls/SectionView.cs` | sezioni stradali: calcolo e disegno (figure in scala) |
 | `Model/EditorAreas.cs` | scelta di aree ed elementi, *Crea elemento*, *Seleziona poligoni esistenti* |
 | `Model/EditorConvert.cs` | *Trasforma in*: da regolare a irregolare; linea di mezzo dei tracciati regolari |
+| `Model/Irregular.cs` | tracciati irregolari: linea mediana e larghezza minima |
 | `Model/EditorGroups.cs` | gruppi e versioni |
 | `Model/RoadMarking.cs`, `Model/EditorMarkings.cs` | segnaletica orizzontale (stop, frecce, strisce pedonali), inverti inizio e fine, senso unico |
 | `Model/Driveway.cs`, `Model/EditorDriveways.cs` | passi carrai e area di manovra |

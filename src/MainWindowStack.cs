@@ -36,6 +36,8 @@ public partial class MainWindow
             b.LostFocus += (_, _) => ApplyEnds();
             b.KeyDown += (_, e) => { if (e.Key == Key.Enter) { ApplyEnds(); e.Handled = true; } };
         }
+        MinCheckBox.LostFocus += (_, _) => ApplyMinWidth();
+        MinCheckBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) { ApplyMinWidth(); e.Handled = true; } };
         SelectStackBtn.Click += (_, _) => { if (_ed.CurrentStack is { } st) _ed.Select(st); Map.Focus(); };
         foreach (var b in new[] { DeltaMinusBox, DeltaPlusBox })
         {
@@ -62,6 +64,28 @@ public partial class MainWindow
         UpdatePanels();
     }
 
+    void ApplyMinWidth()
+    {
+        if (_updating || _ed.Selected is not { HasMinWidth: true }) return;
+        if (ReadNum(MinCheckBox.Text, out var w) && w is null or >= 0 and <= 100) _ed.SetSelectedMinWidth(w);
+        UpdatePanels();
+    }
+
+    /// <summary>Tracciato irregolare: la larghezza minima e se è rispettata.</summary>
+    void UpdateMinWidth(Element s)
+    {
+        MinCheckPanel.IsVisible = s.HasMinWidth;
+        if (!s.HasMinWidth) return;
+        if (!MinCheckBox.IsFocused) MinCheckBox.Text = NumText(s.MinWidthSet);
+        MinCheckBox.PlaceholderText = _ed.Project.TypeMinWidth(s) is { } t ? t.ToString("0.00", It) : "nessuna";
+        var c = _ed.Project.CheckWidth(s);
+        MinCheckText.IsVisible = s.Error == null;
+        MinCheckText.Text = c == null ? "Nessun minimo da controllare."
+            : c.Ok ? $"✓ Rispettata: nel punto più stretto è {M(c.Narrowest)}."
+            : $"⚠ Non rispettata: scende a {M(c.Narrowest)}" + (c.BadLength >= 0.05 ? $", sotto il minimo per {M(c.BadLength)}." : ".");
+        MinCheckText.Foreground = c == null ? (IBrush)this.FindResource("TextSecondary")! : c.Ok ? Brushes.SeaGreen : (IBrush)this.FindResource("ErrorBrush")!;
+    }
+
     void ApplyEnds()
     {
         if (_updating || _ed.Selected is not { InStack: true }) return;
@@ -75,6 +99,7 @@ public partial class MainWindow
 
     void UpdateStackPanels(Element s)
     {
+        UpdateMinWidth(s);
         StackItemPanel.IsVisible = s.InStack; StackPanelInfo.IsVisible = s.IsStack;
         if (s.InStack)
         {

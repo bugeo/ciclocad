@@ -469,7 +469,7 @@ public partial class MainWindow : Window
         foreach (var r in _rows)
         {
             var e = r.El;
-            r.Name = e.Name + (e.Error != null ? "  ⚠" : "");
+            r.Name = e.Name + (e.Error != null || p.CheckWidth(e) is { Ok: false } ? "  ⚠" : "");
             r.Area = e.Error == null ? M(e.AllMetrics.Area, "m²") : "—";
             r.Swatch = MapCanvas.Colors(e.Type).fill;
         }

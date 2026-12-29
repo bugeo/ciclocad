@@ -84,6 +84,10 @@ public static class DxfWriter
             box = box.Union(BBox.Of(e.Points));
         }
 
+        // linea mediana dei tracciati irregolari
+        foreach (var e in p.Shown)
+            if (e.Median is { Count: >= 2 } md) Poly(ents, "CD_INTERASSI", md, false, o);
+
         // passi carrai: apertura e area di manovra
         foreach (var d in p.Driveways)
         {
