@@ -852,12 +852,6 @@
                           <TextBox x:Name="StackMinBox" Grid.Row="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Larghezza minima consentita: vuoto = il minimo del tipo. Rossa se è più piccola di quel minimo. Min e Max uguali alla larghezza = larghezza costante" />
                           <TextBox x:Name="StackMaxBox" Grid.Row="1" Grid.Column="1" FontSize="12" PlaceholderText="libero" HorizontalContentAlignment="Center" ToolTip.Tip="Larghezza massima consentita: vuoto = quanto serve" />
                         </Grid>
-                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
-                          <TextBlock Classes="k" Text="All'inizio dello stack (m)" TextWrapping="Wrap" />
-                          <TextBlock Grid.Column="1" Classes="k" Text="Alla fine dello stack (m)" TextWrapping="Wrap" />
-                          <TextBox x:Name="StackStartBox" Grid.Row="1" FontSize="12" PlaceholderText="libera" HorizontalContentAlignment="Center" ToolTip.Tip="Larghezza esatta all'inizio dello stack (la scritta «inizio» sulla mappa quando è selezionato): vuoto = quella che viene" />
-                          <TextBox x:Name="StackEndBox" Grid.Row="1" Grid.Column="1" FontSize="12" PlaceholderText="libera" HorizontalContentAlignment="Center" ToolTip.Tip="Larghezza esatta alla fine dello stack (la scritta «fine» sulla mappa quando è selezionato): vuoto = quella che viene" />
-                        </Grid>
                         <CheckBox x:Name="StackOptionalCheck" Content="Opzionale" FontSize="12.5" ToolTip.Tip="Nei tratti in cui non c'è spazio per tutti gli elementi, questo viene soppresso (solo lì)" />
                         <CheckBox x:Name="StackCushionCheck" Content="Cuscinetto" FontSize="12.5" ToolTip.Tip="Tracciato irregolare che riempie lo spazio tra gli elementi vicini. Gli altri restano tracciati regolari: dove il cuscinetto non basta si stringono con pochi variatori di sezione. Se sono più di uno, si dividono lo spazio in proporzione alle larghezze indicate. Se la larghezza è costante non cambia: lo spazio che resta è vuoto, ai suoi due lati" />
                         <CheckBox x:Name="StackStraightCheck" Content="Dritto" FontSize="12.5" ToolTip.Tip="L'elemento non segue le irregolarità dei bordi: resta una linea sola da un capo all'altro dello stack, e si adattano gli altri (prima i cuscinetti). Dove lo spazio non lo permette fa meno pieghe possibile" />

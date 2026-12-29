@@ -30,11 +30,6 @@ public partial class MainWindow
         StackOptionalCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedOptional(StackOptionalCheck.IsChecked == true); };
         StackCushionCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedCushion(StackCushionCheck.IsChecked == true); };
         StackStraightCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedStraight(StackStraightCheck.IsChecked == true); };
-        foreach (var b in new[] { StackStartBox, StackEndBox })
-        {
-            b.LostFocus += (_, _) => ApplyEnds();
-            b.KeyDown += (_, e) => { if (e.Key == Key.Enter) { ApplyEnds(); e.Handled = true; } };
-        }
         MinCheckBox.LostFocus += (_, _) => ApplyMinWidth();
         MinCheckBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) { ApplyMinWidth(); e.Handled = true; } };
         SelectStackBtn.Click += (_, _) => { if (_ed.CurrentStack is { } st) _ed.Select(st); Map.Focus(); };
@@ -93,13 +88,6 @@ public partial class MainWindow
         MinCheckText.Foreground = c == null ? (IBrush)this.FindResource("TextSecondary")! : c.Ok ? Brushes.SeaGreen : (IBrush)this.FindResource("ErrorBrush")!;
     }
 
-    void ApplyEnds()
-    {
-        if (_updating || _ed.Selected is not { InStack: true }) return;
-        if (ReadNum(StackStartBox.Text, out var a) && ReadNum(StackEndBox.Text, out var b) && a is null or >= 0.05 and <= 200 && b is null or >= 0.05 and <= 200) _ed.SetSelectedEnds(a, b);
-        UpdatePanels();
-    }
-
     /// <summary>Che cosa è riuscito a fare un elemento «dritto».</summary>
     static string StraightText(int bends) => bends == 0 ? "Dritto da un capo all'altro." : bends > 0 ? $"Dritto a tratti, con {bends} pieg{(bends == 1 ? "a" : "he")}: una linea sola non ci sta."
         : "Non può restare dritto: segue i vicini. Serve spazio che si adatti su tutti e due i lati (per esempio due cuscinetti).";
@@ -110,8 +98,6 @@ public partial class MainWindow
         StackItemPanel.IsVisible = s.InStack; StackPanelInfo.IsVisible = s.IsStack;
         if (s.InStack)
         {
-            if (!StackStartBox.IsFocused) StackStartBox.Text = NumText(s.WidthStart);
-            if (!StackEndBox.IsFocused) StackEndBox.Text = NumText(s.WidthEnd);
             StackStraightCheck.IsChecked = s.Straight;
             bool opt = _ed.CurrentStack is { Optimized: true };
             StackOptionalCheck.IsChecked = s.Optional; StackCushionCheck.IsChecked = s.Cushion;
@@ -124,7 +110,7 @@ public partial class MainWindow
             StackItemWarn.Text = $"⚠ Scende a {M(am.WMin)}: il minimo per questo tipo è {M(min)}.";
             double full = _ed.CurrentStack?.Stack?.Length ?? 0;
             StackItemInfo.Text = opt ? s.Error != null ? "" : (am.WMax - am.WMin < 0.005 ? $"Larghezza effettiva: {M(am.WMax)}." : $"Larghezza effettiva: da {M(am.WMin)} a {M(am.WMax)}.") + (!s.Cushion ? "" : s.StackFixed ? $" Spazio vuoto a ogni lato: da {M(s.StackPad.min)} a {M(s.StackPad.max)}." : " Riempie lo spazio lasciato dagli altri.") + (s.StackPresent < full - 0.01 ? $" Presente per {M(s.StackPresent)} su {M(full)}: altrove non c'è spazio." : "") + (s.Straight && s.Error == null ? " " + StraightText(s.StackBends) : "") : "Lo stack non è ancora ottimizzato: l'elemento ha la larghezza indicata."
-                + (s.Straight || s.WidthStart != null || s.WidthEnd != null ? " Larghezze di inizio e fine e «Dritto» valgono dopo aver premuto «Ottimizza»." : "");
+                + (s.Straight ? " «Dritto» vale dopo aver premuto «Ottimizza»." : "");
         }
         if (s.IsStack)
         {
@@ -240,7 +226,7 @@ public partial class MainWindow
                 q.Low = q.Var && b && lo is { } lv && StackCalc.Below(Math.Max(lv, 0.001), tm) ? lv : null;
                 foreach (var (box, good) in new[] { (q.W, a), (q.Lo, b && q.Low == null), (q.Hi, c) }) box.Classes.Set("bad", !good);   // sotto il minimo del tipo: rossa, ma si può fare
                 ok &= a && b && c;
-                if (ok) res.Add(new(q.E?.Id ?? q.NewId, q.T, vw!.Value, lim.minus, lim.plus, q.Opt.IsChecked == true, q.Cus.IsChecked == true, q.Var ? q.E?.WidthStart : null, q.Var ? q.E?.WidthEnd : null, q.Str.IsChecked == true));
+                if (ok) res.Add(new(q.E?.Id ?? q.NewId, q.T, vw!.Value, lim.minus, lim.plus, q.Opt.IsChecked == true, q.Cus.IsChecked == true, q.Str.IsChecked == true));
             }
             return ok ? res : null;
         }
@@ -292,7 +278,7 @@ public partial class MainWindow
                 go.IsEnabled = kids.Count > 0;   // confermando si svuota lo stack
                 msg.Text = "Lo stack è vuoto: premi «+» per aggiungere un elemento."; msg.Foreground = Res("TextSecondary"); return;
             }
-            var plan = StackCalc.Plan(lay, v.Select((x, i) => StackItem.Of(x.W, x.Minus, x.Plus, x.Opt, rows[i].Min(mins), x.Cushion, x.Start, x.End, x.Straight)).ToList(), true);
+            var plan = StackCalc.Plan(lay, v.Select((x, i) => StackItem.Of(x.W, x.Minus, x.Plus, x.Opt, rows[i].Min(mins), x.Cushion, x.Straight)).ToList(), true);
             double miss = -plan.Gap.Append(0).Min(), exc = plan.Gap.Append(0).Max();
             for (int i = 0; i < rows.Count; i++)
             {
@@ -300,7 +286,6 @@ public partial class MainWindow
                 rows[i].Res.Text = len <= 0 ? "mai: non c'è spazio" : (mx - mn < 0.01 ? M(mx) : $"{mn.ToString("0.00", It)} – {M(mx)}")
                     + (v[i].Cushion && rows[i].Var ? "\nirregolare" : v[i].Cushion ? "\n+ vuoto " + (pMax - pMin < 0.01 ? M(pMax) : $"{pMin.ToString("0.00", It)} – {M(pMax)}") : plan.Changes(i, v[i].W) is > 0 and var nv ? $"\n{nv} variator{(nv == 1 ? "e" : "i")}" : "")
                     + (v[i].Straight && len > 0 ? "\n" + (plan.Bends[i] switch { 0 => "dritto", < 0 => "non può stare dritto", 1 => "dritto con 1 piega", var nb => $"dritto con {nb} pieghe" }) : "")
-                    + (v[i].Start is { } ws ? $"\nall'inizio {M(ws)}" : "") + (v[i].End is { } we ? $"\nalla fine {M(we)}" : "")   // indicate nel riquadro dell'elemento
                     + (part ? $"\nper {len.ToString("0.0", It)} m su {lay.Length.ToString("0.0", It)}" : "");
             }
             // sotto il minimo del tipo si scende solo se lo dicono la larghezza o il Min scritti: si fa, ma si avvisa
@@ -436,8 +421,8 @@ public partial class MainWindow
             ToolTip.SetTip(q.Cus, "Tracciato irregolare che riempie lo spazio tra i vicini. Gli altri restano regolari e, dove non basta, si stringono con pochi variatori di sezione. Se sono più di uno, si dividono lo spazio in proporzione alle larghezze indicate. Se la larghezza è costante non cambia: lo spazio che resta è vuoto, ai suoi due lati");
             q.Str = new CheckBox { IsChecked = e?.Straight ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
             ToolTip.SetTip(q.Str, "Resta una linea sola da un capo all'altro dello stack, senza seguire le irregolarità dei bordi: si adattano gli altri, prima i cuscinetti. Dove lo spazio non lo permette fa meno pieghe possibile");
-            // costante = non può cambiare in nessuna direzione, senza altro che la cambi
-            q.Var = true; q.SetVar(e is not { StackFixed: true, WidthStart: null, WidthEnd: null });
+            // costante = non può cambiare in nessuna direzione
+            q.Var = true; q.SetVar(e is not { StackFixed: true });
             if (!q.Var) keepLo = keepHi = null;   // era costante: da variabile parte dal minimo del tipo, senza massimo
             // un cuscinetto non può essere anche opzionale o dritto
             q.Cus.IsCheckedChanged += (_, _) => { if (q.Cus.IsChecked == true) q.Opt.IsChecked = q.Str.IsChecked = false; };

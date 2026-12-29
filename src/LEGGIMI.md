@@ -429,12 +429,6 @@ numero) e **Info** (estensione, superficie e larghezze).
   quanto serve. Min non può superare la larghezza e Max non può essere più piccolo. Min e Max uguali alla larghezza = larghezza costante.
 - **Cuscinetto a larghezza costante**: l'elemento non cambia e lo spazio che resta è **vuoto**, metà per lato. Se lo spazio vuoto finisce si stringono gli
   altri, fino al loro Min. Con altri cuscinetti nello stack si divide con loro lo spazio in proporzione alle larghezze indicate.
-- **Larghezze esatte alle estremità di uno stack** (*All'inizio* e *Alla fine*, solo nel riquadro dell'elemento; scegliere *Costante* nel riquadro *Ottimizza* le toglie): la
-  larghezza che l'elemento deve avere a quel capo dello stack, per esempio 1,60 m all'inizio per un marciapiede cuscinetto. Valgono per
-  qualsiasi elemento, anche oltre il suo Max o sotto il suo Min (con l'avviso arancione), e solo nello stack ottimizzato. Inizio e
-  fine sono quelli scritti sulla mappa quando lo stack è selezionato. Il resto della larghezza va agli elementi senza un valore scritto, prima
-  ai cuscinetti; se tutti ne hanno uno e la somma non torna, lo spazio che avanza o manca è segnalato. Verso l'interno si torna alla larghezza
-  di sempre con un raccordo lungo 5 volte il cambio, almeno 2 m (in un tracciato regolare è un variatore).
 - **Elementi dritti di uno stack** (la spunta *Dritto*, non per i cuscinetti): l'elemento non segue le irregolarità dei bordi ma resta **una
   linea sola** da un capo all'altro. Si adattano gli altri: prima i cuscinetti, poi chi ha margine tra Min e Max, che diventa irregolare. Più elementi
   dritti vicini si muovono insieme. Se una linea sola non ci sta (una curva, una strettoia) fa meno pieghe possibile, e il riquadro dice quante. Contro un

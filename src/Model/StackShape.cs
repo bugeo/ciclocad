@@ -3,13 +3,11 @@ using CicloCAD.Geometry;
 namespace CicloCAD.Model;
 
 /// <summary>
-/// Stack: larghezze esatte volute all'inizio e alla fine, ed elementi che devono restare dritti. Parte dal piano già calcolato e lo
+/// Stack: elementi che devono restare dritti. Parte dal piano già calcolato e lo
 /// corregge: a ogni traversa la somma resta quella di prima, quindi non si aprono vuoti.
 /// </summary>
 public static class StackShape
 {
-    const double MinRamp = 2;
-
     public static void Apply(StackPlan plan, StackLayout lay, IReadOnlyList<StackItem> it)
     {
         var r = lay.Rungs; int n = it.Count, k = r.Count; if (k < 2) return;
@@ -21,8 +19,7 @@ public static class StackShape
                 (lo[i, j], hi[i, j]) = plan.Cut[i, j] > 0 ? (w, w) : (Math.Min(it[i].Soft, w), Math.Max(it[i].Hi, w));
             }
         Steady(plan, it);
-        End(plan, lay, it, lo, hi, true); End(plan, lay, it, lo, hi, false);
-        if (it.Any(q => q.Straight)) Straighten(plan, lay, it, lo, hi);
+        Straighten(plan, lay, it, lo, hi);
         // un regolare che ha dovuto cambiare larghezza senza variatori segue i vicini
         for (int i = 0; i < n; i++)
             if (plan.Nodes[i] is { Count: > 0 } nd && !it[i].Straight)
@@ -32,7 +29,7 @@ public static class StackShape
             }
     }
 
-    /// <summary>Chi ha la stessa larghezza dappertutto è regolare anche senza cuscinetti: i suoi cambi alle estremità sono variatori.</summary>
+    /// <summary>Chi ha la stessa larghezza dappertutto è regolare anche senza cuscinetti.</summary>
     static void Steady(StackPlan plan, IReadOnlyList<StackItem> it)
     {
         int n = it.Count, k = plan.Gap.Length;
@@ -67,46 +64,6 @@ public static class StackShape
             rest -= used;
         }
         return Math.Abs(rest) < 1e-9 ? 0 : rest;
-    }
-
-    /// <summary>
-    /// Un'estremità con le larghezze volute: chi non ne ha una prende il resto (prima i cuscinetti). Il cambio si esaurisce
-    /// verso l'interno con un raccordo, lungo quanto quelli dei variatori.
-    /// </summary>
-    static void End(StackPlan plan, StackLayout lay, IReadOnlyList<StackItem> it, double[,] lo, double[,] hi, bool start)
-    {
-        var r = lay.Rungs; int n = it.Count, k = r.Count, e = start ? 0 : k - 1;
-        double? Want(int i) => plan.Cut[i, e] > 0 ? null : start ? it[i].Start : it[i].End;
-        var set = Enumerable.Range(0, n).Where(i => Want(i) != null).ToList(); if (set.Count == 0) return;
-        var x = Enumerable.Range(0, n).Select(i => Want(i) ?? plan.W[i, e]).ToArray();
-        Settle(r[e].W - set.Sum(i => x[i]), x, Enumerable.Range(0, n).Except(set).ToList(), i => lo[i, e], i => hi[i, e], it);
-        var d = Enumerable.Range(0, n).Select(i => x[i] - plan.W[i, e]).ToArray();
-
-        // l'altra estremità ha diritto alla sua metà
-        bool both = it.Any(q => (start ? q.End : q.Start) != null);
-        double len = Math.Min(Math.Max(MinRamp, StackVariators.Taper * d.Max(Math.Abs)), lay.Length * (both ? 0.5 : 1));
-        double At(int j) => start ? r[j].S : lay.Length - r[j].S;
-        int step = start ? 1 : -1, f = e; while (f + step >= 0 && f + step < k && At(f) < len - 1e-9) f += step;
-        if (f == e) f = e + step;
-        len = At(f);
-        double Fade(int j) => len < 1e-9 ? j == e ? 1 : 0 : Math.Max(0, 1 - At(j) / len);
-        for (int j = e; j != f + step && j >= 0 && j < k; j += step)
-        {
-            double q = Fade(j); if (q <= 0) continue;
-            var w = Enumerable.Range(0, n).Select(i => plan.Cut[i, j] > 0 ? plan.W[i, j] : plan.W[i, j] + d[i] * q).ToArray();
-            for (int i = 0; i < n; i++) if (plan.Cut[i, j] <= 0) { lo[i, j] = Math.Min(lo[i, j], x[i]); hi[i, j] = Math.Max(hi[i, j], x[i]); }
-            if (j == e) foreach (int i in set) lo[i, j] = hi[i, j] = x[i];
-            plan.Gap[j] = Settle(r[j].W, w, Enumerable.Range(0, n).ToList(), i => lo[i, j], i => hi[i, j], it);
-            if (Math.Abs(plan.Gap[j]) < 1e-6) plan.Gap[j] = 0;
-            for (int i = 0; i < n; i++) plan.W[i, j] = w[i];
-        }
-        var s = r.Select(q => q.S).ToList();
-        for (int i = 0; i < n; i++)
-        {
-            if (plan.Nodes[i] is not { Count: > 0 } nd || Math.Abs(d[i]) < 1e-6) continue;
-            var at = nd.Select(q => q.j).Append(e).Append(f).Distinct().OrderBy(j => j).ToList();
-            plan.Nodes[i] = at.Select(j => (j, Math.Round(StackVariators.At(nd, s, j) + d[i] * Fade(j), 4))).ToList();
-        }
     }
 
     // ───────────── elementi dritti ─────────────

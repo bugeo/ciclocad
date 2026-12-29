@@ -191,9 +191,7 @@ public static class ProjectFile
         public bool? Optional { get; set; }
         /// <summary>Elemento di uno stack che assorbe per primo le variazioni di larghezza.</summary>
         public bool? Cushion { get; set; }
-        /// <summary>Elemento di uno stack: larghezza esatta all'inizio e alla fine (assente = quella che viene) e «dritto».</summary>
-        public double? WidthStart { get; set; }
-        public double? WidthEnd { get; set; }
+        /// <summary>Elemento di uno stack che resta dritto.</summary>
         public bool? Straight { get; set; }
         /// <summary>Tracciato irregolare: larghezza minima da rispettare (assente = quella del tipo, 0 = nessun controllo).</summary>
         public double? MinWidth { get; set; }
@@ -297,7 +295,7 @@ public static class ProjectFile
                 StackId = e.InStack ? e.StackId : null, StackSide = e.InStack ? e.StackSide : null, StackIndex = e.InStack ? e.StackIndex : null,
                 DeltaPlus = e.InStack ? e.DeltaPlus : null, DeltaMinus = e.InStack ? e.DeltaMinus : null, Optimized = e.IsStack && e.Optimized ? true : null,
                 Optional = e.InStack && e.Optional ? true : null, Cushion = e.InStack && e.Cushion ? true : null,
-                WidthStart = e.InStack ? e.WidthStart : null, WidthEnd = e.InStack ? e.WidthEnd : null, Straight = e.InStack && e.Straight ? true : null,
+                Straight = e.InStack && e.Straight ? true : null,
                 MinWidth = e.HasMinWidth ? e.MinWidthSet : null,
                 Road = e.IsRoad ? new RoadRulesDto { Category = e.RoadCategory, Speed = e.RoadSpeed, OneWay = e.RoadOneWay, Bus = e.RoadBus, Ztl = e.RoadZtl } : null
             }).ToList()
@@ -395,7 +393,7 @@ public static class ProjectFile
                 Reverse = d.Reverse ?? false,
                 StackId = d.StackId ?? 0, StackSide = d.StackSide ?? 1, StackIndex = d.StackIndex ?? 0,
                 DeltaPlus = d.DeltaPlus, DeltaMinus = d.DeltaMinus, Optimized = d.Optimized ?? false, Optional = d.Optional ?? false, Cushion = d.Cushion ?? false,
-                WidthStart = d.WidthStart, WidthEnd = d.WidthEnd, Straight = d.Straight ?? false, MinWidthSet = d.MinWidth is >= 0 and <= 100 ? d.MinWidth : null,
+                Straight = d.Straight ?? false, MinWidthSet = d.MinWidth is >= 0 and <= 100 ? d.MinWidth : null,
                 RoadCategory = d.Road?.Category ?? RoadCategory.F, RoadSpeed = d.Road?.Speed is > 0 ? d.Road.Speed : 50,
                 RoadOneWay = d.Road?.OneWay ?? false, RoadBus = d.Road?.Bus ?? false, RoadZtl = d.Road?.Ztl ?? false,
                 Legs = d.Legs?.Where(a => a.Length >= 4).Select(a => new JunctionLeg { El = (int)a[0], End = (int)a[1], X = a[2] - origin.X, Y = a[3] - origin.Y }).ToList() ?? new()

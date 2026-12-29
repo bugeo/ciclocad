@@ -18,9 +18,6 @@ public readonly record struct StackItem(double W, double Lo, double Hi)
     public bool Cushion { get; init; }
     /// <summary>Cuscinetto a larghezza costante: non cambia lui, lo spazio che resta è vuoto e sta ai suoi due lati.</summary>
     public bool Padded { get; init; }
-    /// <summary>Larghezze esatte volute all'inizio e alla fine dello stack (null = quella che viene).</summary>
-    public double? Start { get; init; }
-    public double? End { get; init; }
     /// <summary>L'elemento resta dritto: si adattano gli altri.</summary>
     public bool Straight { get; init; }
     /// <summary>Quanto si può scendere sotto il minimo del tipo (o sotto la larghezza indicata, se è già più piccola): 0 = mai.</summary>
@@ -35,10 +32,10 @@ public readonly record struct StackItem(double W, double Lo, double Hi)
     /// <param name="minus">Di quanto può restringersi (null = fino al minimo del tipo, 0 = per niente).</param>
     /// <param name="plus">Di quanto può allargarsi (null = libero, 0 = per niente).</param>
     /// <param name="min">Minimo del tipo: vale solo con il delta − vuoto. Una larghezza indicata più piccola resta quella e non si stringe.</param>
-    public static StackItem Of(double w, double? minus, double? plus, bool opt = false, double min = MinFree, bool cushion = false, double? start = null, double? end = null, bool straight = false)
+    public static StackItem Of(double w, double? minus, double? plus, bool opt = false, double min = MinFree, bool cushion = false, bool straight = false)
     {
         double lo = minus is { } m ? Math.Max(Math.Min(MinFree, w), w - Math.Max(0, m)) : Math.Min(min, w);
-        return new(w, lo, plus is { } p ? w + Math.Max(0, p) : double.PositiveInfinity) { Opt = opt, Cushion = cushion, Start = start, End = end, Straight = straight && !cushion, Padded = cushion && !opt && minus == 0 && plus == 0,
+        return new(w, lo, plus is { } p ? w + Math.Max(0, p) : double.PositiveInfinity) { Opt = opt, Cushion = cushion, Straight = straight && !cushion, Padded = cushion && !opt && minus == 0 && plus == 0,
             Below = opt ? 0 : Math.Max(0, Math.Min(min, w) - lo) };   // per l'opzionale vale il suo delta −: oltre, sparisce
     }
 }
@@ -113,9 +110,6 @@ public partial class Element
     public bool StackFixed => DeltaMinus == 0 && DeltaPlus == 0;
     /// <summary>Cuscinetto a larghezza costante: spazio vuoto a ogni lato, dal più piccolo al più grande (calcolato).</summary>
     public (double min, double max) StackPad;
-    /// <summary>Elemento di uno stack: larghezze esatte volute all'inizio e alla fine dello stack (null = quella che viene).</summary>
-    public double? WidthStart { get; set; }
-    public double? WidthEnd { get; set; }
     /// <summary>Elemento di uno stack che resta dritto: si adattano gli altri.</summary>
     public bool Straight { get; set; }
     /// <summary>Dritto nello stack: pieghe che ha dovuto fare (0 = una linea sola, −1 = segue i vicini). Calcolato.</summary>
@@ -146,7 +140,7 @@ public partial class Element
     /// <summary>L'elemento non è più di uno stack.</summary>
     internal void LeaveStack()
     {
-        StackId = 0; StackSide = 1; StackIndex = 0; DeltaMinus = DeltaPlus = null; Optional = Cushion = Straight = StackIrregular = false; WidthStart = WidthEnd = null;
+        StackId = 0; StackSide = 1; StackIndex = 0; DeltaMinus = DeltaPlus = null; Optional = Cushion = Straight = StackIrregular = false;
         StackW = null; Parts = null; Whole = null; StackPresent = 0; StackPad = (0, 0); ClearFullSpan();
     }
     internal void ClearFullSpan() { FullSpan = null; _fullLine = null; }
@@ -421,7 +415,7 @@ public static class StackCalc
         for (int t = 0; t < m; t++) for (int j = 0; j < k; j++) res.Cut[order[t], j] = s[t, j];
         var cu = Enumerable.Range(0, n).Where(i => it[i].Cushion && !it[i].Opt).ToList();
         if (variators) StackVariators.Apply(res, rungs, it, cu);
-        if (it.Any(q => q.Straight || q.Start != null || q.End != null)) StackShape.Apply(res, lay, it);
+        if (it.Any(q => q.Straight)) StackShape.Apply(res, lay, it);
         for (int i = 0; i < n; i++)
         {
             double mn = double.MaxValue, mx = 0, len = 0;
@@ -499,7 +493,7 @@ public static class StackCalc
         if (all.Count == 0) return;
 
         int k = rungs.Count;
-        var its = all.Select(c => StackItem.Of(c.Width, c.DeltaMinus, c.DeltaPlus, c.Optional, p.StackMin(c), c.Cushion, c.WidthStart, c.WidthEnd, c.Straight)).ToList();
+        var its = all.Select(c => StackItem.Of(c.Width, c.DeltaMinus, c.DeltaPlus, c.Optional, p.StackMin(c), c.Cushion, c.Straight)).ToList();
         var plan = old?.Plan is { } op && ReferenceEquals(old.Rungs, rungs) && old.PlanOptimized == stack.Optimized && old.PlanItems!.SequenceEqual(its) ? op : Plan(lay, its, stack.Optimized);
         lay.Plan = plan; lay.PlanItems = its; lay.PlanOptimized = stack.Optimized;
         var w = plan.W;

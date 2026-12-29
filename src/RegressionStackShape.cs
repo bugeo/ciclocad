@@ -4,7 +4,7 @@ using CicloCAD.Model;
 
 namespace CicloCAD;
 
-/// <summary>Prove dello stack: larghezze esatte all'inizio e alla fine, elementi dritti.</summary>
+/// <summary>Prove dello stack: elementi dritti.</summary>
 public static partial class Regression
 {
     static void RunStackShape(Action<string, Action> run, Action<string> log)
@@ -18,9 +18,7 @@ public static partial class Regression
             return (ed, ed.Project.Elements.Last());
         }
         List<Element> Fill(Editor ed, Element s, params Editor.StackRow[] rows) { ed.ApplyStackRows(s, rows, true); return StackCalc.Items(ed.Project, s); }
-        Editor.StackRow Row(ElementType t, double w, bool cus = false, double? a = null, double? b = null, bool dritto = false, bool opt = false) => new(0, t, w, null, null, opt, cus, a, b, dritto);
-        double WAt(Element s, Element e, int j) => s.Stack!.Plan!.Shown(Idx(s, e), j);
-        int Idx(Element s, Element e) => e.StackSide >= 0 ? e.StackIndex : s.Stack!.Plan!.W.GetLength(0) - 1 - e.StackIndex;
+        Editor.StackRow Row(ElementType t, double w, bool cus = false, bool dritto = false, bool opt = false) => new(0, t, w, null, null, opt, cus, dritto);
         // riempie lo stack, e quanto i bordi si scostano da una retta
         void Full(Element s, List<Element> ks, string what)
         {
@@ -30,44 +28,16 @@ public static partial class Regression
             Ok(valid && miss < tol && over < tol && s.Stack!.Issues.Count == 0, $"{what}: pieno (scoperto {F(miss)}, sovrapposto {F(over)}, validi {valid}, avvisi {s.Stack!.Issues.Count})");
         }
         double Bow(List<V2> l) => l.Max(q => PL.Project(new List<V2> { l[0], l[^1] }, q).Distance);
-        var straight = (new[] { (0.0, 0.0), (80.0, 0.0) }, new[] { (0.0, 12.0), (80.0, 12.0) });
         // facciate irregolari
         var wobbly = (new[] { (0.0, 0.0), (15.0, 0.8), (30.0, -0.5), (48.0, 0.9), (60.0, 0.0), (80.0, 0.5) }, new[] { (0.0, 12.0), (20.0, 11.0), (35.0, 12.5), (50.0, 11.2), (80.0, 12.3) });
-        run("stack: estremità", () =>
-        {
-            log("stack: estremità");
-            foreach (var (shape, nome) in new[] { (straight, "dritto"), (wobbly, "irregolare") })
-            {
-                var (ed, s) = Make(shape.Item1, shape.Item2);
-                var k = Fill(ed, s, Row(ElementType.Marciapiede, 2, true, 1.6), Row(ElementType.Corsia, 3), Row(ElementType.Corsia, 3, false, 3.5, 2.8), Row(ElementType.Marciapiede, 2, true, null, 3));
-                int z = s.Stack!.Rungs.Count - 1;
-                Ok(Math.Abs(WAt(s, k[0], 0) - 1.6) < 1e-6 && Math.Abs(WAt(s, k[2], 0) - 3.5) < 1e-6 && Math.Abs(WAt(s, k[2], z) - 2.8) < 1e-6 && Math.Abs(WAt(s, k[3], z) - 3) < 1e-6,
-                    $"{nome}: inizio {string.Join(" ", k.Select(e => F(WAt(s, e, 0))))} · metà {string.Join(" ", k.Select(e => F(WAt(s, e, z / 2))))} · fine {string.Join(" ", k.Select(e => F(WAt(s, e, z))))}");
-                Ok(Math.Abs(WAt(s, k[1], z / 2) - 3) < 1e-6 && Math.Abs(WAt(s, k[2], z / 2) - 3) < 1e-6 && !k[1].IsIrregular && !k[2].IsIrregular && k[2].Variators.Count == 3, $"{nome}: le corsie restano regolari, variatori {string.Join(" ", k[2].Variators.Select(v => $"{F(v.T1)}-{F(v.T2)}:{F(v.Delta)}"))}");
-                Full(s, k, nome);
-                string js = ProjectFile.ToJson("x.ciclo", ed.Project, ed.Data!); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate();
-                Ok(k.All(e => Math.Abs(p2.Find(e.Id)!.Metrics.Area - e.Metrics.Area) < 0.05) && js.Contains("WidthStart") == true, $"{nome}: riaperto uguale");
-                double a0 = k[0].Metrics.Area; ed.Selected = s; ed.ReverseSelected();
-                Ok(k[0].WidthEnd == 1.6 && Math.Abs(k[0].Metrics.Area - a0) < 0.3, $"{nome}: invertito lo stack, le estremità restano dove sono ({F(a0)} → {F(k[0].Metrics.Area)})");
-            }
-            {
-                var (ed, s) = Make(straight.Item1, straight.Item2);
-                var k = Fill(ed, s, Row(ElementType.Marciapiede, 2, false, 1.6, 1.6), Row(ElementType.Corsia, 8));
-                Ok(Math.Abs(WAt(s, k[0], 0) - 1.6) < 1e-6 && !k[0].IsIrregular, $"senza cuscinetti: {string.Join(" ", k.Select(e => $"{F(WAt(s, e, 0))}…{F(WAt(s, e, 30))}"))}"); Full(s, k, "senza cuscinetti");
-                k = Fill(ed, s, Row(ElementType.Marciapiede, 2, false, 2), Row(ElementType.Corsia, 8, false, 8));
-                Ok(s.Stack!.Issues.Count == 1 && s.Stack.Issues[0].Gap > 1.99, "tutte le larghezze volute e non bastano: segnalato " + Editor.StackProblem(s));
-                ed.Selected = k[0]; ed.SetSelectedEnds(4, null); Ok(s.Stack!.Issues.Count == 0 && k[0].WidthStart == 4, "corretto dal riquadro dell'elemento");
-            }
-        });
         run("stack: dritto", () =>
         {
             log("stack: dritto");
             {
                 var (ed, s) = Make(wobbly.Item1, wobbly.Item2);
-                var k = Fill(ed, s, Row(ElementType.Marciapiede, 2, true, 2.6), Row(ElementType.Corsia, 3, dritto: true), Row(ElementType.Corsia, 3, dritto: true), Row(ElementType.Marciapiede, 2, true));
+                var k = Fill(ed, s, Row(ElementType.Marciapiede, 2, true), Row(ElementType.Corsia, 3, dritto: true), Row(ElementType.Corsia, 3, dritto: true), Row(ElementType.Marciapiede, 2, true));
                 Ok(k[1].StackBends == 0 && Bow(k[1].Inner) < 0.01 && Bow(k[1].Outer) < 0.01 && Bow(k[2].Inner) < 0.01 && Bow(k[2].Outer) < 0.01, $"due corsie dritte tra due marciapiedi cuscinetto: scarto {F(Bow(k[1].Inner))} {F(Bow(k[2].Inner))}, marciapiedi {F(k[0].Metrics.WMin)}-{F(k[0].Metrics.WMax)} {F(k[3].Metrics.WMin)}-{F(k[3].Metrics.WMax)}");
-                Ok(Math.Abs(WAt(s, k[0], 0) - 2.6) < 0.005 && !k[1].IsIrregular && k[1].Variators.Count == 0 && Math.Abs(k[1].Metrics.WMax - 3) < 1e-6, "il marciapiede parte da 2,60 e la corsia è larga 3 dappertutto"); Full(s, k, "dritte");
-                ed.Selected = k[0]; ed.SetSelectedEnds(1.6, null); Ok(k[1].StackBends is 1 or 2 && Math.Abs(WAt(s, k[0], 0) - 1.6) < 0.005, $"partendo da 1,60 il marciapiede scenderebbe sotto il minimo: {k[1].StackBends} pieghe"); Full(s, k, "con una piega");
+                Ok(!k[1].IsIrregular && k[1].Variators.Count == 0 && Math.Abs(k[1].Metrics.WMax - 3) < 1e-6, "la corsia dritta è larga 3 dappertutto"); Full(s, k, "dritte");
                 ed.Selected = k[1]; ed.SetSelectedStraight(false); ed.Selected = k[2]; ed.SetSelectedStraight(false); Ok(Bow(k[1].Inner) > 0.05, "tolto «dritto» torna a seguire i vicini");
                 ed.SetSelectedStraight(true); ed.SetSelectedCushion(true); Ok(!k[2].Straight, "cuscinetto e dritto si escludono");
             }
