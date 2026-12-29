@@ -7,7 +7,7 @@ using CicloCAD.Model;
 namespace CicloCAD;
 
 /// <summary>
-/// Anteprima del popup «Ottimizza»: mentre si scrive, lo stack sulla mappa segue i valori del popup. Il progetto com'era resta da parte:
+/// Anteprima di «Ottimizza»: mentre si scrive, lo stack sulla mappa segue i valori del riquadro. Il progetto com'era resta da parte:
 /// confermando i valori si applicano a quello (un passo solo da annullare), chiudendo senza confermare torna quello.
 /// </summary>
 public partial class MainWindow
@@ -18,12 +18,13 @@ public partial class MainWindow
         readonly int? _selected = win._ed.Selected?.Id;
         readonly string _message = win._ed.Message;
         readonly (double, double, double) _view = win.Map.View;
+        (double, double, double)? _moved;   // la vista scelta da Reveal
         readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(120) };
         Project _project = win._ed.Project;
         Action? _next; bool _done;
 
         /// <summary>Il progetto è stato sostituito da fuori (per esempio riaperto perché cambiato su disco): l'anteprima non vale più.</summary>
-        bool Lost => !ReferenceEquals(_project, win._ed.Project);
+        public bool Lost => !ReferenceEquals(_project, win._ed.Project);
 
         public void Start()
         {
@@ -53,7 +54,7 @@ public partial class MainWindow
 
         void Back() { win.Restore(_base); _project = win._ed.Project; }
 
-        /// <summary>Porta lo stack nella parte di mappa che il popup non copre, se non si vede già tutto lì.</summary>
+        /// <summary>Porta lo stack nella parte di mappa che il riquadro non copre, se non si vede già tutto lì.</summary>
         public void Reveal(double covered)
         {
             if (Lost || win._ed.Project.Find(stackId) is not { Stack: { } lay }) return;
@@ -61,7 +62,7 @@ public partial class MainWindow
             var free = new Thickness(c.Left + 30, c.Top + 20, c.Right + 30, Math.Clamp(covered + 20, c.Bottom, Math.Max(c.Bottom, map.Bounds.Height - c.Top - 100)));
             var pts = lay.Rungs.SelectMany(r => new[] { r.P, r.Q }).ToList();
             var room = new Rect(map.Bounds.Size).Deflate(free);
-            if (pts.Any(p => !room.Contains(map.ToScreen(p)))) map.FitPoints(pts, free);
+            if (pts.Any(p => !room.Contains(map.ToScreen(p)))) { map.FitPoints(pts, free); _moved = map.View; }
         }
 
         /// <summary>Fine: con rows restano i valori confermati, senza torna tutto com'era.</summary>
@@ -73,7 +74,7 @@ public partial class MainWindow
             if (Lost) return;
             bool changed = win.Snapshot() != _base;
             if (changed) Back();
-            win.Map.View = _view;
+            if (_moved is { } m && win.Map.View == m) win.Map.View = _view;   // se nel frattempo la mappa è stata spostata, resta lì
             if (rows != null && ed.Project.Find(stackId) is { } st) 
             {
                 // gli elementi nuovi dell'anteprima non ci sono più: si creano adesso

@@ -314,7 +314,9 @@ public partial class MainWindow
 
     async Task OnClosingAsk(WindowClosingEventArgs e)
     {
-        if (_closeConfirmed || !HasUnsavedChanges) return;
+        if (_closeConfirmed) return;
+        _closeOptimize?.Invoke();   // «Ottimizza» non confermato: vale il progetto com'era
+        if (!HasUnsavedChanges) return;
         e.Cancel = true;
         var r = await AskUnsaved();
         if (r == 0) return;                                  // Annulla: si resta nel programma

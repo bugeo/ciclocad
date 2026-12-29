@@ -79,15 +79,15 @@ In alto ci sono i menu: **File** (Nuovo progetto, Apri progetto, Progetti recent
 sulla mappa, attive o no; DXF con o senza contesto, con o senza etichette). Il riquadro con la **cornice verde** è quello su cui agire adesso (stessi colori e stessa
 guida di SpeedVision). A sinistra ci sono le schede **Gruppi (n) · Foto ins. (n) · Sezioni (n) · Elementi (n)** e, in fondo alla colonna, i **Livelli** (tra
 parentesi quante voci ci sono; si vede un riquadro alla volta). La **puntina** nell'angolo in alto a destra della colonna la tiene
-aperta. Senza puntina la colonna si riduce a una striscia con i nomi delle quattro schede: un clic su un nome la apre,
+aperta. Senza puntina la colonna si chiude e sul bordo sinistro della mappa restano quattro linguette con i nomi delle schede: un clic su una la apre,
 un clic fuori la richiude. La colonna sta sopra la mappa: quando si apre o si chiude la mappa resta ferma. La prima volta la puntina è spenta se lo schermo è sotto i 15 pollici e accesa negli altri
 casi (anche quando il programma non riesce a sapere la misura dello schermo); poi vale l'ultima scelta fatta. Finché i livelli non sono confermati la colonna resta aperta. I riquadri per
 aggiungere o modificare un elemento compaiono a destra, sopra la mappa, solo quando servono: la mappa
 resta sempre a tutta larghezza. La scelta del tipo e della modalità di *+ Elemento* si apre al centro; quando si
-comincia a disegnare il riquadro torna a destra. In fondo alla colonna di sinistra c'è sempre lo **stato** della
-finestra (*navigazione*, *aggiunta elemento*, *modifica elemento*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
-lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Sotto la
-mappa, centrate, le istruzioni del comando in corso; a destra le coordinate del puntatore. Nell'elenco
+comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra dei menu, il pallino colorato dice lo **stato** della
+finestra (il nome compare passandoci sopra con il mouse: *navigazione*, *aggiunta elemento*, *modifica elemento*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
+lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Accanto al
+pallino ci sono le istruzioni del comando in corso; le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Nell'elenco
 dei livelli i riquadri dei livelli con un ruolo attivo (muri, marciapiedi, edifici 3D) sono più chiari di quelli di sfondo. Sulla mappa: **+ Elemento** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
 e gli strumenti penna e testo.
 
@@ -404,7 +404,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   avanti. Sulla mappa il tratto di passaggio è evidenziato in arancione; in navigazione (nessun comando in corso) si vedono i
   tratti con un variatore di tutti i tracciati, senza scritte né maniglie. La fine può stare anche prima
   dell'inizio: in quel caso il cambio vale verso l'inizio della linea.
-- **Stack con i cuscinetti** (la spunta *Cuscinetto* nel riquadro dell'elemento o nel popup *Ottimizza*; ce ne possono essere più
+- **Stack con i cuscinetti** (la spunta *Cuscinetto* nel riquadro dell'elemento o nel riquadro *Ottimizza*; ce ne possono essere più
   di uno, ma un cuscinetto non può essere anche *Opzionale*). Il cuscinetto è un **tracciato irregolare**: i suoi bordi sono quelli
   degli elementi vicini, o dello stack se è il primo o l'ultimo, e riempie lo spazio che resta. Più cuscinetti si dividono quello
   spazio **in proporzione alle larghezze indicate**: con 2 m e 1 m, il primo è largo il doppio del secondo. Se uno arriva al
@@ -415,18 +415,20 @@ numero) e **Info** (estensione, superficie e larghezze).
   scheda *Variatori*, ma non si modificano a mano. Allo stesso modo si allargano se i cuscinetti sono al massimo; se i cuscinetti hanno
   il Max vicino alla larghezza può avanzare dello spazio, che resta segnalato. In uno stack ottimizzato **senza cuscinetti** nessuno
   prende il resto: gli elementi si dividono lo spazio punto per punto, e quelli che cambiano larghezza sono tracciati irregolari.
-- **Anteprima di *Ottimizza***: mentre cambi i dati nel popup lo stack sulla mappa si aggiorna subito. **Conferma** tiene i cambiamenti (un solo
-  passo per Ctrl+Z); chiudendo con *Annulla*, Esc o la X tornano i valori di prima. Il popup si apre in basso e si può spostare; se lo stack
-  resterebbe coperto la mappa lo inquadra sopra al popup, e alla chiusura torna dov'era. Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
-- **Larghezza costante o variabile** (nel popup *Ottimizza*, due pulsanti per ogni elemento): **Costante** tiene la larghezza indicata in
+- **Anteprima di *Ottimizza***: mentre cambi i dati nel riquadro lo stack sulla mappa si aggiorna subito. **Conferma** tiene i cambiamenti (un solo
+  passo per Ctrl+Z); chiudendo con *Annulla* o Esc tornano i valori di prima. Il riquadro occupa la parte bassa della finestra e non blocca la mappa, che si può
+  spostare (anche trascinando con il tasto sinistro) e ingrandire; se lo stack resterebbe coperto la mappa lo inquadra sopra al riquadro. Mentre è aperto il riquadro
+  dello stack, la colonna di sinistra e i pulsanti si nascondono, e tornano alla chiusura; il resto del progetto si modifica, si salva e si esporta dopo aver confermato o chiuso.
+  La colonna *Tracciato* mostra con un'icona come viene disegnato ogni elemento: regolare se è costante, irregolare se è variabile. Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
+- **Larghezza costante o variabile** (nel riquadro *Ottimizza*, due pulsanti per ogni elemento): **Costante** tiene la larghezza indicata in
   ogni punto; **Variabile** la adatta allo spazio e sblocca *Min* e *Max*. Se sono tutti costanti e nessuno è un cuscinetto, lo spazio che
   avanza o manca è segnalato.
-- **Min e Max** (nel popup *Ottimizza* e nel riquadro dell'elemento): la larghezza minima e massima consentite. *Min* contiene già il minimo
+- **Min e Max** (nel riquadro *Ottimizza* e nel riquadro dell'elemento): la larghezza minima e massima consentite. *Min* contiene già il minimo
   del tipo, per i tipi che ne hanno uno; se ne scrivi uno più piccolo la casella diventa **rossa** (si può fare, ma resta l'avviso). *Max* vuoto = si allarga
   quanto serve. Min non può superare la larghezza e Max non può essere più piccolo. Min e Max uguali alla larghezza = larghezza costante.
 - **Cuscinetto a larghezza costante**: l'elemento non cambia e lo spazio che resta è **vuoto**, metà per lato. Se lo spazio vuoto finisce si stringono gli
   altri, fino al loro Min. Con altri cuscinetti nello stack si divide con loro lo spazio in proporzione alle larghezze indicate.
-- **Larghezze esatte alle estremità di uno stack** (*All'inizio* e *Alla fine*, solo nel riquadro dell'elemento; scegliere *Costante* nel popup *Ottimizza* le toglie): la
+- **Larghezze esatte alle estremità di uno stack** (*All'inizio* e *Alla fine*, solo nel riquadro dell'elemento; scegliere *Costante* nel riquadro *Ottimizza* le toglie): la
   larghezza che l'elemento deve avere a quel capo dello stack, per esempio 1,60 m all'inizio per un marciapiede cuscinetto. Valgono per
   qualsiasi elemento, anche oltre il suo Max o sotto il suo Min (con l'avviso arancione), e solo nello stack ottimizzato. Inizio e
   fine sono quelli scritti sulla mappa quando lo stack è selezionato. Il resto della larghezza va agli elementi senza un valore scritto, prima
@@ -523,7 +525,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   che possono essere un poligono). Le
   parti che si toccano (fessure fino a 5 cm comprese) si uniscono e **ogni gruppo diventa un elemento
   poligono** di quel tipo; gli elementi disegnati che facevano parte della scelta vengono sostituiti dai nuovi.
-  Un gruppo che racchiude un vuoto non si può creare (il pulsante resta spento e la barra in basso dice
+  Un gruppo che racchiude un vuoto non si può creare (il pulsante resta spento e le istruzioni in alto dicono
   perché). Un clic semplice o Esc annullano la scelta; Ctrl+Z annulla la creazione.
 - **Taglia** (cutter): con un elemento selezionato compare in alto sulla mappa, accanto a *+ Elemento*, il pulsante con
   l'icona del cutter. Premuto (lo stato diventa *taglio elemento*), si fa clic su due punti, da una parte all'altra
@@ -534,7 +536,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   lungo il suo bordo (per esempio una pista lungo il marciapiede) passano al pezzo su cui stanno, o seguono tutti e due se
   li attraversano. Un **tracciato irregolare** diventa due tracciati irregolari, ognuno con il suo tratto delle due linee: il taglio
   deve attraversare tutti e due i bordi. Un **poligono** diventa due poligoni. Se la
-  linea non attraversa l'elemento, la barra in basso lo dice e si rifanno i due punti. Esc, o di nuovo il pulsante,
+  linea non attraversa l'elemento, le istruzioni in alto lo dicono e si rifanno i due punti. Esc, o di nuovo il pulsante,
   annulla; Ctrl+Z annulla il taglio. Alberi, rotatorie e intersezioni non si tagliano.
 - *Elimina elemento* (o tasto Canc): con l'elemento se ne va anche la sua linea. Un elemento usato
   per riempire tra due elementi non si elimina finché non elimini prima quello; le linee che lo
@@ -845,7 +847,7 @@ Il fotoinserimento disegna il progetto in prospettiva su una foto reale della vi
 - L'elenco si salva nel progetto (`.ciclo`, con il percorso della foto anche relativo alla cartella del
   progetto). Punti, fotocamera, maschera e foto senza auto si salvano da soli accanto alla foto.
 
-Nel fotoinserimento (prende tutta la finestra sotto i menu: la colonna di sinistra e la barra di stato in basso si
+Nel fotoinserimento (prende tutta la finestra sotto i menu: la colonna di sinistra e le istruzioni in alto si
 nascondono e tornano alla chiusura) i
 tre passi sono **schede** in alto: *1 · Inserimento punti*, *2 · Verifica allineamenti*, *3 · Fotoinserimento*.
 Sotto le schede c'è la fascia dei comandi del passo: a sinistra quelli della foto, a destra quelli della mappa, al
@@ -1020,7 +1022,7 @@ ingrandimento possibile, anche con il disegno ruotato, senza finire sotto i puls
 punto, guardando verso l'alto dello schermo (con la mappa ruotata, nella direzione in cui guardi la mappa). Se lì non ci
 sono foto, Google apre la più vicina. Il programma converte le coordinate in latitudine e longitudine per i sistemi di
 riferimento in uso in Italia (UTM WGS84, ETRS89 e RDN2008, Gauss-Boaga, ED50, Web Mercator, coordinate geografiche) e per le
-altre proiezioni di Gauss descritte nel GeoPackage; per gli altri la barra in basso avvisa che non è possibile.
+altre proiezioni di Gauss descritte nel GeoPackage; per gli altri un messaggio in alto avvisa che non è possibile.
 
 **Mostra e nascondi** (i pulsanti in basso a sinistra sulla mappa, sotto la scala): accendono e spengono al volo che cosa
 si vede; l'occhio aperto o chiuso dice se è acceso: **Gruppi** (i bordi colorati degli elementi dei gruppi; spegnendolo si annulla anche la scelta di un singolo

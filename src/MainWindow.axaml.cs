@@ -63,8 +63,9 @@ public partial class MainWindow : Window
         Map.PointerWorldMoved += w =>
         {
             CoordText.Text = w is { } v && _ed.Data != null
-                ? $"E {(v.X + _ed.Data.Origin.X).ToString("0.00", It)}   N {(v.Y + _ed.Data.Origin.Y).ToString("0.00", It)}   ·   1 px = {(1 / Map.Scale).ToString("0.000", It)} m"
+                ? $"E {(v.X + _ed.Data.Origin.X).ToString("0.00", It)}   N {(v.Y + _ed.Data.Origin.Y).ToString("0.00", It)}"
                 : "";
+            CoordBox.IsVisible = CoordText.Text.Length > 0;
         };
 
         TypeCombo.ItemsSource = Enum.GetValues<ElementType>().Where(t => t != ElementType.Indefinito).Select(Element.TypeLabel).ToList();
@@ -492,6 +493,7 @@ public partial class MainWindow : Window
     {
         // con il fotoinserimento aperto i tasti vanno a lui (salvo Ctrl+S)
         if (PhotoHost.IsVisible && !(e.Key == Key.S && (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)))) return;
+        if (_ed.Previewing) { OptimizeKey(e); return; }
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
         {
             if (e.Key == Key.O) { _ = OpenProject(); e.Handled = true; return; }
@@ -828,7 +830,7 @@ public partial class MainWindow : Window
             bool draftingNow = _ed.Mode == Mode.SetWidth;
             if (_startOverlay && !ReferenceEquals(_ed.Data, _overlayData)) CloseStartOverlay();   // aperto il nuovo progetto
             StartCard.IsVisible = !hasData || _startOverlay;
-            // senza progetto: niente colonna di sinistra né barra in fondo, la schermata iniziale al centro della finestra
+            // senza progetto: niente colonna di sinistra né istruzioni in alto, la schermata iniziale al centro della finestra
             if (!hasData && !_noDataChrome) { _noDataChrome = true; MainStatusBar.IsVisible = false; ShowStartBg(true); }
             else if (hasData && _noDataChrome) { _noDataChrome = false; MainStatusBar.IsVisible = true; ShowStartBg(false); }
             ApplyLeftColumn();
@@ -846,7 +848,7 @@ public partial class MainWindow : Window
             OrthoCheckData();
             WmsCheckData();
             if (!hasData && Map3D.IsVisible) Toggle3D();
-            TopBtns.IsVisible = !Map3D.IsVisible;
+            TopBtns.IsVisible = !Map3D.IsVisible && !_ed.Previewing;
             Top3DBtns.IsVisible = Map3D.IsVisible;
             UpdateRotationLabel();
             LayersFoundCard.IsVisible = ShowLayersFoundCard && !_startOverlay;
@@ -938,7 +940,7 @@ public partial class MainWindow : Window
             MapAddPhotoBtn.IsVisible = MapAddSectionBtn.IsVisible = MapAddBtn.IsVisible && _ed.Selected == null && _ed.SelectedSection == null && !Map3D.IsVisible;
             MapDriveBtn.IsVisible = false;   // segnaletica e ingombri stanno nel riquadro «Aggiungi»
             // in basso a sinistra: che cosa mostrare (sempre, con i dati aperti e la mappa in 2D)
-            ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible;
+            ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible && !_ed.Previewing;
             foreach (var (ic, on) in new[] { (ShowGroupsIcon, Map.ShowGroups), (ShowLabelsIcon, Map.ShowLabels), (ShowSectionsIcon, Map.ShowSections), (ShowPhotosIcon, Map.ShowPhotoIcons) })
                 ic.Data = (Avalonia.Media.Geometry)this.FindResource(on ? "IconEye" : "IconEyeOff")!;
             ViewToggles.Margin = new Avalonia.Thickness(14, 0, 0, SectionPanel.IsVisible ? 334 : 14);
@@ -1017,6 +1019,7 @@ public partial class MainWindow : Window
             }
             if (hasData && !_layersConfirmed && _ed.Mode == Mode.Idle && !_ed.Message.StartsWith("Modifica ruoli"))
                 StatusText.Text = "Controlla i livelli a sinistra (ruolo e visibilità) e premi «Conferma i livelli».";
+            StatusTip.Text = StatusText.Text;
 
             // Disegno della linea
             DrawPanel.IsVisible = _ed.Mode == Mode.Trace;
@@ -1100,17 +1103,17 @@ public partial class MainWindow : Window
             }
             // i riquadri di destra galleggiano sulla mappa e compaiono solo quando servono
             RightHintCard.IsVisible = false;
-            RightPanel.IsVisible = (AddCard.IsVisible || SelPanel.IsVisible || EditLineCard.IsVisible || MarkCard.IsVisible || DriveCard.IsVisible || ManCard.IsVisible) && !Map3D.IsVisible;
+            RightPanel.IsVisible = (AddCard.IsVisible || SelPanel.IsVisible || EditLineCard.IsVisible || MarkCard.IsVisible || DriveCard.IsVisible || ManCard.IsVisible) && !Map3D.IsVisible && !_ed.Previewing;   // con «Ottimizza» aperto si nasconde, poi torna
             // scelta del tipo e della modalità: il riquadro sta al centro; quando si disegna torna a destra
             bool centerAdd = AddCard.IsVisible && !addBusy && _ed.Mode == Mode.Idle && _kind != 3
                              && !SelPanel.IsVisible && !EditLineCard.IsVisible && !MarkCard.IsVisible && !DriveCard.IsVisible && !ManCard.IsVisible;
             RightPanel.HorizontalAlignment = centerAdd ? Avalonia.Layout.HorizontalAlignment.Center : Avalonia.Layout.HorizontalAlignment.Right;
             RightPanel.VerticalAlignment = centerAdd ? Avalonia.Layout.VerticalAlignment.Center : Avalonia.Layout.VerticalAlignment.Stretch;
-            RightPanel.Margin = centerAdd ? new Avalonia.Thickness(0, 12, 0, 64) : new Avalonia.Thickness(0, 12, 12, 64);
-            Map.Covered = new Avalonia.Thickness(LeftSpace, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, 64);
+            RightPanel.Margin = centerAdd ? new Avalonia.Thickness(0, 12, 0, 64) : new Avalonia.Thickness(0, 12, 12, 86);   // sotto: pulsanti e coordinate
+            Map.Covered = new Avalonia.Thickness(LeftSpace, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, OptimizeHost.IsVisible ? OptimizeHost.Bounds.Height + 12 : 64);
             RightPanel.Width = centerAdd && TypeList.IsVisible ? 760 : 360;   // l'elenco di «Aggiungi» ha nomi lunghi
             UpdateState();
-            NoteTools.IsVisible = hasData;
+            NoteTools.IsVisible = hasData && !_ed.Previewing;
             PenBtn.IsVisible = TextBtn.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible;
             // i pulsanti in basso a destra restano fermi: il riquadro di destra si ferma sopra di loro
             NoteTools.Margin = new Avalonia.Thickness(0, 0, 14, 14);   // il riquadro della sezione si apre sopra di loro
@@ -1498,7 +1501,7 @@ public partial class MainWindow : Window
 
     object? _lastSelKey;
 
-    /// <summary>Stato della finestra principale (in basso al centro): da qui dipendono i pulsanti di contesto. Uno solo alla volta.</summary>
+    /// <summary>Stato della finestra principale (il pallino in alto a destra): da qui dipendono i pulsanti di contesto. Uno solo alla volta.</summary>
     void UpdateState()
     {
         bool hasData = _ed.Data != null;

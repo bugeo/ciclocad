@@ -95,7 +95,7 @@ public partial class MainWindow
         PhotoHost.Child = v;
         PhotoHost.IsVisible = true;
         ApplyLeftColumn();   // il fotoinserimento prende tutta la larghezza
-        MainStatusBar.IsVisible = false; // e non serve la riga di stato
+        MainStatusBar.IsVisible = false; // e non servono le istruzioni
         _photoSig = ""; UpdatePhotoList(); UpdateState();
         await v.OpenPhoto(r.Path);
         v.Focus();

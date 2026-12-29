@@ -18,7 +18,7 @@
           </Border>
           <TextBlock Text="CicloCAD" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
         </StackPanel>
-        <Menu x:Name="MainMenu" VerticalAlignment="Center">
+        <Menu x:Name="MainMenu" DockPanel.Dock="Left" VerticalAlignment="Center">
           <MenuItem x:Name="FileMenu" Header="_File">
             <MenuItem x:Name="NewProjMenu" Header="Nuovo progetto…" InputGesture="Ctrl+N" />
             <MenuItem x:Name="OpenProjMenu" Header="Apri progetto…" InputGesture="Ctrl+O" />
@@ -43,7 +43,7 @@
             <MenuItem x:Name="ExportCsvMenu" Header="CSV…" />
             <MenuItem x:Name="ExportPdfMenu" Header="PDF…" />
           </MenuItem>
-          <MenuItem Header="_Visualizza">
+          <MenuItem x:Name="ViewMenu" Header="_Visualizza">
             <MenuItem x:Name="MapLabelsMenu" Header="Etichette con i nomi degli elementi" ToggleType="CheckBox" IsChecked="False" />
             <MenuItem x:Name="PhotoIconsMenu" Header="Icone dei fotoinserimenti" ToggleType="CheckBox" IsChecked="True" />
             <MenuItem x:Name="NotesMenu" Header="Disegni e note" ToggleType="CheckBox" IsChecked="True" />
@@ -64,48 +64,26 @@
             <MenuItem x:Name="McpHelpMenu" Header="Come collegare altri assistenti…" />
           </MenuItem>
         </Menu>
+        <!-- a destra: il pallino dello stato e le istruzioni del comando in corso (due righe al più: la barra non cambia altezza) -->
+        <DockPanel x:Name="MainStatusBar" HorizontalAlignment="Right" VerticalAlignment="Center" Height="32" Margin="24,0,6,0" Background="Transparent">
+          <Ellipse x:Name="StateDot" DockPanel.Dock="Left" Width="9" Height="9" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource TextTertiary}" />
+          <TextBlock x:Name="StatusText" Text="Apri un progetto o dei dati per iniziare." TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                     FontSize="12" LineHeight="15" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
+          <ToolTip.Tip>
+            <StackPanel Spacing="4" MaxWidth="460">
+              <TextBlock x:Name="StateText" Text="Stato: navigazione" FontWeight="SemiBold" />
+              <TextBlock x:Name="StatusTip" TextWrapping="Wrap" />
+            </StackPanel>
+          </ToolTip.Tip>
+        </DockPanel>
       </DockPanel>
     </Border>
 
     <Grid>
     <DockPanel>
     <!-- ═══════════ Pannello sinistro: la guida, un riquadro per passo ═══════════ -->
-    <!-- colonna di sinistra ridotta: solo i nomi delle schede; un clic la apre sopra la mappa -->
-    <Border x:Name="LeftRail" DockPanel.Dock="Left" Width="84" Classes="panel" Background="#FF272A31" BorderThickness="0,0,1,0" IsVisible="False">
-      <DockPanel LastChildFill="False">
-        <Border DockPanel.Dock="Bottom" Classes="statusbar" Background="#FF2D3137" BorderThickness="0,1,0,0" Height="36" ToolTip.Tip="{Binding #StateText.Text}">
-          <Ellipse Width="8" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{Binding #StateDot.Fill}" />
-        </Border>
-        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="6,14,6,0">
-          <Button x:Name="RailTab0" Classes="rail" Tag="0">
-            <StackPanel Spacing="1">
-              <TextBlock Text="Gruppi" FontSize="13" HorizontalAlignment="Center" />
-              <TextBlock Text="{Binding #LCntGroups.Text}" FontSize="12" HorizontalAlignment="Center" Opacity="0.75" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="RailTab1" Classes="rail" Tag="1">
-            <StackPanel Spacing="1">
-              <TextBlock Text="Foto ins." FontSize="13" HorizontalAlignment="Center" />
-              <TextBlock Text="{Binding #LCntPhotos.Text}" FontSize="12" HorizontalAlignment="Center" Opacity="0.75" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="RailTab2" Classes="rail" Tag="2">
-            <StackPanel Spacing="1">
-              <TextBlock Text="Sezioni" FontSize="13" HorizontalAlignment="Center" />
-              <TextBlock Text="{Binding #LCntSections.Text}" FontSize="12" HorizontalAlignment="Center" Opacity="0.75" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="RailTab3" Classes="rail" Tag="3">
-            <StackPanel Spacing="1">
-              <TextBlock Text="Elementi" FontSize="13" HorizontalAlignment="Center" />
-              <TextBlock Text="{Binding #LCntElements.Text}" FontSize="12" HorizontalAlignment="Center" Opacity="0.75" />
-            </StackPanel>
-          </Button>
-        </StackPanel>
-      </DockPanel>
-    </Border>
     <Border x:Name="LeftColumn" DockPanel.Dock="Left" Width="350" Classes="panel" Background="#FF272A31" BorderThickness="0,0,1,0">
-      <Grid x:Name="LeftGrid" RowDefinitions="*,Auto,Auto">
+      <Grid x:Name="LeftGrid" RowDefinitions="*,Auto">
       <ScrollViewer x:Name="LeftScroll">
         <StackPanel Margin="16,14,16,16">
 
@@ -318,28 +296,8 @@
       <ToggleButton x:Name="LeftPinBtn" Classes="layerflag" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,12,0">
         <PathIcon x:Name="LeftPinIcon" Data="{StaticResource IconPin}" Width="16" Height="16" />
       </ToggleButton>
-      <!-- stato della finestra in fondo alla colonna -->
-      <Border Grid.Row="2" Classes="statusbar" Background="#FF2D3137" Padding="16,0" BorderThickness="0,1,0,0" Height="36">
-          <!-- stato della finestra principale: da qui dipendono i pulsanti di contesto (uno solo alla volta) -->
-          <Border x:Name="StatePill" Classes="statepill" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Spacing="7">
-              <Ellipse x:Name="StateDot" Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource TextTertiary}" />
-              <TextBlock x:Name="StateText" Text="Stato: navigazione" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
-            </StackPanel>
-          </Border>
-      </Border>
       </Grid>
     </Border>
-
-    <!-- Barra delle istruzioni: sotto la mappa, testo centrato; a destra le coordinate -->
-    <Border x:Name="MainStatusBar" DockPanel.Dock="Bottom" Classes="statusbar" Padding="12,4" MinHeight="36">
-      <Grid>
-        <TextBlock x:Name="StatusText" Text="Apri un progetto o dei dati per iniziare." TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" FontSize="12.5" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" Margin="150,0" />
-        <TextBlock x:Name="CoordText" HorizontalAlignment="Right" VerticalAlignment="Center" FontFeatures="+tnum" Foreground="{StaticResource TextSecondary}" FontSize="12" />
-      </Grid>
-    </Border>
-
-
 
     <Panel>
       <c:MapCanvas x:Name="Map" />
@@ -350,6 +308,33 @@
       </Canvas>
       <!-- riquadri e pulsanti: nella parte di mappa non coperta dalla colonna di sinistra -->
       <Panel x:Name="MapOverlay">
+      <!-- colonna di sinistra chiusa: quattro linguette sul bordo della mappa; un clic apre la colonna su quella scheda -->
+      <StackPanel x:Name="LeftRail" HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="6" Margin="0,14,0,0" IsVisible="False">
+        <Button x:Name="RailTab0" Classes="rail" Tag="0">
+          <StackPanel Spacing="1">
+            <TextBlock Text="Gruppi" FontSize="12.5" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding #LCntGroups.Text}" FontSize="11.5" HorizontalAlignment="Center" Opacity="0.75" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="RailTab1" Classes="rail" Tag="1">
+          <StackPanel Spacing="1">
+            <TextBlock Text="Foto ins." FontSize="12.5" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding #LCntPhotos.Text}" FontSize="11.5" HorizontalAlignment="Center" Opacity="0.75" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="RailTab2" Classes="rail" Tag="2">
+          <StackPanel Spacing="1">
+            <TextBlock Text="Sezioni" FontSize="12.5" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding #LCntSections.Text}" FontSize="11.5" HorizontalAlignment="Center" Opacity="0.75" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="RailTab3" Classes="rail" Tag="3">
+          <StackPanel Spacing="1">
+            <TextBlock Text="Elementi" FontSize="12.5" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding #LCntElements.Text}" FontSize="11.5" HorizontalAlignment="Center" Opacity="0.75" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
       <!-- in alto a sinistra: adatta la vista a tutto il disegno -->
       <!-- in alto al centro: apre il riquadro «Aggiungi elemento» -->
       <StackPanel x:Name="TopBtns" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0">
@@ -1272,6 +1257,12 @@
             </ScrollViewer>
           </DockPanel>
         </Border>
+        <!-- coordinate del puntatore, subito sopra i pulsanti (il posto resta anche quando non ci sono: i riquadri sopra non si spostano) -->
+        <Panel Height="22" IsHitTestVisible="False">
+          <Border x:Name="CoordBox" Background="#D0262B33" CornerRadius="5" Padding="8,0" HorizontalAlignment="Right" IsVisible="False">
+            <TextBlock x:Name="CoordText" VerticalAlignment="Center" FontFeatures="+tnum" Foreground="{StaticResource TextPrimary}" FontSize="12" />
+          </Border>
+        </Panel>
         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
           <!-- vista: adatta e ruota -->
           <StackPanel x:Name="ViewBtns" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
@@ -1374,6 +1365,8 @@
       </Border>
 
       <!-- fotoinserimento aperto: occupa esattamente l'area della mappa -->
+      <!-- «Ottimizza stack»: riquadro in basso, la mappa resta libera (MainWindowStack.cs) -->
+      <Border x:Name="OptimizeHost" Classes="floating" VerticalAlignment="Bottom" Margin="12,0,12,12" IsVisible="False" />
       <Border x:Name="PhotoHost" IsVisible="False" Background="{StaticResource WindowBackground}" />
       <!-- scelta del tipo di elemento (aggiungi a sinistra/destra, cambia tipo): stessi gruppi di «Aggiungi» -->
       <Border x:Name="TypePickVeil" Background="#99151820" IsVisible="False" />

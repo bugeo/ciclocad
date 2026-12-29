@@ -17,7 +17,7 @@ public partial class MainWindow
         DragDrop.AddDropHandler(this, async (_, e) =>
         {
             var items = e.DataTransfer.TryGetFiles();
-            if (items == null) return;
+            if (items == null || OptimizeBusy()) return;
             var paths = items.Select(i => i.TryGetLocalPath()).Where(p => p != null).Cast<string>().ToList();
             if (paths.Count > 0) await OpenData(paths);
         });
@@ -115,7 +115,7 @@ public partial class MainWindow
         catch (Exception ex) { ShowError("File dei livelli non cambiato", "Non riesco a usare il file: " + ex.Message); }
     }
 
-    /// <summary>Un errore che non deve passare inosservato: finestra con il messaggio e «OK» (resta anche nella barra in basso).</summary>
+    /// <summary>Un errore che non deve passare inosservato: finestra con il messaggio e «OK» (resta anche tra le istruzioni in alto).</summary>
     void ShowError(string title, string text)
     {
         Fail(text);

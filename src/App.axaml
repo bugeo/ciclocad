@@ -266,13 +266,16 @@
     <Style Selector="Button.rail">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="Padding" Value="2,8" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+      <Setter Property="Width" Value="70" />
+      <Setter Property="Padding" Value="2,6" />
+      <Setter Property="Background" Value="#FF262B33" />
+      <Setter Property="BorderBrush" Value="{StaticResource CardBorder}" />
+      <Setter Property="BorderThickness" Value="0,1,1,1" />
+      <Setter Property="CornerRadius" Value="0,8,8,0" />
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
     </Style>
     <Style Selector="Button.rail:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#14FFFFFF" />
+      <Setter Property="Background" Value="#FF343A44" />
       <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
     </Style>
     <!-- stesso stile delle schede del fotoinserimento: scheda attiva grigia, riga sotto dello stesso grigio -->

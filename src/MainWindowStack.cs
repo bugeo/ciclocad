@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -14,7 +13,7 @@ using CicloCAD.Model;
 
 namespace CicloCAD;
 
-/// <summary>Stack: scelta degli elementi con i «+», riquadro a destra e popup «Ottimizza».</summary>
+/// <summary>Stack: scelta degli elementi con i «+», riquadro a destra e «Ottimizza», in basso sulla mappa.</summary>
 public partial class MainWindow
 {
     void InitStack()
@@ -24,10 +23,10 @@ public partial class MainWindow
             if (_ed.CurrentStack is not { } st) return;
             OpenTypePicker($"Aggiungi a «{st.Name}»: che elemento?", Editor.StackTypeOk, t => { _ed.AddToStack(st, side, index, t); Map.Focus(); }, null);
         };
-        MapOptimizeBtn.Click += async (_, _) => await ShowOptimize();
-        StackOptimizeBtn.Click += async (_, _) => await ShowOptimize();
+        MapOptimizeBtn.Click += (_, _) => ShowOptimize();
+        StackOptimizeBtn.Click += (_, _) => ShowOptimize();
         StackSplitBtn.Click += (_, _) => { if (_ed.Selected is { IsStack: true } st) _ed.SplitStack(st); Map.Focus(); };
-        OptimizeStackMenu.Click += async (_, _) => await ShowOptimize();
+        OptimizeStackMenu.Click += (_, _) => ShowOptimize();
         StackOptionalCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedOptional(StackOptionalCheck.IsChecked == true); };
         StackCushionCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedCushion(StackCushionCheck.IsChecked == true); };
         StackStraightCheck.IsCheckedChanged += (_, _) => { if (!_updating) _ed.SetSelectedStraight(StackStraightCheck.IsChecked == true); };
@@ -141,21 +140,42 @@ public partial class MainWindow
     Element? StackToOptimize()
     {
         bool Full(Element e) => e.IsStack && _ed.Project.Elements.Any(x => x.StackId == e.Id);
-        if (_ed.CurrentStack is { } c) return c;   // anche vuoto: gli elementi si aggiungono nel popup
+        if (_ed.CurrentStack is { } c) return c;   // anche vuoto: gli elementi si aggiungono nel riquadro
         var all = _ed.Project.Shown.Where(Full).Take(2).ToList();
         return all.Count == 1 ? all[0] : null;
     }
 
-    async Task ShowOptimize()
+    /// <summary>Chiude «Ottimizza» senza confermare; null = non è aperto.</summary>
+    Action? _closeOptimize;
+    /// <summary>I tasti che «Ottimizza» usa per sé (Esc durante un trascinamento o nelle pagine interne).</summary>
+    Func<KeyEventArgs, bool>? _optimizeKey;
+
+    /// <summary>Con «Ottimizza» aperto non si apre altro: prima va confermato o chiuso.</summary>
+    bool OptimizeBusy()
     {
-        if (_ed.Mode != Mode.Idle) return;
-        if (StackToOptimize() is not { } st) { _ed.Message = "Seleziona sulla mappa lo stack da ottimizzare."; _ed.NotifyAll(); return; }
-        if (st.Stack is not { } lay) { _ed.Message = $"{st.Name} ha un errore: correggi prima il suo tracciato."; _ed.NotifyAll(); return; }
-        await BuildOptimizeDialog(st, lay).ShowDialog(this);
-        Map.Focus();
+        if (!_ed.Previewing) return false;
+        _ed.Message = "Prima conferma o chiudi «Ottimizza»."; UpdatePanels(); return true;
     }
 
-    /// <summary>Una riga del popup «Ottimizza»: un elemento dello stack o uno nuovo, non ancora creato.</summary>
+    /// <summary>Tastiera con «Ottimizza» aperto: niente comandi sul disegno, che si perderebbero alla chiusura. Invio conferma ed Esc chiude (pulsanti predefiniti).</summary>
+    void OptimizeKey(KeyEventArgs e)
+    {
+        if (_optimizeKey?.Invoke(e) == true) { e.Handled = true; return; }
+        bool cmd = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+        if (cmd && (e.Key is Key.O or Key.N or Key.S || e.Key is Key.Z or Key.Y && FocusManager?.GetFocusedElement() is not TextBox)) { OptimizeBusy(); e.Handled = true; }
+    }
+
+    void ShowOptimize()
+    {
+        if (_ed.Mode != Mode.Idle || _ed.Previewing || PhotoHost.IsVisible) return;
+        if (StackToOptimize() is not { } st) { _ed.Message = "Seleziona sulla mappa lo stack da ottimizzare."; _ed.NotifyAll(); return; }
+        if (st.Stack is not { } lay) { _ed.Message = $"{st.Name} ha un errore: correggi prima il suo tracciato."; _ed.NotifyAll(); return; }
+        if (Map3D.IsVisible) Toggle3D();   // l'anteprima è sulla mappa
+        SetNoteTool(MapCanvas.NoteTool.None); OrthoBtn.IsChecked = WmsBtn.IsChecked = false;
+        OpenOptimize(st, lay);
+    }
+
+    /// <summary>Una riga di «Ottimizza»: un elemento dello stack o uno nuovo, non ancora creato.</summary>
     sealed class OptRow
     {
         public Element? E; public ElementType T; public string Name = "";
@@ -167,39 +187,39 @@ public partial class MainWindow
         public CheckBox Opt = null!, Cus = null!, Str = null!;
         public double Min(IReadOnlyDictionary<ElementType, double> mins) => Project.StackMin(mins, T, E?.IsOneWay ?? false);
         public TextBlock Res = null!;
+        /// <summary>Costante = tracciato regolare, variabile = tracciato irregolare.</summary>
+        public PathIcon Shape = null!; public Border ShapeCell = null!;
         public Control Title = null!; public Border Grip = null!; public Button Del = null!;
-        public IEnumerable<Control> Cells => new Control[] { Grip, Title, W, Mode, Lo, Hi, Opt, Cus, Str, Res, Del };
+        public IEnumerable<Control> Cells => new Control[] { Grip, Title, W, Mode, Lo, Hi, Opt, Cus, Str, Res, ShapeCell, Del };
     }
 
     static readonly IBrush Amber = Brush.Parse("#E0A030");
 
     /// <summary>
-    /// Popup «Ottimizza»: una riga per elemento, da sinistra a destra, con il risultato aggiornato mentre si
+    /// «Ottimizza», nella parte bassa della mappa: una riga per elemento, da sinistra a destra, con il risultato aggiornato mentre si
     /// scrive, qui e sulla mappa. Con i «+», il cestino e la maniglia si cambia anche il contenuto. Tutto vale solo con «Conferma», in un passo solo.
     /// </summary>
-    internal Window BuildOptimizeDialog(Element st, StackLayout lay)
+    void OpenOptimize(Element st, StackLayout lay)
     {
         IBrush Res(string k) => (IBrush)this.FindResource(k)!;
         PathIcon Icon(string k, double s) => new() { Data = (Avalonia.Media.Geometry)this.FindResource(k)!, Width = s, Height = s };
-        const double Wide = 1120;
         var mins = new Dictionary<ElementType, double>(_ed.Project.StackMins);
         var kids = StackCalc.Items(_ed.Project, st);
-        var dlg = new Window { Title = $"Ottimizza «{st.Name}»", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
         var rows = new List<OptRow>(); var gaps = new List<Border>();
         (OptRow row, int at)? removed = null; int dragFrom = -1, dragTo = -1;
-        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,214,86,164,78,78,68,76,54,160,34"), ColumnSpacing = 8, RowSpacing = 2 };
-        var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left };
-        var warn = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = Wide, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Amber, IsVisible = false };
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,76,164,70,70,68,72,50,138,62,34"), ColumnSpacing = 6, RowSpacing = 0 };
+        var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left };
+        var warn = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Amber, IsVisible = false };
         var go = new Button { Content = "Conferma", MinWidth = 110, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
         go.Classes.Add("primary");
-        var back = new Button { Content = "Usa le larghezze indicate", IsVisible = st.Optimized, HorizontalAlignment = HorizontalAlignment.Left };
+        var back = new Button { Content = "Usa le larghezze indicate", IsVisible = st.Optimized, VerticalAlignment = VerticalAlignment.Center };
         var putBack = new Button { IsVisible = false, VerticalAlignment = VerticalAlignment.Center }; putBack.Classes.Add("link");
         var cancel = new Button { Content = "Annulla", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsCancel = true };
-        var page = new StackPanel { Spacing = 12 };
+        var page = new StackPanel { Spacing = 6 };
         RecordHistory();
         var preview = new StackPreview(this, st.Id); preview.Start();
-        var pickPage = new StackPanel { Spacing = 10, Width = Wide, IsVisible = false };
+        double room = Math.Clamp(Map.Bounds.Height * 0.5 - 70, 150, 420);   // la metà alta resta alla mappa; il resto della tabella scorre
+        var pickPage = new StackPanel { Spacing = 8, IsVisible = false };
 
         string? order = null;   // minimo e massimo che non stanno attorno alla larghezza
         List<Editor.StackRow>? Read()
@@ -269,7 +289,7 @@ public partial class MainWindow
         void Rebuild()
         {
             table.Children.Clear(); table.RowDefinitions.Clear(); gaps.Clear();
-            for (int i = 0; i < 2 + 2 * rows.Count; i++) table.RowDefinitions.Add(new RowDefinition(GridLength.Auto) { MinHeight = i > 0 && i % 2 == 0 ? 34 : 0 });
+            for (int i = 0; i < 2 + 2 * rows.Count; i++) table.RowDefinitions.Add(new RowDefinition(GridLength.Auto) { MinHeight = i > 0 && i % 2 == 0 ? 36 : 0 });
             (string name, string tip)[] heads =
             {
                 ("Elemento (da sinistra a destra)", "Gli elementi dello stack, dal bordo sinistro al destro. Con «+» ne aggiungi uno in quel punto, con la maniglia lo sposti, con il cestino lo togli."),
@@ -280,7 +300,8 @@ public partial class MainWindow
                 ("Opzionale", "L'elemento sparisce nei tratti in cui gli altri dovrebbero scendere sotto il minimo del loro tipo."),
                 ("Cuscinetto", "Assorbe lo spazio che gli altri lasciano; gli altri restano alla larghezza indicata finché basta.\nSe è variabile si allarga e si stringe lui. Se è costante non cambia: lo spazio che resta è vuoto, ai suoi due lati.\nPiù cuscinetti si dividono lo spazio in proporzione alle larghezze."),
                 ("Dritto", "L'elemento resta una linea sola da un capo all'altro: si adattano gli altri, prima i cuscinetti."),
-                ("Risultato", "La larghezza che l'elemento ha davvero lungo lo stack, dalla più piccola alla più grande. In arancione se scende sotto il minimo del suo tipo.\n«+ vuoto» è lo spazio libero a ciascun lato di un cuscinetto costante.")
+                ("Risultato", "La larghezza che l'elemento ha davvero lungo lo stack, dalla più piccola alla più grande. In arancione se scende sotto il minimo del suo tipo.\n«+ vuoto» è lo spazio libero a ciascun lato di un cuscinetto costante."),
+                ("Tracciato", "Come viene disegnato l'elemento.\nCostante: tracciato regolare.\nVariabile: tracciato irregolare.")
             };
             for (int i = 0; i < heads.Length; i++)
             {
@@ -293,7 +314,7 @@ public partial class MainWindow
             {
                 int at = g;
                 var line = new Border { Height = 2, CornerRadius = new CornerRadius(1), Background = Res("TextSecondary"), Opacity = 0.2, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
-                gaps.Add(line); Put(line, 1 + 2 * g, 1); Grid.SetColumnSpan(line, 10);
+                gaps.Add(line); Put(line, 1 + 2 * g, 1); Grid.SetColumnSpan(line, 11);
                 var add = new Button { Content = new PathIcon { Data = Avalonia.Media.Geometry.Parse("M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"), Width = 13, Height = 13, Foreground = Brushes.White },
                     Tag = "add", Width = 22, Height = 22, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), CornerRadius = new CornerRadius(11), HorizontalAlignment = HorizontalAlignment.Center,
                     HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
@@ -343,6 +364,8 @@ public partial class MainWindow
             var fix = Half("Costante", "fix", "La larghezza resta quella indicata in ogni punto. Con «Cuscinetto» lo spazio che resta è vuoto, ai suoi due lati", new CornerRadius(4, 0, 0, 4));
             var vary = Half("Variabile", "var", "La larghezza si adatta allo spazio, tra Min e Max", new CornerRadius(0, 4, 4, 0));
             q.Mode = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { fix, vary } };
+            q.Shape = new PathIcon { Width = 17, Height = 17, Foreground = Res("TextPrimary") };
+            q.ShapeCell = new Border { Background = Brushes.Transparent, Child = q.Shape };
             string? keepLo = null, keepHi = null;   // i valori scritti tornano se l'elemento ridiventa variabile
             q.SetVar = on =>
             {
@@ -351,6 +374,8 @@ public partial class MainWindow
                 q.Var = on;
                 fix.Classes.Set("primary", !on); vary.Classes.Set("primary", on);
                 q.Lo.IsEnabled = q.Hi.IsEnabled = on;
+                q.Shape.Data = (Avalonia.Media.Geometry)this.FindResource(on ? "IconModeTwo" : "IconModeBorder")!;
+                ToolTip.SetTip(q.ShapeCell, on ? "Tracciato irregolare" : "Tracciato regolare");
                 if (!on) q.Lo.Text = q.Hi.Text = "";
                 else if (back) { q.Lo.Text = keepLo ?? MinText(0, null, t, q.Min(mins), mins); q.Hi.Text = keepHi; }
             };
@@ -369,13 +394,14 @@ public partial class MainWindow
             q.Str.IsCheckedChanged += (_, _) => { if (q.Str.IsChecked == true) q.Cus.IsChecked = false; Refresh(); };
             q.Opt.IsCheckedChanged += (_, _) => { if (q.Opt.IsChecked == true) q.Cus.IsChecked = false; };
             q.Res = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, FontWeight = FontWeight.SemiBold };
-            q.Title = new StackPanel
+            var label = new TextBlock { Text = q.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }; Grid.SetColumn(label, 1);
+            q.Title = new Grid
             {
-                Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center,
+                ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 8, Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center,
                 Children =
                 {
                     new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(3), Background = Brush.Parse(MapCanvas.Hex(t)), VerticalAlignment = VerticalAlignment.Center },
-                    new TextBlock { Text = q.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 204, TextTrimming = TextTrimming.CharacterEllipsis }
+                    label
                 }
             };
             ToolTip.SetTip(q.Title, q.Name);
@@ -443,7 +469,7 @@ public partial class MainWindow
             no.Click += (_, _) => ShowPick(false);
             pickPage.Children.Clear();
             pickPage.Children.Add(new TextBlock { Text = $"Aggiungi a «{st.Name}»: che elemento?", FontSize = 16, FontWeight = FontWeight.SemiBold });
-            pickPage.Children.Add(new ScrollViewer { MaxHeight = 600, Content = list }); pickPage.Children.Add(no);
+            pickPage.Children.Add(new ScrollViewer { MaxHeight = room, Content = list }); pickPage.Children.Add(no);
             ShowPick(true);
         }
         // ── minimi per tipo ──
@@ -486,56 +512,58 @@ public partial class MainWindow
             pickPage.Children.Add(new TextBlock { Text = "Larghezze minime per tipo (m)", FontSize = 16, FontWeight = FontWeight.SemiBold });
             pickPage.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Res("TextSecondary"), FontSize = 12,
                 Text = "È il Min proposto per ogni elemento: se ne scrivi uno più piccolo la casella diventa rossa. Valgono per tutti gli stack di questo progetto. I predefiniti sono indicativi: controllali con la norma che si applica alla tua strada." });
-            pickPage.Children.Add(new ScrollViewer { MaxHeight = 560, Content = grid }); pickPage.Children.Add(bar);
+            pickPage.Children.Add(new ScrollViewer { MaxHeight = room - 30, Content = grid }); pickPage.Children.Add(bar);
             ShowPick(true);
         }
         var minBtn = new Button { Content = "Minimi per tipo…", VerticalAlignment = VerticalAlignment.Center }; minBtn.Classes.Add("link");
         minBtn.Click += (_, _) => EditMins();
 
-        dlg.AddHandler(KeyDownEvent, (_, ke) =>
+        _optimizeKey = ke =>
         {
-            if (ke.Key != Key.Escape) return;
-            if (dragFrom >= 0) { EndDrag(false); ke.Handled = true; }
-            else if (pickPage.IsVisible) { ShowPick(false); ke.Handled = true; }
-        }, RoutingStrategies.Tunnel);
+            if (ke.Key != Key.Escape) return false;
+            if (dragFrom >= 0) EndDrag(false); else if (pickPage.IsVisible) ShowPick(false); else return false;
+            return true;
+        };
+        // chiude il riquadro: con v restano i valori confermati, senza torna tutto com'era
+        void Done(List<Editor.StackRow>? v, bool optimize)
+        {
+            if (_closeOptimize == null) return;
+            _closeOptimize = null; _optimizeKey = null;
+            OptimizeHost.SizeChanged -= Sized; OptimizeHost.IsVisible = false; OptimizeHost.Child = null;
+            foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = true;
+            preview.End(v, optimize, v == null ? null : mins);
+            UpdatePanels(); Map.Focus();
+        }
+        void Sized(object? _, SizeChangedEventArgs e) => Map.Covered = new Thickness(LeftSpace, 56, 0, e.NewSize.Height + 12);
+        _closeOptimize = () => Done(null, false);
 
         putBack.Click += (_, _) => { if (removed is { } r) { removed = null; rows.Insert(Math.Min(r.at, rows.Count), r.row); Rebuild(); } };
-        go.Click += (_, _) => { if (Read() is { } v) { preview.End(v, true, mins); dlg.Close(); } };
+        go.Click += (_, _) => { if (Read() is { } v) Done(v, true); };
         ToolTip.SetTip(back, "Toglie l'ottimizzazione: ogni elemento torna alla larghezza indicata, a partire dal suo bordo");
-        back.Click += (_, _) => { if (Read() is { } v) { preview.End(v, false, mins); dlg.Close(); } };
-        cancel.Click += (_, _) => dlg.Close();
-        dlg.Closed += (_, _) => preview.End(null, false, null);   // chiuso senza confermare: torna tutto com'era
+        back.Click += (_, _) => { if (Read() is { } v) Done(v, false); };
+        cancel.Click += (_, _) => Done(null, false);
         ToolTip.SetTip(go, "Tiene i cambiamenti che vedi sulla mappa. Se chiudi senza confermare tornano i valori di prima");
-        var foot = new DockPanel();
-        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { cancel, go } };
+        var foot = new DockPanel { MinHeight = 38 };
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { cancel, go } };
         DockPanel.SetDock(right, Dock.Right); foot.Children.Add(right);
-        foot.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { back, minBtn, putBack } });
-        page.Children.Add(new ScrollViewer { MaxHeight = Math.Clamp(Bounds.Height - 430, 180, 480), Content = table });
-        // spazio fisso per i messaggi: il popup non si sposta mentre si scrive
-        page.Children.Add(new StackPanel { Spacing = 4, MinHeight = 44, Children = { msg, warn } }); page.Children.Add(foot);
-        dlg.Content = new Border { Padding = new Thickness(24, 20), Child = new Panel { Children = { page, pickPage } } };
+        var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center, Children = { back, minBtn, putBack } };
+        DockPanel.SetDock(left, Dock.Left); foot.Children.Add(left);
+        // il messaggio sta tra i pulsanti: una riga in meno sopra la mappa
+        foot.Children.Add(new StackPanel { Spacing = 2, Margin = new Thickness(16, 0), VerticalAlignment = VerticalAlignment.Center, Children = { msg, warn } });
+        page.Children.Add(new ScrollViewer { MaxHeight = room, Content = table }); page.Children.Add(foot);
+        var card = new Border { Margin = new Thickness(0), Padding = new Thickness(14, 10), Child = new Panel { MaxWidth = 1400, Children = { page, pickPage } } };
+        card.Classes.Add("card");
         foreach (var e in kids) rows.Add(NewRow(e, e.Type));
         Rebuild();
-        // in basso sulla finestra, così sopra si vede lo stack che cambia; se lo si sposta resta dov'è
-        PixelPoint? put = null; bool opened = false;
-        void PlaceLow()
+        OptimizeHost.SizeChanged += Sized; OptimizeHost.Child = card; OptimizeHost.IsVisible = true;
+        // si salva, si annulla e si esporta dopo aver confermato o chiuso
+        foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = ReferenceEquals(m, ViewMenu);
+        UpdatePanels();
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (!opened || put is { } was && dlg.Position != was) return;
-            double sc = RenderScaling; var size = dlg.FrameSize ?? dlg.ClientSize;
-            var o = this.PointToScreen(new Point(0, 0)); var end = this.PointToScreen(new Point(Bounds.Width, Bounds.Height));
-            put = dlg.Position = new PixelPoint((o.X + end.X - (int)(size.Width * sc)) / 2, Math.Max(o.Y, end.Y - (int)((size.Height + 6) * sc)));
-        }
-        dlg.SizeChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(PlaceLow);
-        dlg.Opened += (_, _) =>
-        {
-            opened = true; PlaceLow(); if (rows.Count > 0) rows[0].W.Focus();
-            // con la cornice già misurata
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                PlaceLow();
-                preview.Reveal((Map.PointToScreen(new Point(0, Map.Bounds.Height)).Y - dlg.Position.Y) / RenderScaling);
-            }, Avalonia.Threading.DispatcherPriority.Background);
-        };
-        return dlg;
+            if (_closeOptimize == null) return;
+            if (rows.Count > 0) rows[0].W.Focus();
+            preview.Reveal(OptimizeHost.Bounds.Height + 12);
+        }, Avalonia.Threading.DispatcherPriority.Background);
     }
 }

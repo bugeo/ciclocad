@@ -67,10 +67,12 @@ public partial class MainWindow
         // disegno in sezione
         var sec = _ed.ShownSection;
         if (PinSectionBtn.IsChecked != (_ed.PinnedSection != null)) { _secPinLock = true; PinSectionBtn.IsChecked = _ed.PinnedSection != null; _secPinLock = false; }
-        SectionPanel.IsVisible = sec != null && !PhotoHost.IsVisible;
+        SectionPanel.IsVisible = sec != null && !PhotoHost.IsVisible && !_ed.Previewing;
         SectionPanel.Margin = new Avalonia.Thickness(12, 0, RightPanel.IsVisible ? 384 : 12, 12);
         ViewToggles.Margin = new Avalonia.Thickness(14, 0, 0, SectionPanel.IsVisible ? 334 : 14);
         Map.ScaleBarLift = ViewToggles.IsVisible && !SectionPanel.IsVisible ? 46 : 0;
+        // le coordinate restano visibili sopra il disegno della sezione, se arriva fin lì
+        CoordBox.RenderTransform = SectionPanel.IsVisible && !RightPanel.IsVisible ? new Avalonia.Media.TranslateTransform(0, -274) : null;
         if (sec == null) return;
         if (!SectionNameBox.IsFocused && SectionNameBox.Text != sec.Name) SectionNameBox.Text = sec.Name;
         var r = SectionCalc.Compute(sec, p, _ed.Data);

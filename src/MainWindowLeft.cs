@@ -9,7 +9,7 @@ namespace CicloCAD;
 
 /// <summary>
 /// Colonna di sinistra: sta sempre sopra la mappa, che non si sposta quando la colonna si apre o si chiude.
-/// Con la puntina resta aperta; senza, si riduce a una striscia con i nomi delle schede, si apre con un clic e si
+/// Con la puntina resta aperta; senza, al suo posto ci sono quattro linguette sul bordo della mappa: si apre con un clic e si
 /// richiude al primo clic fuori.
 /// </summary>
 public partial class MainWindow
@@ -20,13 +20,15 @@ public partial class MainWindow
     bool _leftPinDefault = true;
     bool LeftPinned => _settings.LeftPinned ?? _leftPinDefault;
 
-    /// <summary>Larghezza della mappa coperta in modo stabile: la colonna fissata o la striscia.</summary>
-    double LeftSpace => _ed.Data == null || PhotoHost.IsVisible ? 0 : LeftPinned || !_layersConfirmed ? LeftColumn.Width : LeftRail.Width;
+    /// <summary>Larghezza della mappa coperta in modo stabile: la colonna fissata.</summary>
+    double LeftSpace => LeftShown && (LeftPinned || !_layersConfirmed) ? LeftColumn.Width : 0;
+    /// <summary>Non c'è nella schermata iniziale, nel fotoinserimento e con «Ottimizza» aperto.</summary>
+    bool LeftShown => _ed.Data != null && !PhotoHost.IsVisible && !_ed.Previewing;
 
     void InitLeftColumn()
     {
-        // i margini negativi le tolgono dallo spazio della finestra: la mappa passa sotto
-        foreach (var c in new[] { LeftRail, LeftColumn }) { c.Margin = new Thickness(0, 0, -c.Width, 0); c.ZIndex = 10; }
+        // il margine negativo la toglie dallo spazio della finestra: la mappa passa sotto
+        LeftColumn.Margin = new Thickness(0, 0, -LeftColumn.Width, 0); LeftColumn.ZIndex = 10;
         foreach (var b in new[] { RailTab0, RailTab1, RailTab2, RailTab3 })
             b.Click += (_, _) => { _leftTab = int.Parse((string)b.Tag!); OpenLeftColumn(); UpdatePanels(); };
         LeftPinBtn.Click += (_, _) =>
@@ -61,12 +63,11 @@ public partial class MainWindow
 
     void ApplyLeftColumn()
     {
-        bool shown = _ed.Data != null && !PhotoHost.IsVisible;   // non c'è nella schermata iniziale e nel fotoinserimento
+        bool shown = LeftShown;
         bool docked = LeftPinned || !_layersConfirmed;           // i livelli da confermare stanno nella colonna
         LeftColumn.IsVisible = shown && (docked || _leftOpen);
         LeftRail.IsVisible = shown && !LeftColumn.IsVisible;
         MapOverlay.Margin = new Thickness(LeftSpace, 0, 0, 0);
-        MainStatusBar.Padding = new Thickness(LeftSpace + 12, 4, 12, 4);
         Map.Covered = new Thickness(LeftSpace, Map.Covered.Top, Map.Covered.Right, Map.Covered.Bottom);
         Map.InvalidateVisual();   // la scala si sposta con lo spazio coperto
         LeftPinBtn.IsVisible = _layersConfirmed;

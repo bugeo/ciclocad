@@ -43,6 +43,8 @@ public partial class MapCanvas
             _panLast = sp; e.Pointer.Capture(this); return;
         }
         if (!pt.Properties.IsLeftButtonPressed) return;
+        // con «Ottimizza» aperto la mappa si sposta e si ingrandisce, ma il disegno si cambia solo da lì
+        if (ed.Previewing) { _panLast = sp; e.Pointer.Capture(this); return; }
         if (NotePressed(e, sp, w)) return;
 
         switch (ed.Mode)
