@@ -97,6 +97,16 @@ public static partial class Regression
                 Ok(!ed.CanJoinSel, "tipi diversi: niente pulsante");
             }
             {
+                // elementi di uno stack: il pulsante non c'è, né tra loro né con uno fuori; dopo «Scomponi» torna
+                var ed = New(); var s = Track(ed, ElementType.Stack, 9, 0, (0, 0), (30, 0)); var f = Track(ed, ElementType.Corsia, 3, 0, (0, 30), (30, 30));
+                ed.AddToStack(s, 1, 0, ElementType.Corsia); ed.AddToStack(s, 1, 1, ElementType.Corsia);
+                var k = ed.Project.Elements.Where(e => e.InStack).ToList(); Ok(k.Count == 2, "due corsie nello stack");
+                Pick(ed, k[0], k[1]); Ok(!ed.CanJoinSel && ed.MergeRing() == null, "due elementi dello stack: niente pulsante");
+                Pick(ed, f, k[0]); Ok(!ed.CanJoinSel && ed.MergeRing() == null, "uno solo dei due nello stack: niente pulsante");
+                ed.StartJoin(); Ok(ed.Mode == Mode.Idle, "e l'unione non parte");
+                ed.GroupSel.Clear(); ed.Selected = s; ed.SplitStack(s); Pick(ed, f, ed.Project.Elements.First(e => e != f && e.Type == ElementType.Corsia)); Ok(ed.CanJoinSel, "scomposto lo stack il pulsante torna");
+            }
+            {
                 // due corsie affiancate a due piste, agganciate in versi opposti: unendo tutto nessuna segue sé stessa
                 var ed = New(); var a = Track(ed, ElementType.Corsia, 3, 0, (0, 0), (30, 0)); var b = Track(ed, ElementType.Corsia, 3, 0, (40, 0), (80, 0));
                 var c = Track(ed, ElementType.Marciapiede, 2, 0, (0, 10), (80, 10));

@@ -12,15 +12,14 @@ public partial class Editor
     static bool CanJoin(Element e) => e is { Error: null, IsPoint: false, IsTree: false, IsJunction: false, IsRoad: false, IsStack: false, InStack: false }
         && e.Mode != ElementMode.Polygon && e.Guide.Count >= 2 && e.Inner.Count >= 2 && e.Outer.Count >= 2;
 
-    /// <summary>Scelti due elementi dello stesso tipo: il pulsante «Unisci» compare (se non si può, dice perché).</summary>
-    public bool CanJoinSel => GroupSel.Count == 2 && GroupSel[0].Type == GroupSel[1].Type && GroupSel.All(e => e is { IsPoint: false, IsTree: false, IsJunction: false, IsRoad: false, IsStack: false });
+    /// <summary>Scelti due elementi dello stesso tipo: il pulsante «Unisci» compare (se non si può, dice perché). Non per gli elementi di uno stack.</summary>
+    public bool CanJoinSel => GroupSel.Count == 2 && GroupSel[0].Type == GroupSel[1].Type && GroupSel.All(e => e is { IsPoint: false, IsTree: false, IsJunction: false, IsRoad: false, IsStack: false, InStack: false });
 
     /// <summary>Perché i due elementi scelti non si possono unire, e come rimediare (null = si può).</summary>
     public string? JoinBlocker()
     {
         if (!CanJoinSel) return null;
         var a = GroupSel[0]; var b = GroupSel[1];
-        if (GroupSel.FirstOrDefault(e => e.InStack) is { } k) return $"«{k.Name}» fa parte di uno stack e non si può unire da solo. Seleziona lo stack e premi «Scomponi»: poi i suoi elementi si uniscono come gli altri.";
         if (GroupSel.FirstOrDefault(e => e.Error != null) is { } x) return $"«{x.Name}» ha un errore ({x.Error}): correggilo prima di unire.";
         bool pa = a.Mode == ElementMode.Polygon, pb = b.Mode == ElementMode.Polygon;
         if (pa && pb) return MergeRing() != null ? null : "I due poligoni non si toccano, o insieme racchiudono un vuoto: si uniscono solo poligoni che si toccano. Avvicinali con «Modifica la linea» e riprova.";

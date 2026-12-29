@@ -638,7 +638,7 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
     regolare: se la larghezza è diversa, nel raccordo nasce un **variatore di sezione**. Se le facce si toccano o si
     sovrappongono di poco il raccordo entra nel secondo tratto (5 volte il cambio di larghezza, almeno 2 m). Due **irregolari** danno un
     irregolare, senza variatore. Se uno è regolare e l'altro irregolare (o poligono) un messaggio spiega perché non si può e come
-    rimediare. Gli elementi agganciati ai due regolari restano agganciati. Esc annulla.
+    rimediare. Il pulsante non compare se almeno uno dei due fa parte di uno **stack** (prima si preme *Scomponi*). Gli elementi agganciati ai due regolari restano agganciati. Esc annulla.
   - **Congiungi**, con **due o più tracciati dello stesso tipo** scelti: è come *+ Elemento › Intersezione*, con le testate dei
     tracciati scelti già evidenziate. Clic su una testata di ognuno, poi Invio o *Crea intersezione*. I tracciati restano separati e l'area che li
     unisce li segue.
