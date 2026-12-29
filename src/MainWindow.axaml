@@ -64,18 +64,16 @@
             <MenuItem x:Name="McpHelpMenu" Header="Come collegare altri assistenti…" />
           </MenuItem>
         </Menu>
-        <!-- a destra: il pallino dello stato e le istruzioni del comando in corso (due righe al più: la barra non cambia altezza) -->
-        <DockPanel x:Name="MainStatusBar" HorizontalAlignment="Right" VerticalAlignment="Center" Height="32" Margin="24,0,6,0" Background="Transparent">
-          <Ellipse x:Name="StateDot" DockPanel.Dock="Left" Width="9" Height="9" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource TextTertiary}" />
-          <TextBlock x:Name="StatusText" Text="Apri un progetto o dei dati per iniziare." TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                     FontSize="12" LineHeight="15" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
+        <!-- a destra: solo il badge dello stato; il messaggio di stato si legge passandoci sopra -->
+        <Border x:Name="MainStatusBar" Classes="statepill" HorizontalAlignment="Right" VerticalAlignment="Center" Height="24" Margin="24,0,6,0">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Ellipse x:Name="StateDot" Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource TextTertiary}" />
+            <TextBlock x:Name="StateText" Text="Navigazione" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" />
+          </StackPanel>
           <ToolTip.Tip>
-            <StackPanel Spacing="4" MaxWidth="460">
-              <TextBlock x:Name="StateText" Text="Stato: navigazione" FontWeight="SemiBold" />
-              <TextBlock x:Name="StatusTip" TextWrapping="Wrap" />
-            </StackPanel>
+            <TextBlock x:Name="StatusText" Text="Apri un progetto o dei dati per iniziare." TextWrapping="Wrap" MaxWidth="460" />
           </ToolTip.Tip>
-        </DockPanel>
+        </Border>
       </DockPanel>
     </Border>
 

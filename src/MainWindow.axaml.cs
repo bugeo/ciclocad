@@ -1019,7 +1019,6 @@ public partial class MainWindow : Window
             }
             if (hasData && !_layersConfirmed && _ed.Mode == Mode.Idle && !_ed.Message.StartsWith("Modifica ruoli"))
                 StatusText.Text = "Controlla i livelli a sinistra (ruolo e visibilità) e premi «Conferma i livelli».";
-            StatusTip.Text = StatusText.Text;
 
             // Disegno della linea
             DrawPanel.IsVisible = _ed.Mode == Mode.Trace;
@@ -1501,7 +1500,7 @@ public partial class MainWindow : Window
 
     object? _lastSelKey;
 
-    /// <summary>Stato della finestra principale (il pallino in alto a destra): da qui dipendono i pulsanti di contesto. Uno solo alla volta.</summary>
+    /// <summary>Stato della finestra principale (il badge in alto a destra): da qui dipendono i pulsanti di contesto. Uno solo alla volta.</summary>
     void UpdateState()
     {
         bool hasData = _ed.Data != null;
@@ -1525,7 +1524,7 @@ public partial class MainWindow : Window
             : editGroup ? ("modifica gruppo", "#FF4CC2FF")
             : _ed.GroupSel.Count > 0 ? ("selezione multipla", "#FF4CC2FF")
             : ("navigazione", "#FF7D8593");
-        StateText.Text = "Stato: " + st.text;
+        StateText.Text = char.ToUpper(st.text[0]) + st.text[1..];
         StateDot.Fill = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(st.color));
     }
 

@@ -84,10 +84,10 @@ un clic fuori la richiude. La colonna sta sopra la mappa: quando si apre o si ch
 casi (anche quando il programma non riesce a sapere la misura dello schermo); poi vale l'ultima scelta fatta. Finché i livelli non sono confermati la colonna resta aperta. I riquadri per
 aggiungere o modificare un elemento compaiono a destra, sopra la mappa, solo quando servono: la mappa
 resta sempre a tutta larghezza. La scelta del tipo e della modalità di *+ Elemento* si apre al centro; quando si
-comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra dei menu, il pallino colorato dice lo **stato** della
-finestra (il nome compare passandoci sopra con il mouse: *navigazione*, *aggiunta elemento*, *modifica elemento*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
-lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Accanto al
-pallino ci sono le istruzioni del comando in corso; le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Nell'elenco
+comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra dei menu, il badge colorato dice lo **stato** della
+finestra (*navigazione*, *aggiunta elemento*, *modifica elemento*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
+lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Passando
+con il mouse sul badge si legge il **messaggio di stato** (l'esito dell'ultima azione o le istruzioni del comando in corso); se qualcosa non riesce, per esempio un salvataggio, compare una finestra. Le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Nell'elenco
 dei livelli i riquadri dei livelli con un ruolo attivo (muri, marciapiedi, edifici 3D) sono più chiari di quelli di sfondo. Sulla mappa: **+ Elemento** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
 e gli strumenti penna e testo.
 
@@ -525,7 +525,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   che possono essere un poligono). Le
   parti che si toccano (fessure fino a 5 cm comprese) si uniscono e **ogni gruppo diventa un elemento
   poligono** di quel tipo; gli elementi disegnati che facevano parte della scelta vengono sostituiti dai nuovi.
-  Un gruppo che racchiude un vuoto non si può creare (il pulsante resta spento e le istruzioni in alto dicono
+  Un gruppo che racchiude un vuoto non si può creare (il pulsante resta spento e il messaggio di stato dice
   perché). Un clic semplice o Esc annullano la scelta; Ctrl+Z annulla la creazione.
 - **Taglia** (cutter): con un elemento selezionato compare in alto sulla mappa, accanto a *+ Elemento*, il pulsante con
   l'icona del cutter. Premuto (lo stato diventa *taglio elemento*), si fa clic su due punti, da una parte all'altra
@@ -536,7 +536,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   lungo il suo bordo (per esempio una pista lungo il marciapiede) passano al pezzo su cui stanno, o seguono tutti e due se
   li attraversano. Un **tracciato irregolare** diventa due tracciati irregolari, ognuno con il suo tratto delle due linee: il taglio
   deve attraversare tutti e due i bordi. Un **poligono** diventa due poligoni. Se la
-  linea non attraversa l'elemento, le istruzioni in alto lo dicono e si rifanno i due punti. Esc, o di nuovo il pulsante,
+  linea non attraversa l'elemento, il messaggio di stato lo dice e si rifanno i due punti. Esc, o di nuovo il pulsante,
   annulla; Ctrl+Z annulla il taglio. Alberi, rotatorie e intersezioni non si tagliano.
 - *Elimina elemento* (o tasto Canc): con l'elemento se ne va anche la sua linea. Un elemento usato
   per riempire tra due elementi non si elimina finché non elimini prima quello; le linee che lo
@@ -847,7 +847,7 @@ Il fotoinserimento disegna il progetto in prospettiva su una foto reale della vi
 - L'elenco si salva nel progetto (`.ciclo`, con il percorso della foto anche relativo alla cartella del
   progetto). Punti, fotocamera, maschera e foto senza auto si salvano da soli accanto alla foto.
 
-Nel fotoinserimento (prende tutta la finestra sotto i menu: la colonna di sinistra e le istruzioni in alto si
+Nel fotoinserimento (prende tutta la finestra sotto i menu: la colonna di sinistra e il badge dello stato si
 nascondono e tornano alla chiusura) i
 tre passi sono **schede** in alto: *1 · Inserimento punti*, *2 · Verifica allineamenti*, *3 · Fotoinserimento*.
 Sotto le schede c'è la fascia dei comandi del passo: a sinistra quelli della foto, a destra quelli della mappa, al
@@ -1022,7 +1022,7 @@ ingrandimento possibile, anche con il disegno ruotato, senza finire sotto i puls
 punto, guardando verso l'alto dello schermo (con la mappa ruotata, nella direzione in cui guardi la mappa). Se lì non ci
 sono foto, Google apre la più vicina. Il programma converte le coordinate in latitudine e longitudine per i sistemi di
 riferimento in uso in Italia (UTM WGS84, ETRS89 e RDN2008, Gauss-Boaga, ED50, Web Mercator, coordinate geografiche) e per le
-altre proiezioni di Gauss descritte nel GeoPackage; per gli altri un messaggio in alto avvisa che non è possibile.
+altre proiezioni di Gauss descritte nel GeoPackage; per gli altri il messaggio di stato avvisa che non è possibile.
 
 **Mostra e nascondi** (i pulsanti in basso a sinistra sulla mappa, sotto la scala): accendono e spengono al volo che cosa
 si vede; l'occhio aperto o chiuso dice se è acceso: **Gruppi** (i bordi colorati degli elementi dei gruppi; spegnendolo si annulla anche la scelta di un singolo

@@ -115,10 +115,11 @@ public partial class MainWindow
         catch (Exception ex) { ShowError("File dei livelli non cambiato", "Non riesco a usare il file: " + ex.Message); }
     }
 
-    /// <summary>Un errore che non deve passare inosservato: finestra con il messaggio e «OK» (resta anche tra le istruzioni in alto).</summary>
+    /// <summary>Un errore che non deve passare inosservato: finestra con il messaggio e «OK» (resta anche come messaggio di stato).</summary>
     void ShowError(string title, string text)
     {
-        Fail(text);
+        _ed.Message = text; _ed.NotifyAll();
+        if (!IsVisible) return;   // finestra non ancora aperta o già chiusa
         var dlg = new Window { Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
         var ok = new Button { Content = "OK", MinWidth = 96, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, IsDefault = true, IsCancel = true,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };

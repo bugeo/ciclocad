@@ -441,5 +441,6 @@ public partial class MainWindow
     }
 
     void Ok(string m) { _ed.Message = m; _ed.NotifyAll(); }
-    void Fail(string m) { _ed.Message = m; _ed.NotifyAll(); }
+    /// <summary>Qualcosa non è riuscito: finestra con il messaggio, perché quello di stato si legge solo passando sul badge.</summary>
+    void Fail(string m) => ShowError("Attenzione", m);
 }
