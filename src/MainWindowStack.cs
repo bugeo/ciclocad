@@ -23,6 +23,13 @@ public partial class MainWindow
             if (_ed.CurrentStack is not { } st) return;
             OpenTypePicker($"Aggiungi a «{st.Name}»: che elemento?", Editor.StackTypeOk, t => { _ed.AddToStack(st, side, index, t); Map.Focus(); }, null);
         };
+        // freccia a un capo: come Aggiungi › Stack, ma alla fine il contenuto si ripete
+        Map.StackContinueRequested += end =>
+        {
+            if (_ed.Selected is not { IsStack: true } st) return;
+            _chosenType = ElementType.Stack; _typeChosen = true; _kind = 1; _sub = 4; _drawStarted = true;
+            _ed.StartContinueStack(st, end); Map.Focus(); UpdatePanels();
+        };
         MapOptimizeBtn.Click += (_, _) => ShowOptimize();
         StackOptimizeBtn.Click += (_, _) => ShowOptimize();
         StackSplitBtn.Click += (_, _) => { if (_ed.Selected is { IsStack: true } st) _ed.SplitStack(st); Map.Focus(); };

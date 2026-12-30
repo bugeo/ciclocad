@@ -100,12 +100,53 @@ public partial class MapCanvas
         return best;
     }
 
-    void DrawStackButtons(DrawingContext ctx, StackLayout lay)
+    /// <summary>Frecce per proseguire lo stack selezionato: capo (0 inizio, 1 fine) e centro del pulsante.</summary>
+    readonly List<(int end, Point c)> _stackArrows = new();
+    int? _hoverStackArrow;
+    /// <summary>Clic su una freccia: prosegui lo stack da quel capo (0 inizio, 1 fine).</summary>
+    public event Action<int>? StackContinueRequested;
+
+    int? HitStackArrow(Point sp)
+    {
+        foreach (var (end, c) in _stackArrows) if (Point.Distance(c, sp) <= 18) return end;
+        return null;
+    }
+
+    /// <summary>Oltre ogni capo dello stack, a metà della testata, una freccia verso l'esterno con «inizio» o «fine» accanto.</summary>
+    void DrawStackArrows(DrawingContext ctx, List<StackRung> rungs)
+    {
+        foreach (int end in new[] { 0, 1 })
+        {
+            var r = end == 1 ? rungs[^1] : rungs[0]; Point p = ToScreen(r.P), q = ToScreen(r.Q); var m = p + (q - p) / 2;
+            // verso l'esterno: perpendicolare alla testata, dalla parte opposta allo stack
+            var d = q - p; double l = Math.Sqrt(d.X * d.X + d.Y * d.Y);
+            if (l < 1e-6) continue;
+            var un = new Vector(-d.Y, d.X) / l;
+            int i = end == 1 ? rungs.Count - 1 : 0, step = end == 1 ? -1 : 1;
+            for (int k = i + step; k >= 0 && k < rungs.Count; k += step)
+            {
+                var o = m - ToScreen((rungs[k].P + rungs[k].Q) * 0.5); double s = o.X * un.X + o.Y * un.Y;
+                if (Math.Abs(s) < 1e-3) continue;
+                if (s < 0) un = -un;
+                break;
+            }
+            var c = m + un * 34;
+            _stackArrows.Add((end, c));
+            DrawArrowBadge(ctx, c, un, _hoverStackArrow == end);
+            Label(ctx, c + new Vector(un.X < -0.3 ? -56 : 22, -8), end == 1 ? "fine" : "inizio", TextBrush);
+        }
+    }
+
+    void DrawStackButtons(DrawingContext ctx, StackLayout lay, bool arrows)
     {
         var rungs = lay.Rungs;
         if (rungs.Count == 0) return;
-        Label(ctx, ToScreen((rungs[0].P + rungs[0].Q) * 0.5) + new Vector(8, -22), "inizio", TextBrush);
-        Label(ctx, ToScreen((rungs[^1].P + rungs[^1].Q) * 0.5) + new Vector(8, 6), "fine", TextBrush);
+        if (arrows) DrawStackArrows(ctx, rungs);
+        else
+        {
+            Label(ctx, ToScreen((rungs[0].P + rungs[0].Q) * 0.5) + new Vector(8, -22), "inizio", TextBrush);
+            Label(ctx, ToScreen((rungs[^1].P + rungs[^1].Q) * 0.5) + new Vector(8, 6), "fine", TextBrush);
+        }
 
         // la traversa a metà dello stack; se non si vede, quella visibile più vicina al centro della vista
         var view = new Rect(Bounds.Size).Deflate(Covered).Deflate(30);

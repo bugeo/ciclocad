@@ -29,7 +29,7 @@ public partial class Editor
         foreach (var k in kids)
         {
             var ps = (k.Parts ?? new()).Prepend(k).ToList();
-            if (k.Error != null) { lost.Add(k.Name); Project.Elements.Remove(k); Project.Edges.RemoveAll(x => x.Owner == k.Id); continue; }
+            if (k.Error != null) { lost.Add(k.Name); Project.Elements.Remove(k); Project.Edges.RemoveAll(x => x.Owner == k.Id); DropLegsTo(new[] { k.Id }); continue; }
             int at = Project.Elements.IndexOf(k);
             var made = ps.Select(q => new Loose { E = q, Left = k.StackSide >= 0, Whole = ps.Count == 1 && q.FullSpan == null, Irregular = q.StackIrregular,
                 Near = new(q.Inner), Far = new(q.Outer), Vars = Tapered(q), W = q.Width, Side = q.Side }).ToList();
@@ -49,6 +49,9 @@ public partial class Editor
                 }
                 pieces.Add(l);
             }
+            // le intersezioni alla fine dello stack univano l'ultimo tratto: ora è un elemento a sé
+            if (made.Count > 1)
+                foreach (var leg in Project.Elements.SelectMany(x => x.Legs).Where(x => x.El == k.Id && x.End == (k.Reverse ? 0 : 1))) leg.El = made[^1].E.Id;
         }
         Project.Elements.Remove(stack); Project.Edges.RemoveAll(x => x.Owner == stack.Id && !Project.UsersOfEdge(x.Id).Any());
         foreach (var l in pieces)

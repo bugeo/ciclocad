@@ -155,6 +155,7 @@ public partial class MapCanvas
                 if (ed.PickType != null) { ed.PickAt(w, true); return; }   // scelta dei poligoni per «Aggiungi elemento»
                 if (ed.AssignGroup != 0) { ed.AssignAt(w); return; }   // aggiunta di elementi a un blocco
                 if (HitPhoto(sp) is { } ph) { PhotoClicked?.Invoke(ph); return; }
+                if (HitStackArrow(sp) is { } sa) { _hoverStackArrow = null; StackContinueRequested?.Invoke(sa); e.Handled = true; return; }
                 if (HitStackBtn(sp) is { } sb) { StackAddRequested?.Invoke(_stackBtns[sb].side, _stackBtns[sb].index); e.Handled = true; return; }
                 if (HitSideBtn(sp) is { } sideLeft) { AddSideRequested?.Invoke(sideLeft); e.Handled = true; return; }
                 if (ed.HitCrossVertex(w, 7 / _s) is var cv and >= 0)
@@ -312,8 +313,8 @@ public partial class MapCanvas
                 Cursor = ed.HitKeyPoint(w, Tol) >= 0 || ed.EditExtend == 0 && ed.HitAxisSide(w, Tol) != null ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
                 break;
             case Mode.Idle:
-                _hoverAddSide = HitSideBtn(sp); _hoverStackBtn = HitStackBtn(sp);
-                Cursor = _hoverAddSide != null || _hoverStackBtn != null || HitPhoto(sp) != null || (ShowSections ? ed.HitSection(w, Tol) : null) != null ? new Cursor(StandardCursorType.Hand)
+                _hoverAddSide = HitSideBtn(sp); _hoverStackArrow = HitStackArrow(sp); _hoverStackBtn = _hoverStackArrow != null ? null : HitStackBtn(sp);
+                Cursor = _hoverAddSide != null || _hoverStackArrow != null || _hoverStackBtn != null || HitPhoto(sp) != null || (ShowSections ? ed.HitSection(w, Tol) : null) != null ? new Cursor(StandardCursorType.Hand)
                     : ed.HitPointHandle(w, 7 / _s) >= 0 || ed.HitCrossVertex(w, 7 / _s) >= 0 || ed.HitMarking(w, 2 / _s) != null || ed.HitDrivewayHandle(w, 8 / _s) >= 0 || ed.HitManeuverVertex(w, 7 / _s) >= 0 || ed.HitManeuver(w, 5 / _s) != null || ed.HitDriveway(w, 4 / _s) != null ? new Cursor(StandardCursorType.SizeAll) : ed.HitSectionEnd(w, Tol) >= 0 || ed.HitVarHandle(w, Tol) != null || ed.HitCp(w, Tol) >= 0 ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
                 _hoverStack = Cursor == Cursor.Default && ed.PickType == null && ed.AssignGroup == 0 ? HitStackBand(ed, w) : null;
                 if (_hoverStack != null) Cursor = new Cursor(StandardCursorType.Hand);

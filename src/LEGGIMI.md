@@ -438,6 +438,11 @@ numero) e **Info** (estensione, superficie e larghezze).
   quando gli opzionali non ci sono più, tutti gli altri sono al loro minimo e manca ancora spazio. In quel caso compare l'avviso
   arancione. Se non basta nemmeno così, lo spazio che manca è segnalato. Per l'opzionale vale il suo Min: se è scritto, prima
   di sparire si stringe fin lì.
+- **Proseguire uno stack**: con lo stack selezionato, oltre l'inizio e oltre la fine c'è una **freccia**. Un clic avvia il normale disegno di uno
+  stack (bordo destro, poi sinistro; Esc annulla). Alla fine il nuovo stack ha gli stessi elementi di quello di partenza, con le stesse larghezze,
+  Min, Max e opzioni, e un'**intersezione** unisce ogni elemento al suo gemello. Conta il capo del nuovo stack più vicino, in qualunque verso lo
+  disegni. Dopo, i due stack si modificano ognuno per conto suo e le intersezioni li seguono. Non si crea l'intersezione dove i due elementi già
+  si toccano e dove un opzionale non ha spazio. Se elimini un elemento o uno stack spariscono anche le intersezioni che restano con una testata sola.
 - **Scomponi** (pulsante nel riquadro dello stack): elimina il contenitore e lascia i suoi elementi dove sono, con il loro tipo e
   il loro nome. Diventano elementi normali e **indipendenti**: modificarne uno non sposta i vicini. I tracciati regolari restano regolari, con la larghezza e
   i variatori scritti nella scheda, ora modificabili; i cuscinetti e gli altri irregolari restano tracciati irregolari, con le loro due

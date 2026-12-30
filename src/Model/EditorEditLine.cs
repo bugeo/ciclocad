@@ -382,7 +382,8 @@ public partial class Editor
                 var e2 = Project.AddEdge($"Linea {n}"); e2.Owner = -2;
                 StartTrace(e2.Id);
                 DrawingElement = true;
-                Message = $"Ora disegna la linea di demarcazione a SINISTRA (linea a destra: {PL.Length(edge.Points):0.00} m), doppio clic o Invio per finire.";
+                Message = StackFrom is { } sf ? $"Prosegui {Project.Find(sf.id)?.Name}: ora il bordo SINISTRO, doppio clic o Invio per finire. Il contenuto si ripete da solo."
+                    : $"Ora disegna la linea di demarcazione a SINISTRA (linea a destra: {PL.Length(edge.Points):0.00} m), doppio clic o Invio per finire.";
                 NotifyAll();
                 return;
             }
@@ -516,7 +517,7 @@ public partial class Editor
             DrawingElement = false;
             var tmp = Project.FindEdge(TraceEdgeId);
             if (tmp is { Owner: -2 }) Project.Edges.Remove(tmp);
-            DropTwoFirst();
+            DropTwoFirst(); StackFrom = null;
         }
         Mode = Mode.Idle; TracePts.Clear(); TraceSnaps.Clear(); TraceAuto.Clear(); Message = "Tracciamento annullato.";
         NotifyAll();

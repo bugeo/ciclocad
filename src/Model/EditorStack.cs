@@ -75,7 +75,7 @@ public partial class Editor
         foreach (var e in StackCalc.Items(Project, stack).Where(e => rows.All(r => r.Id != e.Id) && StackItemBlocker(e) == null))
         {
             foreach (var s in Project.Sections.Where(s => s.ElementId == e.Id)) s.MoveTo(stack);   // la sezione resta dov'è
-            Project.Elements.Remove(e); Project.Edges.RemoveAll(x => x.Owner == e.Id);
+            Project.Elements.Remove(e); Project.Edges.RemoveAll(x => x.Owner == e.Id); DropLegsTo(new[] { e.Id });
         }
         var list = rows.Select(r => (r, e: r.Id == 0 ? null : Project.Find(r.Id))).Where(x => x.r.Id == 0 || x.e?.StackId == stack.Id).ToList();
         // i primi «cut» partono dal bordo sinistro, gli altri dal destro: il taglio che cambia bordo a meno elementi
@@ -191,6 +191,7 @@ public partial class Editor
         }
         var stack = e.InStack ? Project.Find(e.StackId) : null;
         foreach (var g in gone) { Project.Elements.Remove(g); Project.Edges.RemoveAll(x => x.Owner == g.Id); }
+        DropLegsTo(gone.Select(g => g.Id));
         Selected = stack; Project.Regenerate();
         Message = e.IsStack && gone.Count > 1 ? $"{e.Name} eliminato con i suoi {gone.Count - 1} elementi (Ctrl+Z per annullare)." : $"{e.Name} eliminato.";
         NotifyAll();

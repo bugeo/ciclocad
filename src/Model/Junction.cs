@@ -38,6 +38,8 @@ public static class Junction
     /// <summary>Testata di un elemento a tracciato: il segmento tra il primo (o l'ultimo) punto dei due lati.</summary>
     static Cap? TrackCap(Element e, int end)
     {
+        // opzionale di uno stack interrotto: ogni capo sta sul suo tratto (il primo tratto è l'elemento stesso)
+        if (e.Parts is { Count: > 0 } ps && end == (e.Reverse ? 0 : 1)) e = ps[^1];
         if (e.Mode == ElementMode.Polygon || e.Inner.Count < 2 || e.Outer.Count < 2) return null;
         V2 Tan(List<V2> l, bool atEnd)
         {
@@ -210,7 +212,7 @@ public static class Junction
             if (ring.Count >= 2 && V2.Dist(ring[0], ring[^1]) < 1e-6) ring.RemoveAt(ring.Count - 1);
             if (ring.Count < 3) continue;
             var poly = Project.ToNts(ring);
-            if (poly is { IsValid: true } && poly.Area > 0.5) return ring;
+            if (poly is { IsValid: true } && poly.Area > 0.05) return ring;
         }
         error = "Le testate scelte non formano un'area: scegline altre o in un altro ordine";
         return null;

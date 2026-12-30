@@ -162,7 +162,7 @@ public partial class Editor
         DraftChooseSide = chooseSide && !centered && !polygon; SideChoosing = false;
         if (Mode == Mode.Trace) TraceCancel();
         CancelDraft(false);
-        DraftTwoLines = false; DropTwoFirst();
+        DraftTwoLines = false; DropTwoFirst(); StackFrom = null;
         DraftType = t; DraftCentered = centered && !polygon; DraftPolygon = polygon; DraftMode = polygon ? ElementMode.Polygon : ElementMode.Offset;
         DraftWidth = Element.DefaultWidth(t);
         Selected = null;
@@ -240,7 +240,8 @@ public partial class Editor
         Mode = Mode.Idle;
         // un tracciato disegnato da un bordo diventa sempre un tracciato su interasse (il bordo disegnato resta il riferimento)
         if (KindOf(e) == TrackKind.OneBorder && e.Error == null && !e.IsTree && !e.IsPoint) ConvertToAxis(e, FollowOn);
-        Message = $"{e.Name} disegnato: {e.Metrics.Area:0.00} m². Puoi modificarne la larghezza o aggiungere un nuovo elemento.";
+        var from = StackFrom; StackFrom = null;
+        Message = (e.IsStack && from is { } sf ? ContinueStack(e, sf) : null) ?? $"{e.Name} disegnato: {e.Metrics.Area:0.00} m². Puoi modificarne la larghezza o aggiungere un nuovo elemento.";
         NotifyAll();
     }
 
@@ -261,7 +262,7 @@ public partial class Editor
             // la linea disegnata per un elemento non confermato si butta
             if (DraftBase is { Kind: EdgeKind.Road } db && Project.FindEdge(db.Id) is { Owner: -2 } tmp) Project.Edges.Remove(tmp);
             if (DraftOther is { Kind: EdgeKind.Road } dob && Project.FindEdge(dob.Id) is { Owner: -2 } tmp2) Project.Edges.Remove(tmp2);
-            DropTwoFirst();
+            DropTwoFirst(); StackFrom = null;
             Mode = Mode.Idle; Preview = null; DraftBase = null; DraftOther = null;
             Message = "Inserimento annullato.";
         }
