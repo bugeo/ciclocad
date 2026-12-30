@@ -6,9 +6,8 @@ namespace CicloCAD.Model;
 public partial class Editor
 {
     /// <summary>
-    /// Scompone uno stack. Chi ha una larghezza (con gli eventuali variatori) diventa un tracciato regolare; i cuscinetti e chi segue lo
-    /// stack punto per punto un tracciato irregolare con le sue due linee; un opzionale interrotto un elemento per ogni tratto.
-    /// Ogni regolare parte dal bordo di quello prima, e le linee degli irregolari seguono i bordi dei vicini: niente vuoti.
+    /// Scompone uno stack. Ogni elemento diventa un tracciato regolare con la sua larghezza e i suoi variatori; un opzionale interrotto
+    /// un elemento per ogni tratto. Ognuno parte dal suo bordo, dov'era nello stack.
     /// </summary>
     public void SplitStack(Element stack)
     {
@@ -31,13 +30,12 @@ public partial class Editor
             var ps = (k.Parts ?? new()).Prepend(k).ToList();
             if (k.Error != null) { lost.Add(k.Name); Project.Elements.Remove(k); Project.Edges.RemoveAll(x => x.Owner == k.Id); DropLegsTo(new[] { k.Id }); continue; }
             int at = Project.Elements.IndexOf(k);
-            var made = ps.Select(q => new Loose { E = q, Left = k.StackSide >= 0, Whole = ps.Count == 1 && q.FullSpan == null, Irregular = q.StackIrregular,
-                Near = new(q.Inner), Far = new(q.Outer), Vars = Tapered(q), W = q.Width, Side = q.Side }).ToList();
+            var made = ps.Select(q => new Loose { E = q, 
+                Near = new(q.Inner), Vars = Tapered(q), W = Math.Round(q.StackStart, 3), Side = q.Side }).ToList();
             foreach (var l in made)
             {
                 // larghezza esplicita: quella che ha davvero, anche dove lo stack l'aveva cambiata per tutta la lunghezza
                 if (l.E.Variators.Count == 0 && l.E.Metrics.WMax > 0) l.W = Math.Round(l.E.Metrics.WMax, 2);
-                else if (l.Vars.Count > 0 && l.Whole && l.Vars[0] is { T1: 0, T2: 0 } j0) { l.W = Math.Round(l.W + j0.Delta, 2); l.Vars.RemoveAt(0); }
             }
             for (int i = 0; i < made.Count; i++)
             {
@@ -62,27 +60,21 @@ public partial class Editor
             e.Base = new EdgeRef(EdgeKind.Road, OwnLine(e, l.Near, "Linea").Id); e.Other = null;
             e.Start = 0; e.End = PL.Length(l.Near); e.ToEnd = true; e.Reverse = false; e.Centered = false; e.RefSide = 0; e.Smooth = 0;
             e.Profile = new(); e.Variators = new();
-            if (l.Irregular)
-            {
-                e.Other = new EdgeRef(EdgeKind.Road, OwnLine(e, l.Far, "Linea").Id);
-                e.Mode = ElementMode.Fill; e.TwoLines = true;
-            }
         }
 
         var axes = new List<(Loose l, List<V2> pts)>();
-        foreach (var l in pieces.Where(x => !x.Irregular)) { MakeRegular(l); axes.Add((l, OwnEdge(l.E.Base, l.E)!.Points)); }
+        foreach (var l in pieces) { MakeRegular(l); axes.Add((l, OwnEdge(l.E.Base, l.E)!.Points)); }
         for (int i = 0; i < 4; i++) Project.Regenerate();
         // se in un punto molto spigoloso il bordo di partenza non basta a tenere ferma la linea, la tengono ferma i suoi punti
         foreach (var (l, pts) in axes)
             if (OwnEdge(l.E.Base, l.E) is { Anchors: { } an } own && an.Count == pts.Count && an.Zip(pts).Any(z => V2.Dist(new V2(z.First.X, z.First.Y), z.Second) > 0.1))
             { for (int i = 0; i < an.Count; i++) { an[i].Vs = 0; an[i].X = pts[i].X; an[i].Y = pts[i].Y; } own.Points = new(pts); }
         Project.Regenerate();
-        foreach (var l in pieces.Where(x => x.Irregular)) NameLines(l.E);
 
         foreach (var (s, a, b, id) in secs)
         {
             s.A = a; s.B = b;
-            var to = pieces.FirstOrDefault(x => x.E.Id == id) ?? pieces.FirstOrDefault(x => !x.Irregular) ?? pieces.FirstOrDefault();
+            var to = pieces.FirstOrDefault(x => x.E.Id == id) ?? pieces.FirstOrDefault();
             if (to != null) s.MoveTo(to.E); else s.ElementId = null;
         }
         Project.Regenerate();
@@ -94,16 +86,16 @@ public partial class Editor
 
     sealed class Loose
     {
-        public Element E = null!; public bool Left, Whole, Irregular;
-        public List<V2> Near = null!, Far = null!; public List<SectionVariator> Vars = null!; public double W; public int Side;
+        public Element E = null!;
+        public List<V2> Near = null!; public List<SectionVariator> Vars = null!; public double W; public int Side;
     }
 
     /// <summary>Variatori di un pezzo di stack, con i raccordi alle estremità dove l'opzionale si interrompe.</summary>
     static List<SectionVariator> Tapered(Element q)
     {
         var vs = q.Variators.Select(v => new SectionVariator { T1 = v.T1, T2 = v.T2, Delta = v.Delta }).ToList();
-        if (q.FullSpan is not { } fs || q.StackIrregular) return vs;
-        double L = PL.Length(q.Guide), w0 = vs.Count == 0 && q.Metrics.WMax > 0 ? Math.Round(q.Metrics.WMax, 2) : q.Width; double W(double t) => w0 + vs.Sum(v => v.Delta * v.Ramp(t));
+        if (q.FullSpan is not { } fs) return vs;
+        double L = PL.Length(q.Guide), w0 = vs.Count == 0 && q.Metrics.WMax > 0 ? Math.Round(q.Metrics.WMax, 2) : q.StackStart; double W(double t) => w0 + vs.Sum(v => v.Delta * v.Ramp(t));
         const double tip = 0.05;   // la punta del raccordo: la larghezza più piccola possibile
         double a = Math.Round(fs.a, 2), b = Math.Round(fs.b, 2), wa = W(a) - tip, wb = W(b) - tip;
         var res = new List<SectionVariator>();

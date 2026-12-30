@@ -199,7 +199,7 @@ public partial class Editor
     public (double before, double after) VariatorWidths(Element e, int i)
     {
         var v = e.Variators[i];
-        if (e.InStack) { double w0 = e.Width + e.Variators.Take(i).Sum(x => x.Delta); return (w0, w0 + v.Delta); }   // calcolati, in ordine lungo la linea
+        if (e.InStack) { double w0 = e.StackStart + e.Variators.Take(i).Sum(x => x.Delta); return (w0, w0 + v.Delta); }   // calcolati, in ordine lungo la linea
         double eps = 0.01 * Math.Sign(v.T2 - v.T1 == 0 ? 1 : v.T2 - v.T1);
         return (e.WidthAt(v.T1 - eps), e.WidthAt(v.T2 + eps));
     }

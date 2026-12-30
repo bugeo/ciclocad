@@ -23,9 +23,9 @@ public static partial class Regression
         void Full(Element s, List<Element> ks, string what)
         {
             var sg = Project.ToNts(s.Polygon)!; NetTopologySuite.Geometries.Geometry? un = null; double sum = 0; bool valid = true;
-            foreach (var e in ks.SelectMany(e => (e.Parts ?? new()).Prepend(e))) { var g = Project.ToNts(e.Polygon); if (g is not { IsValid: true }) { valid = false; continue; } sum += g.Area; un = un == null ? g : un.Union(g); }
-            double miss = sg.Difference(un!).Area, over = sum - un!.Area, tol = 0.004 * s.Metrics.Length + 0.05;
-            Ok(valid && miss < tol && over < tol && s.Stack!.Issues.Count == 0, $"{what}: pieno (scoperto {F(miss)}, sovrapposto {F(over)}, validi {valid}, avvisi {s.Stack!.Issues.Count})");
+            foreach (var e in ks.SelectMany(e => (e.Parts ?? new()).Prepend(e))) { var g = Project.ToNts(e.Polygon); if (g is not { IsValid: true }) { valid = false; continue; } sum += g.Area; un = un == null ? g : NetTopologySuite.Operation.OverlayNG.OverlayNGRobust.Union(new[] { un, g }); valid &= !e.IsIrregular && e.Variators.All(v => Math.Abs(v.T2 - v.T1) >= 5 - 1e-9); }
+            double miss = NetTopologySuite.Operation.OverlayNG.OverlayNGRobust.Overlay(sg, un!, NetTopologySuite.Operation.Overlay.SpatialFunction.Difference).Area, over = sum - un!.Area, tol = 0.004 * s.Metrics.Length + 0.05;
+            Ok(valid && miss < 0.25 * s.Metrics.Length && over < tol && s.Stack!.Issues.Count == 0, $"{what}: pieno (scoperto {F(miss)}, sovrapposto {F(over)}, validi {valid}, avvisi {s.Stack!.Issues.Count})");
         }
         double Bow(List<V2> l) => l.Max(q => PL.Project(new List<V2> { l[0], l[^1] }, q).Distance);
         // facciate irregolari
@@ -44,7 +44,7 @@ public static partial class Regression
             {
                 var (ed, s) = Make(wobbly.Item1, wobbly.Item2);
                 var k = Fill(ed, s, Row(ElementType.Marciapiede, 2), Row(ElementType.Carreggiata, 6, dritto: true), Row(ElementType.Parcheggio, 2));
-                Ok(k[1].StackBends == 0 && Bow(k[1].Inner) < 0.01 && Bow(k[1].Outer) < 0.01 && k[0].IsIrregular && k[2].IsIrregular, "senza cuscinetti si adattano gli altri"); Full(s, k, "senza cuscinetti");
+                Ok(k[1].StackBends == 0 && Bow(k[1].Inner) < 0.01 && Bow(k[1].Outer) < 0.01 && k[0].Variators.Count > 0 && k[2].Variators.Count > 0, "senza cuscinetti si adattano gli altri"); Full(s, k, "senza cuscinetti");
                 (ed, s) = Make(wobbly.Item1, wobbly.Item2.Select(q => (q.Item1, q.Item2 + 3)).ToArray());
                 k = Fill(ed, s, Row(ElementType.Marciapiede, 2, true), Row(ElementType.Corsia, 3, dritto: true), Row(ElementType.Ciclabile, 2.5), Row(ElementType.Corsia, 2.8, dritto: true), Row(ElementType.Marciapiede, 2, true));
                 Ok(k[1].StackBends == 0 && k[3].StackBends == 0 && Bow(k[1].Inner) < 0.01 && Bow(k[3].Outer) < 0.01, $"due dritti staccati: ciclabile in mezzo {F(k[2].Metrics.WMin)}-{F(k[2].Metrics.WMax)}"); Full(s, k, "due dritti staccati");

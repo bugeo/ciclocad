@@ -1,8 +1,11 @@
+using CicloCAD.Geometry;
+
 namespace CicloCAD.Model;
 
 /// <summary>
-/// Stack con uno o più cuscinetti: gli altri elementi sono tracciati regolari. Dove devono cambiare larghezza lo fanno con pochi
-/// variatori di sezione (tratti a larghezza costante e raccordi), e il cuscinetto prende quello che resta.
+/// Gli elementi di uno stack sono tutti tracciati regolari: dove devono cambiare larghezza lo fanno con pochi variatori di sezione
+/// (tratti a larghezza costante e raccordi), mai più corti di <see cref="MinLength"/>. Con uno o più cuscinetti gli altri cambiano il meno
+/// possibile e il cuscinetto prende quello che resta; quello che un variatore non può seguire è spazio vuoto, metà per lato.
 /// </summary>
 public static class StackVariators
 {
@@ -12,6 +15,12 @@ public static class StackVariators
     public const double Worth = 4.0;
     /// <summary>Raccordo: lungo di norma almeno tante volte il cambio di larghezza (più corto solo dove la strada si stringe di colpo).</summary>
     public const double Taper = 5;
+    /// <summary>Un variatore nello stack non è mai più corto di così (m).</summary>
+    public const double MinLength = 5;
+    /// <summary>Con un margine: la lunghezza si misura poi sul bordo dell'elemento, semplificato e arrotondato.</summary>
+    internal const double MinRamp = MinLength + 0.05;
+    /// <summary>Per chi riempie lo spazio: un variatore in più solo se toglie almeno questa superficie vuota (m²).</summary>
+    const double WorthVoid = 1.0;
     const int MaxLevels = 12, MaxCells = 150;
 
     /// <summary>
@@ -71,6 +80,7 @@ public static class StackVariators
                     foreach (int h in spans)
                     {
                         int p = i - h; if (p < 0) break;
+                        if (s[g[i]] - s[g[p]] < MinRamp) continue;
                         double d = s[g[i]] - s[g[p]], fix = Worth + (d < need ? Worth * (need / Math.Max(d, 0.1) - 1) : 0);
                         double room = best[i, l] - best[p, q] - fix; if (room <= 0) continue;
                         double c = Cost(g[p], g[i], lev[q], lev[l], room);
@@ -106,16 +116,164 @@ public static class StackVariators
         return nodes[^1].w;
     }
 
-    /// <summary>I punti (progressiva, larghezza) come variatori, a partire dalla larghezza indicata.</summary>
-    public static List<SectionVariator> ToVariators(IEnumerable<(double t, double w)> nodes, double width)
+    /// <summary>I punti (progressiva, larghezza) come variatori, a partire dalla larghezza del primo.</summary>
+    public static List<SectionVariator> ToVariators(IEnumerable<(double t, double w)> nodes)
     {
-        var res = new List<SectionVariator>(); double t0 = 0, w0 = width; bool first = true;
+        var res = new List<SectionVariator>(); double t0 = 0, w0 = double.NaN;
         foreach (var (t, w) in nodes)
         {
-            // già all'inizio una larghezza diversa da quella indicata: variatore senza raccordo
-            if (Math.Abs(w - w0) > 1e-6) res.Add(new SectionVariator { T1 = first ? 0 : t0, T2 = first ? 0 : t, Delta = Math.Round(w - w0, 4) });
-            t0 = t; w0 = w; first = false;
+            if (Math.Abs(w - w0) > 1e-6) res.Add(new SectionVariator { T1 = t0, T2 = t, Delta = Math.Round(w - w0, 4) });
+            t0 = t; w0 = w;
         }
+        return res;
+    }
+
+    /// <summary>Quanto è lungo lo stack tra due traverse, sul più corto dei suoi due bordi: gli elementi stanno in mezzo.</summary>
+    public static Func<int, int, double> Along(IReadOnlyList<StackRung> r)
+    {
+        var p = new double[r.Count]; var q = new double[r.Count];
+        for (int j = 1; j < r.Count; j++) { p[j] = p[j - 1] + V2.Dist(r[j - 1].P, r[j].P); q[j] = q[j - 1] + V2.Dist(r[j - 1].Q, r[j].Q); }
+        return (a, b) => Math.Min(p[b] - p[a], q[b] - q[a]);
+    }
+
+    /// <summary>Progressive lungo la linea dell'elemento i (il suo bordo dalla parte in cui è agganciato): su quella si misurano i variatori.</summary>
+    static double[] Stations(StackPlan plan, IReadOnlyList<StackRung> r, IReadOnlyList<StackItem> it, int i)
+    {
+        var s = new double[r.Count]; V2 prev = default; bool right = it[i].Right;
+        for (int j = 0; j < s.Length; j++)
+        {
+            double e = 0; double Pad(double[,]? p, int q) => p?[q, j] ?? 0;
+            // dal bordo dello stack fino all'elemento, spazi vuoti compresi
+            if (right) { for (int q = it.Count - 1; q > i; q--) e += plan.W[q, j] + Pad(plan.PadL, q) + Pad(plan.PadR, q); e += Pad(plan.PadR, i); }
+            else { for (int q = 0; q < i; q++) e += plan.W[q, j] + Pad(plan.PadL, q) + Pad(plan.PadR, q); e += Pad(plan.PadL, i); }
+            double f = r[j].W > 1e-6 ? e / r[j].W : 0; var p = right ? r[j].Q + (r[j].P - r[j].Q) * f : r[j].P + (r[j].Q - r[j].P) * f;
+            s[j] = j == 0 ? 0 : s[j - 1] + V2.Dist(prev, p); prev = p;
+        }
+        return s;
+    }
+
+    /// <summary>I variatori calcolati valgono ancora lungo la linea dell'elemento, che si può essere spostata con i vicini.</summary>
+    static bool Holds(StackPlan plan, List<(int j, double w)> nodes, double[] s, int i)
+    {
+        for (int q = 1; q < nodes.Count; q++)
+            if (Math.Abs(nodes[q].w - nodes[q - 1].w) > 1e-6 && plan.Cut[i, nodes[q].j] < 1 && s[nodes[q].j] - s[nodes[q - 1].j] < MinRamp - 0.02) return false;
+        for (int j = 0; j < s.Length; j++) if (plan.Cut[i, j] <= 0 && Math.Abs(At(nodes, s, j) - plan.Shown(i, j)) > 0.01) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Dopo il calcolo delle larghezze: chi segue ancora lo stack punto per punto (i cuscinetti, e tutti se di cuscinetti non ce ne sono)
+    /// diventa regolare. Resta dentro il suo posto e il suo Max; quello che avanza è spazio vuoto, uguale ai suoi due lati.
+    /// </summary>
+    public static void Regularize(StackPlan plan, IReadOnlyList<StackRung> rungs, IReadOnlyList<StackItem> it)
+    {
+        int n = it.Count, k = rungs.Count; if (k < 2) return;
+        if (plan.Nodes.Length != n) plan.Nodes = new List<(int, double)>?[n];
+        for (int i = 0; i < n; i++)
+        {
+            if (it[i].Void) continue;
+            var s = Stations(plan, rungs, it, i);
+            if (plan.Nodes[i] is { } old && Holds(plan, old, s, i)) continue;
+            // con molto spazio vuoto accanto la linea si sposta, e in curva cambia lunghezza: si rifà con quella vera
+            var slot = Enumerable.Range(0, k).Select(j => (w: plan.W[i, j], shown: plan.Shown(i, j))).ToArray();
+            for (int pass = 0; pass < 3; pass++)
+            {
+                One(i, s);
+                var s2 = Stations(plan, rungs, it, i);
+                if (pass == 2 || Holds(plan, plan.Nodes[i]!, s2, i) || plan.PadL == null) break;
+                s = s2;
+                for (int j = 0; j < k; j++) { plan.W[i, j] = slot[j].w; plan.PadL[i, j] = plan.PadR![i, j] = 0; if (plan.Nominal.TryGetValue(i, out var nom)) nom[j] = slot[j].shown; }
+            }
+        }
+        void One(int i, double[] s)
+        {
+            var nodes = plan.Nodes[i] = new(); var fit = new double[k];
+            for (int j = 0; j < k; j++)
+            {
+                if (plan.Cut[i, j] >= 1) continue;
+                int a = j; while (j + 1 < k && plan.Cut[i, j + 1] < 1) j++;
+                // il posto a disposizione, senza i raccordi di un opzionale (in punta non si può misurare: vale quello accanto)
+                var cap = new double[j - a + 1]; double last = double.NaN;
+                for (int q = a; q <= j; q++) { if (plan.Cut[i, q] < 1 - 1e-6) last = Math.Min(it[i].Hi, plan.Shown(i, q) / (1 - plan.Cut[i, q])); cap[q - a] = last; }
+                for (int q = cap.Length - 1; q >= 0; q--) if (double.IsNaN(cap[q])) cap[q] = last; else last = cap[q];
+                if (double.IsNaN(cap[0])) continue;
+                var f = FitUnder(s, a, cap);
+                for (int q = a; q <= j; q++) fit[q] = Math.Min(At(f, s, q), cap[q - a]) * (1 - plan.Cut[i, q]);
+                nodes.AddRange(f);
+            }
+            double Left(int j) { double full = plan.Shown(i, j); return full > 1e-9 ? plan.W[i, j] * (1 - fit[j] / full) : 0; }
+            // pochi millimetri: i bordi restano in comune con i vicini
+            if (Enumerable.Range(0, k).All(j => Left(j) < 0.005)) return;
+            plan.PadL ??= new double[n, k]; plan.PadR ??= new double[n, k];
+            for (int j = 0; j < k; j++)
+            {
+                double d = Left(j); plan.W[i, j] -= d; plan.PadL[i, j] = plan.PadR[i, j] = d / 2;
+                if (plan.Nominal.TryGetValue(i, out var nom)) nom[j] = fit[j];
+            }
+        }
+    }
+
+    /// <summary>
+    /// La larghezza a tratti (costanti, o raccordi lunghi almeno MinLength) che sta sempre sotto cap e lascia meno vuoto possibile, con un
+    /// variatore in più solo se ne vale la pena. cap parte dalla traversa a. Una soluzione c'è sempre: la larghezza minima dappertutto.
+    /// </summary>
+    static List<(int j, double w)> FitUnder(IReadOnlyList<double> s, int a, double[] cap)
+    {
+        int k = cap.Length; double lo = cap.Min(), hi = cap.Max(); const double Tol = 0.002;
+        if (hi - lo < Tol || s[a + k - 1] - s[a] < MinRamp) return new() { (a, lo) };
+        // dove può cominciare o finire un raccordo: gli spigoli della larghezza disponibile e punti a passo costante
+        var line = PL.Simplify(Enumerable.Range(0, k).Select(j => new V2(s[a + j], cap[j])).ToList(), 0.01);
+        double len = s[a + k - 1] - s[a], cell = Math.Max(1, len / 100);
+        var set = new SortedSet<int> { 0, k - 1 };
+        for (int j = 1, p = 0; j < k; j++) if (s[a + j] - s[a + p] >= cell) { set.Add(j); p = j; }
+        if (line.Count <= 160) { int j = 0; foreach (var v in line) { while (j < k - 1 && s[a + j] < v.X - 1e-9) j++; set.Add(j); } }
+        var g = set.ToArray(); int n = g.Length;
+        // larghezze possibili: quella disponibile lì, la più piccola nei dintorni, e alcune uguali per tutti (per i tratti costanti)
+        var common = new List<double> { lo }; double st = StackVariators.Step * Math.Max(1, Math.Ceiling((hi - lo) / StackVariators.Step / 8));
+        for (double v = Math.Ceiling(lo / st) * st; v < hi; v += st) common.Add(v);
+        common.AddRange(Enumerable.Range(1, Math.Max(0, line.Count - 2)).Where(q => line[q].Y <= line[q - 1].Y && line[q].Y <= line[q + 1].Y).Select(q => line[q].Y).OrderBy(v => v).Take(8));
+        var w = new double[n][];
+        for (int i = 0; i < n; i++)
+        {
+            var c = common.Append(cap[g[i]]).ToList();
+            foreach (double r in new[] { 2.5, 5, 10 })
+            {
+                double m = cap[g[i]];
+                for (int j = g[i]; j >= 0 && s[a + g[i]] - s[a + j] <= r; j--) m = Math.Min(m, cap[j]);
+                for (int j = g[i]; j < k && s[a + j] - s[a + g[i]] <= r; j++) m = Math.Min(m, cap[j]);
+                c.Add(m);
+            }
+            // al millimetro: così due tratti uguali hanno proprio la stessa larghezza
+            w[i] = c.Select(v => Math.Max(lo, Math.Floor(v * 1000 + 1e-6) / 1000)).Where(v => v <= cap[g[i]] + 1e-9).OrderBy(v => v).Aggregate(new List<double>(), (l, v) => { if (l.Count == 0 || v - l[^1] > 1e-9) l.Add(v); return l; }).ToArray();
+        }
+        var best = new double[n][]; var from = new (int i, int c)[n][];
+        for (int i = 0; i < n; i++) { best[i] = Enumerable.Repeat(i == 0 ? 0 : double.MaxValue, w[i].Length).ToArray(); from[i] = new (int, int)[w[i].Length]; }
+        // costo = superficie persa: basta contare quella coperta, con il segno meno
+        for (int p = 0; p < n - 1; p++)
+            for (int c = 0; c < w[p].Length; c++)
+            {
+                double b0 = best[p][c], w0 = w[p][c]; if (b0 == double.MaxValue) continue;
+                double x0 = s[a + g[p]], top = double.MaxValue; int j = g[p];   // top: la pendenza più grande che resta sotto cap fin qui
+                for (int q = p + 1; q < n; q++)
+                {
+                    for (; j < g[q]; j++) { double d = s[a + j + 1] - x0, r = cap[j + 1] + Tol - w0; if (d > 1e-9) top = Math.Min(top, r / d); else if (r < 0) top = double.MinValue; }
+                    double dx = s[a + g[q]] - x0; bool ramp = dx >= MinRamp;
+                    if (w0 + top * dx < lo - 1e-9) break;   // da qui in poi non si può più arrivare
+                    for (int e = 0; e < w[q].Length; e++)
+                    {
+                        double w1 = w[q][e]; bool flat = Math.Abs(w1 - w0) < 1e-9;
+                        if (!flat && !ramp || w1 - w0 > top * dx + 1e-9) continue;
+                        double cost = b0 - (w0 + w1) / 2 * dx + (flat ? 0 : WorthVoid);
+                        if (cost < best[q][e] - 1e-9) { best[q][e] = cost; from[q][e] = (p, c); }
+                    }
+                }
+            }
+        int z = 0; for (int c = 1; c < w[n - 1].Length; c++) if (best[n - 1][c] < best[n - 1][z]) z = c;
+        var res = new List<(int j, double w)>();
+        for (int i = n - 1, c = z; ;) { res.Add((a + g[i], w[i][c])); if (i == 0) break; (i, c) = from[i][c]; }
+        res.Reverse();
+        for (int i = res.Count - 2; i > 0; i--) if (res[i - 1].w == res[i].w && res[i + 1].w == res[i].w) res.RemoveAt(i);
+        if (res.Count == 2 && res[0].w == res[1].w) res.RemoveAt(1);
         return res;
     }
 
@@ -126,9 +284,9 @@ public static class StackVariators
     public static void Apply(StackPlan plan, IReadOnlyList<StackRung> rungs, IReadOnlyList<StackItem> it, IReadOnlyList<int> cushions)
     {
         int n = it.Count, k = rungs.Count; if (k < 2 || cushions.Count == 0 || cushions.Count >= n) return;   // tutti cuscinetti: nessuno ha bisogno di variatori
-        var s = rungs.Select(r => r.S).ToList();
+        var s = rungs.Select(r => r.S).ToList(); var own = Enumerable.Range(0, n).Select(i => Stations(plan, rungs, it, i)).ToArray();
         var isC = new bool[n]; foreach (int i in cushions) isC[i] = true;
-        var c = cushions.Select(i => it[i]).ToList(); double cLo = c.Sum(x => x.Soft), cHi = c.Sum(x => x.Hi), others = n - c.Count; var xc = new double[c.Count];
+        var c = cushions.Select(i => it[i]).ToList(); double cLo = c.Sum(x => x.Soft), cHi = c.Any(x => x.Spreads) ? double.PositiveInfinity : c.Sum(x => x.Hi), others = n - c.Count; var xc = new double[c.Count];
         // quanto ogni elemento può allargarsi o stringersi in più, a spese del cuscinetto
         var up = new double[k]; var down = new double[k];
         for (int j = 0; j < k; j++) { double w = cushions.Sum(i => plan.W[i, j]); up[j] = Math.Max(0, w - cLo) / others; down[j] = Math.Max(0, cHi - w) / others; }
@@ -151,8 +309,8 @@ public static class StackVariators
                 {
                     if (plan.Cut[i, j] >= 1) continue;
                     int a = j; while (j + 1 < k && plan.Cut[i, j + 1] < 1) j++;
-                    var f = Fit(s, a, j, q => id[q], q => Math.Clamp(id[q] - down[q], x.Lo, x.Hi), q => Math.Clamp(id[q] + up[q], x.Lo, x.Hi), q => tight[q] ? 2 : 100, x, round < 2 ? MaxLevels : 2 * MaxLevels);
-                    for (int q = a; q <= j; q++) w[i, q] = At(f, s, q) * (1 - plan.Cut[i, q]);
+                    var f = Fit(own[i], a, j, q => id[q], q => Math.Clamp(id[q] - down[q], x.Lo, x.Hi), q => Math.Clamp(id[q] + up[q], x.Lo, x.Hi), q => tight[q] ? 2 : 100, x, round < 2 ? MaxLevels : 2 * MaxLevels);
+                    for (int q = a; q <= j; q++) w[i, q] = At(f, own[i], q) * (1 - plan.Cut[i, q]);
                     all.AddRange(f);
                 }
             }
@@ -162,7 +320,7 @@ public static class StackVariators
             {
                 double left = rungs[j].W; for (int i = 0; i < n; i++) if (!isC[i]) left -= w[i, j];
                 // più cuscinetti si dividono lo spazio in proporzione alle larghezze indicate, ognuno nei suoi limiti
-                gap[j] = StackCalc.Solve(left, c, xc); for (int q = 0; q < c.Count; q++) w[cushions[q], j] = xc[q];
+                gap[j] = StackCalc.Fill(left, c, xc); for (int q = 0; q < c.Count; q++) w[cushions[q], j] = xc[q];
                 if (Math.Abs(gap[j]) < 1e-9) gap[j] = 0;
                 worst = Math.Max(worst, Extra(j));
             }

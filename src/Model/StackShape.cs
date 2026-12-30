@@ -16,11 +16,11 @@ public static class StackShape
             for (int j = 0; j < k; j++)
             {
                 double w = plan.W[i, j];
-                (lo[i, j], hi[i, j]) = plan.Cut[i, j] > 0 ? (w, w) : (Math.Min(it[i].Soft, w), Math.Max(it[i].Hi, w));
+                (lo[i, j], hi[i, j]) = plan.Cut[i, j] > 0 ? (w, w) : (Math.Min(it[i].Soft, w), it[i].Spreads ? double.PositiveInfinity : Math.Max(it[i].Hi, w));   // oltre il Max di un cuscinetto c'è spazio vuoto
             }
         Steady(plan, it);
         Straighten(plan, lay, it, lo, hi);
-        // un regolare che ha dovuto cambiare larghezza senza variatori segue i vicini
+        // chi ha dovuto cambiare larghezza rifà i suoi variatori (StackVariators.Regularize)
         for (int i = 0; i < n; i++)
             if (plan.Nodes[i] is { Count: > 0 } nd && !it[i].Straight)
             {

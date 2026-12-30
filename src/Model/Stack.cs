@@ -18,6 +18,14 @@ public readonly record struct StackItem(double W, double Lo, double Hi)
     public bool Cushion { get; init; }
     /// <summary>Cuscinetto a larghezza costante: non cambia lui, lo spazio che resta è vuoto e sta ai suoi due lati.</summary>
     public bool Padded { get; init; }
+    /// <summary>Spazio vuoto accanto a un cuscinetto costante (non è un elemento).</summary>
+    public bool Void { get; init; }
+    /// <summary>Fa da cuscinetto solo perché un vicino è dritto: oltre il suo Max lo spazio che avanza resta segnalato.</summary>
+    public bool Adapt { get; init; }
+    /// <summary>Cuscinetto vero: quando è al Max lo spazio che resta è vuoto, metà per lato.</summary>
+    public bool Spreads => Cushion && !Adapt;
+    /// <summary>La sua linea è il bordo destro, non il sinistro: lungo quella si misurano i variatori.</summary>
+    public bool Right { get; init; }
     /// <summary>L'elemento resta dritto: si adattano gli altri.</summary>
     public bool Straight { get; init; }
     /// <summary>Quanto si può scendere sotto il minimo del tipo (o sotto la larghezza indicata, se è già più piccola): 0 = mai.</summary>
@@ -50,13 +58,13 @@ public sealed class StackPlan
     public double[] Gap = Array.Empty<double>();
     /// <summary>Per ogni elemento: larghezza minima e massima dove c'è (raccordi esclusi) e per quanti metri c'è.</summary>
     public (double min, double max, double len)[] Range = Array.Empty<(double, double, double)>();
-    /// <summary>Con un cuscinetto: per ogni altro elemento i punti (traversa, larghezza) in cui la larghezza cambia; null = segue lo stack.</summary>
+    /// <summary>Per ogni elemento i punti (traversa, larghezza) in cui la larghezza cambia: sono tutti tracciati regolari.</summary>
     public List<(int j, double w)>?[] Nodes = Array.Empty<List<(int, double)>?>();
     /// <summary>Elementi dritti: la loro larghezza vera (quella misurata sulle traverse è un poco diversa se non sono perpendicolari).</summary>
     public Dictionary<int, double[]> Nominal = new();
     /// <summary>Elementi dritti: quante pieghe hanno dovuto fare (0 = una linea sola, −1 = seguono i vicini).</summary>
     public int[] Bends = Array.Empty<int>();
-    /// <summary>Cuscinetti a larghezza costante: spazio vuoto a sinistra e a destra su ogni traversa (null = nessuno nello stack).</summary>
+    /// <summary>Spazio vuoto a sinistra e a destra di ogni elemento su ogni traversa (null = nessuno nello stack).</summary>
     public double[,]? PadL, PadR;
     /// <summary>Spazio vuoto più piccolo e più grande a un lato dell'elemento i (la media dei due lati).</summary>
     public (double min, double max) PadRange(int i)
@@ -67,8 +75,8 @@ public sealed class StackPlan
     }
     /// <summary>Larghezza dell'elemento i alla traversa j, da mostrare.</summary>
     public double Shown(int i, int j) => Nominal.TryGetValue(i, out var w) ? w[j] : W[i, j];
-    /// <summary>Variatori di sezione dell'elemento i (larghezza indicata w).</summary>
-    public int Changes(int i, double w) { int c = 0; if (i < Nodes.Length && Nodes[i] is { } l) foreach (var q in l) { if (Math.Abs(q.w - w) > 1e-6) c++; w = q.w; } return c; }
+    /// <summary>Quanti variatori di sezione ha l'elemento i.</summary>
+    public int Changes(int i) => i < Nodes.Length && Nodes[i] is { } l ? l.Zip(l.Skip(1)).Count(q => q.First.j < q.Second.j && Math.Abs(q.First.w - q.Second.w) > 1e-6) : 0;
 }
 
 /// <summary>Risultato del calcolo di uno stack (si tiene per il popup, i pulsanti «+» e le segnalazioni).</summary>
@@ -108,16 +116,16 @@ public partial class Element
     public bool Cushion { get; set; }
     /// <summary>Elemento di uno stack a larghezza costante: non può né stringersi né allargarsi.</summary>
     public bool StackFixed => DeltaMinus == 0 && DeltaPlus == 0;
-    /// <summary>Cuscinetto a larghezza costante: spazio vuoto a ogni lato, dal più piccolo al più grande (calcolato).</summary>
+    /// <summary>Spazio vuoto a ogni lato di un cuscinetto costante o arrivato al Max, dal più piccolo al più grande (calcolato).</summary>
     public (double min, double max) StackPad;
     /// <summary>Elemento di uno stack che resta dritto: si adattano gli altri.</summary>
     public bool Straight { get; set; }
     /// <summary>Dritto nello stack: pieghe che ha dovuto fare (0 = una linea sola, −1 = segue i vicini). Calcolato.</summary>
     public int StackBends;
-    /// <summary>Nello stack i due bordi seguono quelli dei vicini (cuscinetto, o stack senza cuscinetto che cambia larghezza): calcolato.</summary>
-    public bool StackIrregular;
+    /// <summary>Nello stack: larghezza all'inizio della linea, prima dei variatori (calcolata).</summary>
+    public double StackStart;
     /// <summary>Tracciato irregolare: due bordi indipendenti, senza una larghezza che si possa descrivere con i variatori.</summary>
-    public bool IsIrregular => Mode == ElementMode.Fill || InStack && StackIrregular;
+    public bool IsIrregular => Mode == ElementMode.Fill;
     /// <summary>Opzionale interrotto: i tratti dopo il primo (il primo è l'elemento stesso). Calcolati, non si salvano.</summary>
     public List<Element>? Parts;
     /// <summary>Per un tratto: l'elemento a cui appartiene.</summary>
@@ -140,7 +148,7 @@ public partial class Element
     /// <summary>L'elemento non è più di uno stack.</summary>
     internal void LeaveStack()
     {
-        StackId = 0; StackSide = 1; StackIndex = 0; DeltaMinus = DeltaPlus = null; Optional = Cushion = Straight = StackIrregular = false;
+        StackId = 0; StackSide = 1; StackIndex = 0; DeltaMinus = DeltaPlus = null; Optional = Cushion = Straight = false;
         StackW = null; Parts = null; Whole = null; StackPresent = 0; StackPad = (0, 0); ClearFullSpan();
     }
     internal void ClearFullSpan() { FullSpan = null; _fullLine = null; }
@@ -186,21 +194,34 @@ public static class StackCalc
     /// <summary>
     /// Come Solve, ma prima cambiano solo i cuscinetti (se più d'uno, in proporzione tra loro), con gli altri alla larghezza
     /// indicata; quando i cuscinetti sono al limite cambiano anche gli altri. Nel passaggio non ci sono scalini: al limite dei
-    /// cuscinetti gli altri sono esattamente alla larghezza indicata.
+    /// cuscinetti gli altri sono esattamente alla larghezza indicata. Se i cuscinetti sono al Max, quello che avanza è spazio vuoto attorno
+    /// a loro: qui è contato nella loro larghezza (vedi StackVariators.Regularize).
     /// </summary>
     public static double Share(double W, IReadOnlyList<StackItem> it, double[] x)
     {
         if (Staged(W, it) is { } st) return Share(W, st, x);
         var c = Enumerable.Range(0, it.Count).Where(i => it[i].Cushion).ToList();
-        if (c.Count == 0 || c.Count == it.Count) return Solve(W, it, x);
+        if (c.Count == 0) return Solve(W, it, x);
+        if (c.Count == it.Count) return Fill(W, it, x);
         var o = Enumerable.Range(0, it.Count).Where(i => !it[i].Cushion).ToList();
         var xc = new double[c.Count]; var xo = new double[o.Count];
-        double gap = Solve(W - o.Sum(i => it[i].W), c.Select(i => it[i]).ToList(), xc);
+        double gap = Fill(W - o.Sum(i => it[i].W), c.Select(i => it[i]).ToList(), xc);
         if (gap == 0) for (int q = 0; q < o.Count; q++) xo[q] = it[o[q]].W;
         else gap = Solve(W - xc.Sum(), o.Select(i => it[i]).ToList(), xo);
         for (int q = 0; q < c.Count; q++) x[c[q]] = xc[q];
         for (int q = 0; q < o.Count; q++) x[o[q]] = xo[q];
         return gap;
+    }
+
+    /// <summary>Come Solve, per soli cuscinetti: quello che avanza quando sono tutti al Max se lo dividono in proporzione, come spazio vuoto.</summary>
+    internal static double Fill(double W, IReadOnlyList<StackItem> it, double[] x)
+    {
+        double gap = Solve(W, it, x), sum = 0;
+        if (gap <= 0) return gap;
+        for (int i = 0; i < it.Count; i++) if (it[i].Spreads) sum += it[i].W;
+        if (sum <= 0) return gap;
+        for (int i = 0; i < it.Count; i++) if (it[i].Spreads) x[i] += gap * it[i].W / sum;
+        return 0;
     }
 
     /// <summary>
@@ -346,8 +367,6 @@ public static class StackCalc
 
     /// <summary>Un tratto presente più corto di così (m, raccordi esclusi) tra due soppressioni non si tiene: niente elementi a singhiozzo.</summary>
     public const double MinPiece = 5;
-    /// <summary>Raccordo a 45° alla fine di un tratto: lungo quanto è largo l'elemento, al massimo così (m).</summary>
-    const double MaxTaper = 5;
 
     /// <summary>
     /// Larghezze lungo tutto lo stack (elementi da sinistra a destra). Gli opzionali si sopprimono solo dove gli elementi non
@@ -360,7 +379,7 @@ public static class StackCalc
         // con un elemento dritto e nessun cuscinetto fanno da cuscinetto tutti gli altri, se così si riempie almeno quanto senza
         if (adapt && optimized && it.Any(q => q.Straight) && !it.Any(q => q.Cushion))
         {
-            var a = Plan(lay, it.Select(q => q.Straight || q.Opt ? q : q with { Cushion = true }).ToList(), true, variators, false);
+            var a = Plan(lay, it.Select(q => q.Straight || q.Opt ? q : q with { Cushion = true, Adapt = true }).ToList(), true, variators, false);
             var b = Plan(lay, it, true, variators, false);
             return a.Gap.Sum(Math.Abs) <= b.Gap.Sum(Math.Abs) + 0.005 ? a : b;
         }
@@ -378,13 +397,14 @@ public static class StackCalc
         int m = order.Count;
         var s = new double[m, k];
         double left = it.Sum(q => q.Soft);
+        // il raccordo che chiude un opzionale è un variatore anche lui: mai più corto del minimo, neanche sul lato interno di una curva
+        double taper = StackVariators.MinRamp * (k < 2 ? 1 : Math.Clamp(lay.Length / Math.Max(0.1, StackVariators.Along(rungs)(0, k - 1)), 1, 1.5));
         for (int t = 0; t < m; t++)
         {
             var cut = new bool[k]; bool any = false;
             for (int j = 0; j < k; j++) any |= cut[j] = rungs[j].W < left - 1e-4;
             left -= it[order[t]].Lo;
             if (!any) break;   // i successivi si toglierebbero solo dopo questo
-            double taper = Math.Min(MaxTaper, it[order[t]].Lo);
             for (int j = 0; j < k; j++)
             {
                 if (cut[j]) continue;
@@ -416,6 +436,7 @@ public static class StackCalc
         var cu = Enumerable.Range(0, n).Where(i => it[i].Cushion && !it[i].Opt).ToList();
         if (variators) StackVariators.Apply(res, rungs, it, cu);
         if (it.Any(q => q.Straight)) StackShape.Apply(res, lay, it);
+        if (variators) StackVariators.Regularize(res, rungs, it);
         for (int i = 0; i < n; i++)
         {
             double mn = double.MaxValue, mx = 0, len = 0;
@@ -436,7 +457,7 @@ public static class StackCalc
         var full = new List<StackItem>(); var at = new int[n];
         for (int i = 0; i < n; i++)
         {
-            var gap = new StackItem(it[i].W / 2, 0, double.PositiveInfinity) { Cushion = true };
+            var gap = new StackItem(it[i].W / 2, 0, double.PositiveInfinity) { Cushion = true, Void = true };
             if (it[i].Padded) full.Add(gap);
             at[i] = full.Count; full.Add(it[i].Padded ? it[i] with { Cushion = false, Padded = false } : it[i]);
             if (it[i].Padded) full.Add(gap);
@@ -450,7 +471,8 @@ public static class StackCalc
             for (int j = 0; j < k; j++)
             {
                 r.W[i, j] = p.W[at[i], j]; r.Cut[i, j] = p.Cut[at[i], j];
-                if (it[i].Padded) { r.PadL[i, j] = p.W[at[i] - 1, j]; r.PadR[i, j] = p.W[at[i] + 1, j]; }
+                r.PadL[i, j] = (p.PadL?[at[i], j] ?? 0) + (it[i].Padded ? p.W[at[i] - 1, j] : 0);
+                r.PadR[i, j] = (p.PadR?[at[i], j] ?? 0) + (it[i].Padded ? p.W[at[i] + 1, j] : 0);
             }
         }
         return r;
@@ -493,7 +515,7 @@ public static class StackCalc
         if (all.Count == 0) return;
 
         int k = rungs.Count;
-        var its = all.Select(c => StackItem.Of(c.Width, c.DeltaMinus, c.DeltaPlus, c.Optional, p.StackMin(c), c.Cushion, c.Straight)).ToList();
+        var its = all.Select(c => StackItem.Of(c.Width, c.DeltaMinus, c.DeltaPlus, c.Optional, p.StackMin(c), c.Cushion, c.Straight) with { Right = c.StackSide < 0 }).ToList();
         var plan = old?.Plan is { } op && ReferenceEquals(old.Rungs, rungs) && old.PlanOptimized == stack.Optimized && old.PlanItems!.SequenceEqual(its) ? op : Plan(lay, its, stack.Optimized);
         lay.Plan = plan; lay.PlanItems = its; lay.PlanOptimized = stack.Optimized;
         var w = plan.W;
@@ -518,25 +540,37 @@ public static class StackCalc
                     }
                     return pts;
                 }
-                bool pad = its[me].Padded && plan.PadL != null;
-                if (pad) { raw = Go(left ? plan.PadL! : plan.PadR!); line = PL.Simplify(PL.Dedup(raw), 0.003); }
+                bool pad = plan.PadL != null && plan.PadRange(me).max > 1e-6;
+                if (pad) { raw = Go(left ? plan.PadL! : plan.PadR!); line = PL.Simplify(NoLoops(PL.Dedup(raw)), 0.003); }
                 g[i].StackPad = pad ? plan.PadRange(me) : (0, 0);
                 var next = Go(w);
                 // 3 mm: toglie i punti allineati senza spostare i bordi in modo visibile
-                var far = PL.Simplify(PL.Dedup(next), 0.003);
+                var far = PL.Simplify(plan.PadL != null ? NoLoops(PL.Dedup(next)) : PL.Dedup(next), 0.003);
                 g[i].StackPresent = plan.Range[me].len; g[i].StackBends = me < plan.Bends.Length ? plan.Bends[me] : 0;
                 var nd = me < plan.Nodes.Length ? plan.Nodes[me] : null;
                 if (Enumerable.Range(0, k).All(j => plan.Cut[me, j] < 1)) Place(p, g[i], line, far, raw, j => plan.Shown(me, j), null, left, nd);
                 else PlacePieces(p, stack, g[i], raw, next, j => plan.Shown(me, j), j => plan.Cut[me, j], left, nd);
                 lay.Lines.Add((left ? 1 : -1, i, next));
                 raw = next; line = far;
-                if (pad) { raw = Go(left ? plan.PadR! : plan.PadL!); line = PL.Simplify(PL.Dedup(raw), 0.003); }
+                if (pad) { raw = Go(left ? plan.PadR! : plan.PadL!); line = PL.Simplify(NoLoops(PL.Dedup(raw)), 0.003); }
             }
         }
         // il bordo di partenza ha i vertici dello stack, senza i punti intermedi
         Side(L, true);
         Side(R, false);
         FindIssues(lay, plan.Gap);
+    }
+
+    /// <summary>Toglie i piccoli anelli in cui la linea torna sullo stesso punto: capita con lo spazio vuoto, dove le traverse si aprono a ventaglio.</summary>
+    static List<V2> NoLoops(List<V2> l)
+    {
+        for (int i = 0; i < l.Count; i++)
+        {
+            double d = 0; int back = -1;
+            for (int j = i + 1; j < l.Count && (d += V2.Dist(l[j - 1], l[j])) < 1; j++) if (j > i + 1 && V2.Dist(l[i], l[j]) < 0.002) back = j;
+            if (back > 0 && l.Count - (back - i) >= 2) l.RemoveRange(i + 1, back - i);
+        }
+        return l;
     }
 
     /// <summary>Opzionale soppresso in qualche tratto: un pezzo per ogni tratto in cui c'è, chiuso a punta dove si interrompe.</summary>
@@ -599,9 +633,9 @@ public static class StackCalc
             c.Side = -c.Side;
             vn = vn?.Select(q => (L - q.t, q.w)).Reverse().ToList();
         }
-        // la larghezza dei tracciati regolari è scritta nei variatori; quella degli irregolari è lo spazio tra i due bordi
-        if (vn is { Count: > 0 }) c.Variators = StackVariators.ToVariators(vn.Select(q => (Math.Round(q.t, 2), q.w)), c.Width);
-        c.StackIrregular = c.Cushion && !c.StackFixed || vn == null && mx - mn > 0.01;
+        // tutti tracciati regolari: la larghezza è scritta nei variatori
+        if (vn is { Count: > 0 }) c.Variators = StackVariators.ToVariators(vn.Select(q => (Math.Round(q.t, 2), q.w)));
+        c.StackStart = vn is { Count: > 0 } ? vn[0].w : c.Width;
         c.StackW = tw.Select(v => (v.X, v.Y)).ToList();
         c.Inner = near; c.Guide = near; c.Outer = far;
         c.ClearFullSpan();

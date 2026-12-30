@@ -1,6 +1,7 @@
 using CicloCAD.Geometry;
 using CicloCAD.IO;
 using CicloCAD.Model;
+using NetTopologySuite.Operation.Overlay;
 
 namespace CicloCAD;
 
@@ -29,9 +30,24 @@ public static partial class Regression
         }
         List<Element> Kids(Editor ed, Element s) => StackCalc.Items(ed.Project, s);
         string Desc(Editor ed, Element s) => string.Join(" | ", Kids(ed, s).Select(e => $"{e.Name} {F(e.Metrics.WMin)}-{F(e.Metrics.WMax)} A={F(e.Metrics.Area)} lato={e.Side} err={e.Error ?? "-"}"));
+        // tracciati regolari: i variatori, lunghi almeno 5 m, descrivono tutta la larghezza (fuori dai raccordi degli opzionali)
+        bool Regular(IEnumerable<Element> ks) => ks.All(e =>
+        {
+            if (e.Error != null) return true;
+            bool ok = !e.IsIrregular && e.Variators.All(v => Math.Abs(v.T2 - v.T1) >= StackVariators.MinLength - 1e-9); double L = PL.Length(e.Guide);
+            for (double t = 0; t < L; t += 0.5) if (e.FullSpan is not { } fs || t > fs.a + 0.3 && t < fs.b - 0.3) ok &= Math.Abs(e.WidthAt(t) - e.StackStart - e.Variators.Sum(v => v.Delta * v.Ramp(t))) < 0.03;
+            return ok;
+        });
+        double Empty(Element s)
+        {
+            if (s.Stack?.Plan is not { PadL: { } l, PadR: { } r } p) return 0;
+            double a = 0; for (int j = 1; j < p.Gap.Length; j++) for (int i = 0; i < l.GetLength(0); i++) a += (l[i, j] + r[i, j] + l[i, j - 1] + r[i, j - 1]) / 2 * (s.Stack.Rungs[j].S - s.Stack.Rungs[j - 1].S);
+            return a;
+        }
+        NetTopologySuite.Geometries.Geometry Ov(NetTopologySuite.Geometries.Geometry a, NetTopologySuite.Geometries.Geometry b, SpatialFunction f) => NetTopologySuite.Operation.OverlayNG.OverlayNGRobust.Overlay(a, b, f);
         var gf = new NetTopologySuite.Geometries.GeometryFactory();
         NetTopologySuite.Geometries.Geometry G(List<V2> r) => gf.CreatePolygon(r.Append(r[0]).Select(v => new NetTopologySuite.Geometries.Coordinate(v.X, v.Y)).ToArray());
-        // riempie lo stack senza buchi, sovrapposizioni né uscite
+        // riempie lo stack senza sovrapposizioni né uscite; scoperto resta solo lo spazio vuoto dichiarato, poco, e gli elementi sono tutti regolari
         void Full(Editor ed, Element s, string what)
         {
             var ks = Kids(ed, s).Where(e => !(e.Optional && e.Error != null)).SelectMany(e => (e.Parts ?? new()).Prepend(e)).ToList(); var sg = G(s.Polygon);
@@ -40,11 +56,12 @@ public static partial class Regression
             foreach (var k in ks)
             {
                 if (k.Error != null || k.Polygon.Count < 3) { valid = false; continue; }
-                var g = G(k.Polygon); if (!g.IsValid) { valid = false; g = g.Buffer(0); }
-                sum += g.Area; if (un != null) over += un.Intersection(g).Area; un = un == null ? g : un.Union(g);
+                var g = G(k.Polygon); if (!g.IsValid) { valid = false; log($"  non valido {k.Name}: {new NetTopologySuite.Operation.Valid.IsValidOp(g).ValidationError} vuoto {F(k.StackPad.min)}-{F(k.StackPad.max)} {string.Join(" ", k.Variators.Select(v => $"{F(v.T1)}-{F(v.T2)} {F(v.Delta)}"))}"); g = g.Buffer(0); }
+                sum += g.Area; if (un != null) over += Ov(un, g, SpatialFunction.Intersection).Area; un = un == null ? g : Ov(un, g, SpatialFunction.Union);
             }
-            double miss = un == null ? sg.Area : sg.Difference(un).Area, outside = un?.Difference(sg).Area ?? 0, tol = 0.004 * s.Metrics.Length + 0.02;
-            Ok(valid && over < tol && miss < tol && outside < tol, $"{what}: pieno, sovrapposto {F(over)} scoperto {F(miss)} fuori {F(outside)} poligoni validi {valid}");
+            double miss = un == null ? sg.Area : Ov(sg, un, SpatialFunction.Difference).Area, outside = un == null ? 0 : Ov(un, sg, SpatialFunction.Difference).Area, tol = 0.004 * s.Metrics.Length + 0.02, empty = Empty(s);
+            Ok(valid && over < tol && miss < tol + empty * 1.1 && empty < 0.3 * s.Metrics.Length && outside < tol, $"{what}: sovrapposto {F(over)} scoperto {F(miss)} (vuoto {F(empty)}) fuori {F(outside)} poligoni validi {valid}");
+            if (s.Optimized && !Regular(ks)) Ok(false, $"{what}: tutti regolari, variatori di almeno 5 m: " + string.Join(" | ", ks.Select(e => $"{e.Name} {string.Join(", ", e.Variators.Select(v => $"{F(v.T1)}-{F(v.T2)}"))}")));
         }
         void Deltas(Editor ed, Element s, string what) =>
             Ok(Kids(ed, s).All(e => (e.DeltaMinus is not { } m || e.Metrics.WMin >= e.Width - m - 1e-6) && (e.DeltaPlus is not { } p || e.Metrics.WMax <= e.Width + p + 1e-6)), $"{what}: delta rispettati");
@@ -187,7 +204,7 @@ public static partial class Regression
                 var ly = Lay(Enumerable.Range(0, 9).Select(i => (i * 12.0, S * (0.4 + rnd.NextDouble()))).ToArray()); var r = StackCalc.Plan(ly, a, true);
                 for (int j = 0; j < r.Gap.Length; j++)
                 {
-                    double sum = 0; for (int i = 0; i < n; i++) { sum += r.W[i, j]; all &= r.W[i, j] >= -1e-9 && (r.Cut[i, j] < 1 || r.W[i, j] < 1e-9) && (r.Cut[i, j] > 0 || r.W[i, j] >= a[i].Lo - 1e-6); }
+                    double sum = 0; for (int i = 0; i < n; i++) { sum += r.W[i, j] + (r.PadL?[i, j] + r.PadR?[i, j] ?? 0); all &= r.W[i, j] >= -1e-9 && (r.Cut[i, j] < 1 || r.W[i, j] < 1e-9) && (r.Cut[i, j] > 0 || r.W[i, j] >= a[i].Lo - 1e-6); }
                     all &= Math.Abs(sum + r.Gap[j] - ly.Rungs[j].W) < 1e-6;
                 }
             }
@@ -286,7 +303,7 @@ public static partial class Regression
                 var k = Kids(ed, s); k[1].Cushion = true; Set(ed, s, (2, 0.5, 0), (2.5, 0, 0), (3.5, 0.75, 0));
                 Ok(k[1].StackPad.min < 0.05 && k[0].Metrics.WMin < 1.9 && s.Stack!.Issues.Count == 0 && k[1].Metrics.WMin == 2.5, $"dove il vuoto finisce si stringono gli altri: {F(k[0].Metrics.WMin)} {F(k[2].Metrics.WMin)}, vuoto {F(k[1].StackPad.min)}, {k[1].Metrics.WMin} {Editor.StackProblem(s)}");
                 Set(ed, s, (2, 0, 0), (2.5, 0, 0), (3.5, 0, 0)); Ok(s.Stack!.Issues.Count > 0 && s.Stack.Issues.All(i => i.Gap < 0), "tutti costanti: manca spazio solo nella strettoia, " + Editor.StackProblem(s));
-                Set(ed, s, (2, 0, 0), (2.5, null, null), (3.5, 0, 0)); Ok(k[1].IsIrregular && k[1].StackPad == (0, 0), "cuscinetto variabile: riempie, senza vuoti");
+                Set(ed, s, (2, 0, 0), (2.5, null, null), (3.5, 0, 0)); Ok(!k[1].IsIrregular && k[1].Variators.Count is 2 or 3 && k[1].StackPad.max < 0.25, $"cuscinetto variabile: riempie con pochi variatori, quasi senza vuoti ({string.Join(", ", k[1].Variators.Select(v => $"{F(v.T1)}-{F(v.T2)} {F(v.Delta)}"))}; {F(k[1].StackPad.min)}-{F(k[1].StackPad.max)})");
                 Set(ed, s, (2, 0.5, 1), (2.5, 0, 0), (3.5, 0, 0)); ed.Selected = k[0]; ed.SetSelectedWidth(2.2);
                 Ok(Math.Abs(k[0].Width - k[0].DeltaMinus!.Value - 1.5) < 1e-6 && Math.Abs(k[0].Width + k[0].DeltaPlus!.Value - 3) < 1e-6, "cambiata la larghezza, minimo e massimo restano quelli scritti");
                 ed.Selected = k[1]; ed.SetSelectedWidth(2); Ok(k[1].StackFixed, "un elemento costante resta costante");
@@ -301,7 +318,7 @@ public static partial class Regression
             var it = new[] { I(2, null, null, 1.5), I(1, null, 2, 0.5, true), I(6, null, null, 5.5) }; var x = new double[3];
             double g = StackCalc.Share(10.4, it, x); Ok(g == 0 && x[0] == 2 && x[2] == 6 && Math.Abs(x[1] - 2.4) < 1e-9, "allargamento: cambia solo il cuscinetto");
             StackCalc.Share(8.7, it, x); Ok(x[0] == 2 && x[2] == 6 && Math.Abs(x[1] - 0.7) < 1e-9, "restringimento: cambia solo il cuscinetto");
-            StackCalc.Share(13, it, x); Ok(x[1] == 3 && x[0] > 2 && x[2] > 6 && Math.Abs(x.Sum() - 13) < 1e-9 && Math.Abs(x[0] / 2 - x[2] / 6) < 1e-9, "cuscinetto al massimo: gli altri in proporzione");
+            g = StackCalc.Share(13, it, x); Ok(g == 0 && x[0] == 2 && x[2] == 6 && Math.Abs(x[1] - 5) < 1e-9, "cuscinetto al massimo: gli altri fermi, il resto è vuoto attorno a lui");
             g = StackCalc.Share(7, it, x); Ok(Math.Abs(g + 0.5) < 1e-9 && x[0] == 1.5 && x[1] == 0.5 && x[2] == 5.5, "tutti al minimo: mancano 0,50 m");
             // continuità, somma e limiti con numeri a caso, anche con più cuscinetti e opzionali
             var rnd = new Random(21); bool cont = true, sum = true, plan = true;
@@ -314,7 +331,7 @@ public static partial class Regression
                 {
                     double r0 = StackCalc.Share(W, a, y0), r1 = StackCalc.Share(W + h, a, y);
                     cont &= y.Zip(y0).All(z => z.First >= z.Second - 1e-9 && z.First - z.Second <= h + 1e-9);   // mai scalini, mai nel verso sbagliato
-                    sum &= Math.Abs(y.Sum() + r1 - W - h) < 1e-6 && y.Zip(a).All(z => z.First >= z.Second.Lo - 1e-9 && z.First <= z.Second.Hi + 1e-9);
+                    sum &= Math.Abs(y.Sum() + r1 - W - h) < 1e-6 && y.Zip(a).All(z => z.First >= z.Second.Lo - 1e-9 && (z.Second.Cushion || z.First <= z.Second.Hi + 1e-9));
                 }
                 var rg = Enumerable.Range(0, 200).Select(i => { double w = S * (0.9 + 0.4 * Math.Sin(i * 0.05 + q)); return new StackRung(new V2(i * 0.5, 0), new V2(i * 0.5, w), w, i * 0.5); }).ToList();
                 var ly = new StackLayout { Length = 99.5 }; ly.Rungs.AddRange(rg); var pl = StackCalc.Plan(ly, a, true);
@@ -352,7 +369,7 @@ public static partial class Regression
                 var pl = StackCalc.Plan(ly, a, true); var id = StackCalc.Plan(ly, a, true, false);
                 for (int i = 0; i < n; i++) if (!a[i].Cushion && !a[i].Opt)
                 {
-                    most = Math.Max(most, pl.Changes(i, a[i].W));
+                    most = Math.Max(most, pl.Changes(i));
                     round &= pl.Nodes[i]!.All(z => new[] { a[i].W, a[i].Lo, a[i].Hi }.Any(v => Math.Abs(v - z.w) < 1e-6) || Math.Abs(z.w / 0.05 - Math.Round(z.w / 0.05)) < 1e-6);
                 }
                 for (int j = 0; j < 400; j++)
@@ -374,25 +391,59 @@ public static partial class Regression
                 if (rev) { ed.Selected = k[1]; ed.ReverseSelected(); ed.Project.Regenerate(); }
                 Full(ed, s, "strettoia"); Deltas(ed, s, "strettoia"); Ok(s.Stack!.Issues.Count == 0, "nessun tratto da segnalare");
                 log("  " + string.Join(" | ", k.Select(e => $"{e.Name} {(e.IsIrregular ? "irregolare" : "regolare")}: {string.Join(", ", e.Variators.Select(v => $"{F(v.T1)}-{F(v.T2)} {F(v.Delta)}"))}")));
-                Ok(k[2].IsIrregular && k[2].Variators.Count == 0 && k.Where(e => e != k[2]).All(e => !e.IsIrregular && e.Variators.Count is > 0 and <= 5), "cuscinetto irregolare, gli altri regolari con pochi variatori");
-                bool same = true; foreach (var e in k.Where(e => e != k[2])) for (double t = 0; t < PL.Length(e.Guide); t += 0.5) same &= Math.Abs(e.WidthAt(t) - e.Width - e.Variators.Sum(v => v.Delta * v.Ramp(t))) < 0.03;
+                Ok(k.All(e => !e.IsIrregular && e.Variators.Count is > 0 and <= 8), "tutti regolari, con pochi variatori");
+                bool same = true; foreach (var e in k.Where(e => e != k[2])) for (double t = 0; t < PL.Length(e.Guide); t += 0.5) same &= Math.Abs(e.WidthAt(t) - e.StackStart - e.Variators.Sum(v => v.Delta * v.Ramp(t))) < 0.03;
                 Ok(same, "i variatori descrivono la larghezza vera");
                 string js = ProjectFile.ToJson("x", ed.Project, ed.Data); Ok(!js.Contains("\"Variators\": [") && !js.Contains("\"Variators\":["), "nel file non si scrivono");
                 var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate(); Ok(p2.Find(k[1].Id)!.Variators.Count == k[1].Variators.Count && ProjectFile.ToJson("x", p2, ed.Data) == js, "riaperto uguale");
                 ed.Selected = k[1]; Ok(!ed.CanAddVariator && ed.HitVarHandle(ed.VarHandle(k[1], 0, true), 1) == null, "i variatori dello stack non si toccano a mano");
-                ed.Selected = k[0]; ed.SetSelectedCushion(true); Ok(k[0].Cushion && k[2].Cushion && k[0].IsIrregular && k[2].IsIrregular && !k[1].IsIrregular && !k[3].IsIrregular, "due cuscinetti"); Full(ed, s, "due cuscinetti"); Deltas(ed, s, "due cuscinetti");
+                ed.Selected = k[0]; ed.SetSelectedCushion(true); Ok(k[0].Cushion && k[2].Cushion && k.All(e => !e.IsIrregular), "due cuscinetti"); Full(ed, s, "due cuscinetti"); Deltas(ed, s, "due cuscinetti");
                 Ok(Math.Abs(k[0].Metrics.WMax - k[2].Metrics.WMax) < 0.02, "stessa larghezza indicata: si allargano uguale");
-                ed.Selected = k[1]; ed.SetSelectedCushion(true); Full(ed, s, "due cuscinetti vicini e uno staccato"); ed.Selected = k[3]; ed.SetSelectedCushion(true); Full(ed, s, "tutti cuscinetti"); Ok(k.All(e => e.IsIrregular && e.Variators.Count == 0), "tutti cuscinetti: tutti irregolari");
+                ed.Selected = k[1]; ed.SetSelectedCushion(true); Full(ed, s, "due cuscinetti vicini e uno staccato"); ed.Selected = k[3]; ed.SetSelectedCushion(true); Full(ed, s, "tutti cuscinetti"); Ok(k.All(e => !e.IsIrregular), "tutti cuscinetti: tutti regolari");
                 js = ProjectFile.ToJson("x", ed.Project, ed.Data); p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate(); Ok(k.All(e => p2.Find(e.Id)!.Cushion) && ProjectFile.ToJson("x", p2, ed.Data) == js, "più cuscinetti salvati");
                 foreach (int z in new[] { 1, 2, 3 }) { ed.Selected = k[z]; ed.SetSelectedCushion(false); }
                 ed.Selected = k[0]; ed.SetSelectedOptional(true); Ok(!k[0].Cushion && k[0].Optional, "opzionale: non è più cuscinetto"); Full(ed, s, "senza cuscinetto");
-                Ok(k.All(e => e.Variators.Count == 0), "senza cuscinetto niente variatori");
             }
             // spazio che basta: nessun variatore
             var e5 = New(); var s5 = Two(e5, new[] { (0.0, 0.0), (100, 0) }, new[] { (0.0, 10.0), (100, 12) });
             var a5 = e5.AddToStack(s5, 1, 99, ElementType.Carreggiata)!; var b5 = e5.AddToStack(s5, 1, 99, ElementType.Aiuola)!;
             e5.ApplyStackRows(s5, new[] { new Editor.StackRow(a5.Id, a5.Type, 6, null, null, false, false), new Editor.StackRow(b5.Id, b5.Type, 4, null, null, false, true) }, true);
-            Ok(a5.Variators.Count == 0 && a5.Metrics.WMax - a5.Metrics.WMin < 1e-6 && b5.IsIrregular, "il cuscinetto basta: l'altro resta costante"); Full(e5, s5, "basta il cuscinetto");
+            Ok(a5.Variators.Count == 0 && a5.Metrics.WMax - a5.Metrics.WMin < 1e-6 && b5.Variators.Count == 1 && b5.StackPad == (0, 0), "il cuscinetto basta: l'altro resta costante"); Full(e5, s5, "basta il cuscinetto");
+        });
+        run("stack: cuscinetto con massimo", () =>
+        {
+            log("stack: cuscinetto con massimo");
+            // come nella schermata di Marco: ciclabile e striscia costanti, corsia da 2,75 a 3 m cuscinetto, e uno stack più largo
+            foreach (int pos in new[] { 0, 1, 2 }) foreach (double wide in new[] { 6.4, 8.1 })
+            {
+                var ed = New(); var s = Two(ed, new[] { (0.0, 0.0), (28.0, 0.4), (55.0, -1.5) }, new[] { (0.0, 5.9), (24.0, wide), (56.0, wide) });
+                var t = new List<(ElementType t, double w)> { (ElementType.Ciclabile, 2.5), (ElementType.Separatore, 0.5) }; t.Insert(pos, (ElementType.Corsia, 3));
+                ed.ApplyStackRows(s, t.Select(q => q.w == 3 ? new Editor.StackRow(0, q.t, 3, 0.25, 0, false, true) : new(0, q.t, q.w, 0, 0, false)).ToList(), true);
+                var k = Kids(ed, s); var c = k[pos]; var pl = s.Stack!.Plan!; int n = pl.Gap.Length; Full2(pos, wide);
+                void Full2(int p0, double w0)
+                {
+                    string what = $"posizione {p0}, largo {w0}"; log("  " + Desc(ed, s));
+                    Ok(Enumerable.Range(0, n).All(j => pl.PadL![pos, j] == pl.PadR![pos, j]) && c.StackPad.max > (w0 - 6.6) / 2, $"{what}: vuoto uguale ai due lati, da {F(c.StackPad.min)} a {F(c.StackPad.max)}");
+                    Ok(c.Metrics.WMax <= 3 + 1e-6 && c.Metrics.WMin >= 2.75 - 1e-6 && c.Metrics.WMin < 2.95 && k.Where(e => e != c).All(e => e.Metrics.WMax - e.Metrics.WMin < 1e-6 && e.Variators.Count == 0) && Regular(k), $"{what}: corsia tra 2,75 e 3 con variatori {string.Join(", ", c.Variators.Select(v => $"{F(v.T1)}-{F(v.T2)} {F(v.Delta)}"))}, gli altri costanti");
+                    Ok(s.Stack!.Issues.Count == 0 && Editor.StackProblem(s) == null && ed.Project.Overlaps.Count == 0, $"{what}: niente da segnalare");
+                    double gapL = pos > 0 ? G(k[pos - 1].Polygon).Distance(G(c.Polygon)) : 0, gapR = pos < 2 ? G(k[pos + 1].Polygon).Distance(G(c.Polygon)) : 0;
+                    if (pos == 1) Ok(Math.Abs(gapL - gapR) < 0.02, $"{what}: staccata uguale dai due vicini {F(gapL)} {F(gapR)}");
+                    var js = ProjectFile.ToJson("x", ed.Project, ed.Data); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate(); Ok(ProjectFile.ToJson("x", p2, ed.Data) == js && Math.Abs(p2.Find(c.Id)!.Metrics.Area - c.Metrics.Area) < 0.01, $"{what}: riaperto uguale");
+                }
+            }
+            // a caso, anche in curva e in stack corti: mai variatori sotto i 5 m
+            var rnd = new Random(5); bool all = true; int count = 0;
+            for (int q = 0; q < 120; q++)
+            {
+                int m = rnd.Next(2, 9); double step = q % 4 == 0 ? 1 + rnd.NextDouble() * 3 : 4 + rnd.NextDouble() * 12, bend = q % 3 == 0 ? 0 : (rnd.NextDouble() - 0.5) * 0.5, a = 0; var p = new V2(0, 0); var r = new List<(double, double)>(); var l = new List<(double, double)>();
+                for (int i = 0; i <= m; i++) { var nn = new V2(-Math.Sin(a), Math.Cos(a)); double w = 9 + rnd.NextDouble() * 4; r.Add((p.X, p.Y)); l.Add((p.X + nn.X * w, p.Y + nn.Y * w)); p += new V2(Math.Cos(a), Math.Sin(a)) * step; a += bend; }
+                var ed = New(); NoMins(ed); var s = Two(ed, r.ToArray(), l.ToArray()); if (s.Error != null) continue;
+                double? D() => rnd.Next(3) switch { 0 => null, 1 => 0, _ => rnd.NextDouble() };
+                ed.ApplyStackRows(s, new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Corsia, ElementType.Parcheggio }.Select((t, i) => { bool o = i == 3 && q % 2 == 0, cu = !o && rnd.Next(3) == 0; return new Editor.StackRow(0, t, 2 + rnd.NextDouble(), D(), D(), o, cu, !cu && rnd.Next(4) == 0); }).ToList(), true);
+                var ks = Kids(ed, s).SelectMany(e => (e.Parts ?? new()).Prepend(e)).ToList(); count += ks.Sum(e => e.Variators.Count);
+                if (!Regular(ks)) { all = false; log($"  caso {q}: " + string.Join(" | ", ks.Select(e => $"{e.Name} {string.Join(", ", e.Variators.Select(v => $"{F(v.T1)}-{F(v.T2)}"))}"))); }
+            }
+            Ok(all && count > 100, $"120 stack a caso: {count} variatori, tutti di almeno 5 m");
         });
         run("stack: opzionali prima dei minimi", () =>
         {
@@ -440,13 +491,14 @@ public static partial class Regression
             void Split(Editor ed, Element s, string what, double tol, int count)
             {
                 var ks = Kids(ed, s); var sg = G(s.Polygon); double L = s.Stack!.Length;
-                var old = ks.SelectMany(e => (e.Parts ?? new()).Prepend(e)).Where(e => e.Error == null).Select(e => (e.Name, e.Type, irr: e.StackIrregular, A: e.Metrics.Area, poly: G(e.Polygon))).ToList();
+                var old = ks.SelectMany(e => (e.Parts ?? new()).Prepend(e)).Where(e => e.Error == null).Select(e => (e.Name, e.Type, A: e.Metrics.Area, poly: G(e.Polygon))).ToList();
                 ed.SplitStack(s); var p = ed.Project; var now = old.Select(o => p.Elements.FirstOrDefault(e => e.Name == o.Name)).ToList();
                 Ok(p.Elements.Count == count && now.All(e => e is { Error: null, InStack: false }) && !p.Elements.Any(e => e.IsStack || e.StackId != 0), $"{what}: {count} elementi indipendenti, senza contenitore");
                 if (now.Any(e => e == null)) return;
-                Ok(now.Zip(old).All(z => z.First!.Type == z.Second.Type && (z.Second.irr ? z.First.TwoLines : z.First is { Mode: ElementMode.Offset, Centered: true, Profile.Count: 0 })), $"{what}: stesso tipo, regolari e irregolari come prima");
+                Ok(p.Elements.All(e => e.Variators.All(v => v.T1 == v.T2 || Math.Abs(v.T2 - v.T1) >= 4.9)), $"{what}: variatori lunghi almeno 5 m: " + string.Join(" | ", p.Elements.Select(e => string.Join(", ", e.Variators.Select(v => $"{F(v.T1)}-{F(v.T2)} {F(v.Delta)}")))));
+                Ok(now.Zip(old).All(z => z.First!.Type == z.Second.Type && z.First is { Mode: ElementMode.Offset, Centered: true, Profile.Count: 0 }), $"{what}: stesso tipo, tutti regolari");
                 double diff = now.Zip(old).Max(z => G(z.First!.Polygon).Buffer(0).SymmetricDifference(z.Second.poly.Buffer(0)).Area);
-                Ok(diff < tol, $"{what}: fermi dove erano, scarto massimo {F(diff)} m²");
+                Ok(diff < tol, $"{what}: fermi dove erano, scarto massimo {F(diff)} m²: " + string.Join(" ", now.Zip(old).Select(z => $"{z.First!.Name} {F(G(z.First.Polygon).Buffer(0).SymmetricDifference(z.Second.poly.Buffer(0)).Area)}")));
                 var js = ProjectFile.ToJson("x.ciclo", p, ed.Data!); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate();
                 Ok(p.Elements.All(e => Math.Abs(p2.Find(e.Id)!.Metrics.Area - e.Metrics.Area) < 0.01) && p.Edges.All(q => q.Owner < 0 || p.Find(q.Owner) != null), $"{what}: riaperto identico, nessuna linea orfana");
             }
@@ -468,7 +520,7 @@ public static partial class Regression
                 var k = Kids(ed, s); k[1].Optional = true; k[2].Cushion = true; Set(ed, s, (2, 0, 0), (2, 0, 0), (5, 0.5, 0.5));
                 int n = 1 + (k[1].Parts?.Count ?? 0); int posti = k[1].AllStalls;
                 Ok(n == 2, "l'opzionale è interrotto in due tratti");
-                Split(ed, s, "opzionale interrotto", 1.0, 2 + n);
+                Split(ed, s, "opzionale interrotto", 1.6, 2 + n);
                 var pk = ed.Project.Elements.Where(e => e.Type == ElementType.Parcheggio).ToList();
                 Ok(pk.All(e => e.Width == 2 && e.Variators.Count > 0), "i tratti hanno la larghezza scritta e i raccordi come variatori");
                 log($"  posti {posti} prima, {pk.Sum(e => e.StallCount)} dopo");

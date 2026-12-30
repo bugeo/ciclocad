@@ -404,23 +404,22 @@ numero) e **Info** (estensione, superficie e larghezze).
   avanti. Sulla mappa il tratto di passaggio è evidenziato in arancione; in navigazione (nessun comando in corso) si vedono i
   tratti con un variatore di tutti i tracciati, senza scritte né maniglie. La fine può stare anche prima
   dell'inizio: in quel caso il cambio vale verso l'inizio della linea.
+- **Gli elementi di uno stack sono tutti tracciati regolari**: una larghezza e, dove deve cambiare, uno o più **variatori di sezione**, mai più corti
+  di **5 m** (anche il raccordo che chiude un elemento opzionale). Li calcola lo stack e si leggono nella scheda *Variatori*, ma non si modificano a mano.
+  Dove i bordi dello stack cambiano più in fretta di quanto un variatore può seguire resta un po' di spazio **vuoto**, metà per lato dell'elemento.
 - **Stack con i cuscinetti** (la spunta *Cuscinetto* nel riquadro dell'elemento o nel riquadro *Ottimizza*; ce ne possono essere più
-  di uno, ma un cuscinetto non può essere anche *Opzionale*). Il cuscinetto è un **tracciato irregolare**: i suoi bordi sono quelli
-  degli elementi vicini, o dello stack se è il primo o l'ultimo, e riempie lo spazio che resta. Più cuscinetti si dividono quello
+  di uno, ma un cuscinetto non può essere anche *Opzionale*). Il cuscinetto riempie lo spazio che gli altri lasciano. Più cuscinetti si dividono quello
   spazio **in proporzione alle larghezze indicate**: con 2 m e 1 m, il primo è largo il doppio del secondo. Se uno arriva al
-  suo minimo o massimo si ferma, e continuano gli altri. Tra due cuscinetti vicini il bordo in comune lo mette lo stack con questa regola.
-  Gli altri sono **tracciati regolari**: tengono la larghezza indicata finché i cuscinetti bastano. Quando sono al minimo e manca spazio si stringono fino al loro Min, con pochi
-  **variatori di sezione** che lo stack calcola da sé: larghezze tonde a 5 cm, raccordi lunghi di norma almeno 5 volte il cambio
-  di larghezza, e un variatore in più solo se cambia almeno 4 m² di superficie (o se senza mancherebbe spazio). Si leggono nella
-  scheda *Variatori*, ma non si modificano a mano. Allo stesso modo si allargano se i cuscinetti sono al massimo; se i cuscinetti hanno
-  il Max vicino alla larghezza può avanzare dello spazio, che resta segnalato. In uno stack ottimizzato **senza cuscinetti** nessuno
-  prende il resto: gli elementi si dividono lo spazio punto per punto, e quelli che cambiano larghezza sono tracciati irregolari.
+  suo minimo o massimo si ferma, e continuano gli altri. Quando sono **tutti al Max** lo spazio che resta è vuoto, **metà a destra e metà a sinistra** di
+  ognuno, e non è un errore. Gli altri elementi tengono la larghezza indicata finché i cuscinetti bastano. Quando sono al minimo e manca spazio si stringono
+  fino al loro Min: larghezze tonde a 5 cm, raccordi lunghi di norma almeno 5 volte il cambio di larghezza, e un variatore in più solo se cambia almeno
+  4 m² di superficie. In uno stack ottimizzato **senza cuscinetti** gli elementi variabili si dividono lo spazio in proporzione.
 - **Anteprima di *Ottimizza***: mentre cambi i dati nel riquadro lo stack sulla mappa si aggiorna subito. **Conferma** tiene i cambiamenti (un solo
   passo per Ctrl+Z); chiudendo con *Annulla* o Esc tornano i valori di prima. Il riquadro occupa la parte bassa della finestra e non blocca la mappa, che si può
   spostare (anche trascinando con il tasto sinistro) e ingrandire; se lo stack resterebbe coperto la mappa lo inquadra sopra al riquadro. Mentre è aperto il riquadro
   dello stack, la colonna di sinistra e i pulsanti si nascondono, e tornano alla chiusura; il resto del progetto si modifica, si salva e si esporta dopo aver confermato o chiuso.
   Accanto alla larghezza, **−** e **+** la cambiano di 10 cm (tenendoli premuti continua), fermandosi a *Min* e *Max*. Con il mouse su una riga, il suo
-  elemento è evidenziato in arancione sulla mappa. La colonna *Tracciato* mostra con un'icona come viene disegnato ogni elemento: regolare se è costante, irregolare se è variabile. Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
+  elemento è evidenziato in arancione sulla mappa. La colonna *Tracciato* ricorda che sono tutti tracciati regolari. Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
 - **Larghezza costante o variabile** (nel riquadro *Ottimizza*, due pulsanti per ogni elemento): **Costante** tiene la larghezza indicata in
   ogni punto; **Variabile** la adatta allo spazio e sblocca *Min* e *Max*. Se sono tutti costanti e nessuno è un cuscinetto, lo spazio che
   avanza o manca è segnalato.
@@ -430,7 +429,7 @@ numero) e **Info** (estensione, superficie e larghezze).
 - **Cuscinetto a larghezza costante**: l'elemento non cambia e lo spazio che resta è **vuoto**, metà per lato. Se lo spazio vuoto finisce si stringono gli
   altri, fino al loro Min. Con altri cuscinetti nello stack si divide con loro lo spazio in proporzione alle larghezze indicate.
 - **Elementi dritti di uno stack** (la spunta *Dritto*, non per i cuscinetti): l'elemento non segue le irregolarità dei bordi ma resta **una
-  linea sola** da un capo all'altro. Si adattano gli altri: prima i cuscinetti, poi chi ha margine tra Min e Max, che diventa irregolare. Più elementi
+  linea sola** da un capo all'altro. Si adattano gli altri: prima i cuscinetti, poi chi ha margine tra Min e Max. Più elementi
   dritti vicini si muovono insieme. Se una linea sola non ci sta (una curva, una strettoia) fa meno pieghe possibile, e il riquadro dice quante. Contro un
   bordo dello stack, senza niente in mezzo che si adatti, non può stare dritto: segue il bordo.
 - **Elementi opzionali di uno stack** (la spunta *Opzionale*): nei tratti stretti si tolgono **prima** che un altro elemento scenda
@@ -444,9 +443,8 @@ numero) e **Info** (estensione, superficie e larghezze).
   disegni. Dopo, i due stack si modificano ognuno per conto suo e le intersezioni li seguono. Non si crea l'intersezione dove i due elementi già
   si toccano e dove un opzionale non ha spazio. Se elimini un elemento o uno stack spariscono anche le intersezioni che restano con una testata sola.
 - **Scomponi** (pulsante nel riquadro dello stack): elimina il contenitore e lascia i suoi elementi dove sono, con il loro tipo e
-  il loro nome. Diventano elementi normali e **indipendenti**: modificarne uno non sposta i vicini. I tracciati regolari restano regolari, con la larghezza e
-  i variatori scritti nella scheda, ora modificabili; i cuscinetti e gli altri irregolari restano tracciati irregolari, con le loro due
-  linee. Un opzionale interrotto diventa un elemento per ogni tratto, con i raccordi alle estremità fatti di variatori (in un parcheggio ora si contano i posti anche nei raccordi); quelli che non
+  il loro nome. Diventano elementi normali e **indipendenti**: modificarne uno non sposta i vicini. Restano tracciati regolari, con la larghezza e
+  i variatori scritti nella scheda, ora modificabili. Un opzionale interrotto diventa un elemento per ogni tratto, con i raccordi alle estremità fatti di variatori (in un parcheggio ora si contano i posti anche nei raccordi); quelli che non
   avevano spazio in nessun punto si tolgono. Un tracciato regolare finisce sempre ad angolo retto e ha una larghezza sola tra un variatore e
   l'altro: alle estremità tagliate in obliquo e negli spigoli stretti può scostarsi di qualche decimetro da com'era nello stack.
   Non si può ricomporre lo stack, ma Ctrl+Z annulla tutto in un passo.

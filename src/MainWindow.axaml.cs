@@ -1259,12 +1259,11 @@ public partial class MainWindow : Window
                 SelWidthLabel.Text = s.Type == ElementType.Arbusto ? "Diametro (m)" : s.IsTree ? "Diametro della chioma (m)" : s.Type == ElementType.Rotatoria ? "Raggio esterno (m)" : "Larghezza (m)";
                 UpdateVariators(s);
                 TabVarText.Text = $"Variatori ({s.Variators.Count})";
-                bool canVar = s.Mode == ElementMode.Offset && !s.IsTree && (!s.InStack || !s.IsIrregular);
-                VarNotAvail.Text = s.InStack ? "Tracciato irregolare: i suoi bordi sono quelli degli elementi vicini (o dello stack), quindi non ha variatori di sezione."
-                    : "I variatori di sezione si usano sui tracciati regolari (non sui poligoni né sui tracciati irregolari).";
+                bool canVar = s.Mode == ElementMode.Offset && !s.IsTree;
+                VarNotAvail.Text = "I variatori di sezione si usano sui tracciati regolari (non sui poligoni né sui tracciati irregolari).";
                 VarHint.Text = !s.InStack ? "Tra l'inizio e la fine del variatore la larghezza cambia gradualmente; oltre la fine resta quella nuova. Sulla mappa trascina i pallini per spostare l'inizio (bianco) e la fine (arancione)."
-                    : s.Variators.Count > 0 ? "Questi variatori li calcola lo stack, dove il cuscinetto da solo non basta. Cambiano da soli con le larghezze, i minimi e i massimi degli elementi."
-                    : "Nessun variatore: l'elemento ha dappertutto la larghezza indicata.";
+                    : s.Variators.Count > 0 ? "Questi variatori li calcola lo stack, e sono lunghi almeno 5 m. Cambiano da soli con le larghezze, i minimi e i massimi degli elementi."
+                    : "Nessun variatore: l'elemento ha dappertutto la stessa larghezza.";
                 VarNotAvail.IsVisible = !canVar; VarPanel.IsVisible = canVar;
                 if (_ed.Mode == Mode.PickVar && _selTab != 2) SetSelTab(2);
                 SelWidthBox.Value = (decimal)Math.Round(s.Width, 2);

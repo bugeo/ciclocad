@@ -116,7 +116,7 @@ public partial class MainWindow
             StackItemWarn.IsVisible = s.Error == null && StackCalc.Below(am.WMin, min);
             StackItemWarn.Text = $"⚠ Scende a {M(am.WMin)}: il minimo per questo tipo è {M(min)}.";
             double full = _ed.CurrentStack?.Stack?.Length ?? 0;
-            StackItemInfo.Text = opt ? s.Error != null ? "" : (am.WMax - am.WMin < 0.005 ? $"Larghezza effettiva: {M(am.WMax)}." : $"Larghezza effettiva: da {M(am.WMin)} a {M(am.WMax)}.") + (!s.Cushion ? "" : s.StackFixed ? $" Spazio vuoto a ogni lato: da {M(s.StackPad.min)} a {M(s.StackPad.max)}." : " Riempie lo spazio lasciato dagli altri.") + (s.StackPresent < full - 0.01 ? $" Presente per {M(s.StackPresent)} su {M(full)}: altrove non c'è spazio." : "") + (s.Straight && s.Error == null ? " " + StraightText(s.StackBends) : "") : "Lo stack non è ancora ottimizzato: l'elemento ha la larghezza indicata."
+            StackItemInfo.Text = opt ? s.Error != null ? "" : (am.WMax - am.WMin < 0.005 ? $"Larghezza effettiva: {M(am.WMax)}." : $"Larghezza effettiva: da {M(am.WMin)} a {M(am.WMax)}.") + (!s.Cushion ? "" : s.StackFixed ? $" Spazio vuoto a ogni lato: da {M(s.StackPad.min)} a {M(s.StackPad.max)}." : s.StackPad.max >= 0.01 ? $" Riempie lo spazio lasciato dagli altri; vuoto a ogni lato: da {M(s.StackPad.min)} a {M(s.StackPad.max)}." : " Riempie lo spazio lasciato dagli altri.") + (s.StackPresent < full - 0.01 ? $" Presente per {M(s.StackPresent)} su {M(full)}: altrove non c'è spazio." : "") + (s.Straight && s.Error == null ? " " + StraightText(s.StackBends) : "") : "Lo stack non è ancora ottimizzato: l'elemento ha la larghezza indicata."
                 + (s.Straight ? " «Dritto» vale dopo aver premuto «Ottimizza»." : "");
         }
         if (s.IsStack)
@@ -182,7 +182,7 @@ public partial class MainWindow
         public CheckBox Opt = null!, Cus = null!, Str = null!;
         public double Min(IReadOnlyDictionary<ElementType, double> mins) => Project.StackMin(mins, T, E?.IsOneWay ?? false);
         public TextBlock Res = null!;
-        /// <summary>Costante = tracciato regolare, variabile = tracciato irregolare.</summary>
+        /// <summary>Sempre tracciato regolare.</summary>
         public PathIcon Shape = null!; public Border ShapeCell = null!;
         public Control Title = null!; public Border Grip = null!; public Button Del = null!;
         public IEnumerable<Control> Cells => new Control[] { Grip, Title, WCell, Mode, Lo, Hi, Opt, Cus, Str, Res, ShapeCell, Del };
@@ -202,7 +202,7 @@ public partial class MainWindow
         var kids = StackCalc.Items(_ed.Project, st);
         var rows = new List<OptRow>(); var gaps = new List<Border>();
         (OptRow row, int at)? removed = null; int dragFrom = -1, dragTo = -1;
-        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,118,152,70,70,68,72,50,138,62,34"), ColumnSpacing = 6, RowSpacing = 0, Background = Brushes.Transparent };
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,118,152,70,70,68,72,50,164,62,34"), ColumnSpacing = 6, RowSpacing = 0, Background = Brushes.Transparent };
         var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left };
         var warn = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Amber, IsVisible = false };
         var go = new Button { Content = "Conferma", MinWidth = 110, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
@@ -291,7 +291,8 @@ public partial class MainWindow
             {
                 var (mn, mx, len) = plan.Range[i]; bool part = len < lay.Length - 0.01; var (pMin, pMax) = plan.PadRange(i);
                 rows[i].Res.Text = len <= 0 ? "mai: non c'è spazio" : (mx - mn < 0.01 ? M(mx) : $"{mn.ToString("0.00", It)} – {M(mx)}")
-                    + (v[i].Cushion && rows[i].Var ? "\nirregolare" : v[i].Cushion ? "\n+ vuoto " + (pMax - pMin < 0.01 ? M(pMax) : $"{pMin.ToString("0.00", It)} – {M(pMax)}") : plan.Changes(i, v[i].W) is > 0 and var nv ? $"\n{nv} variator{(nv == 1 ? "e" : "i")}" : "")
+                    + (plan.Changes(i) is > 0 and var nv ? $"\n{nv} variator{(nv == 1 ? "e" : "i")}" : "")
+                    + (pMax >= 0.01 ? "\n+ vuoto " + (pMax - pMin < 0.01 ? M(pMax) : $"{pMin.ToString("0.00", It)} – {M(pMax)}") : "")
                     + (v[i].Straight && len > 0 ? "\n" + (plan.Bends[i] switch { 0 => "dritto", < 0 => "non può stare dritto", 1 => "dritto con 1 piega", var nb => $"dritto con {nb} pieghe" }) : "")
                     + (part ? $"\nper {len.ToString("0.0", It)} m su {lay.Length.ToString("0.0", It)}" : "");
             }
@@ -304,9 +305,9 @@ public partial class MainWindow
             bool bad = miss > 0.005 || exc > 0.005;
             msg.Foreground = bad ? Brushes.IndianRed : Brushes.SeaGreen;
             int nCut = plan.Range.Count(q => q.len < lay.Length - 0.01);
-            msg.Text = !bad ? (plan.PadL != null ? "✓ Gli elementi stanno nello stack rispettando minimi e massimi, con spazio vuoto attorno ai cuscinetti costanti" : "✓ Gli elementi riempiono tutto lo stack rispettando minimi e massimi") + (nCut > 0 ? ", con gli opzionali soppressi dove non c'è spazio." : ".")
+            msg.Text = !bad ? (Enumerable.Range(0, rows.Count).Any(i => plan.PadRange(i).max >= 0.01) ? "✓ Gli elementi stanno nello stack rispettando minimi e massimi, con spazio vuoto uguale ai due lati dove indicato" : "✓ Gli elementi riempiono tutto lo stack rispettando minimi e massimi") + (nCut > 0 ? ", con gli opzionali soppressi dove non c'è spazio." : ".")
                 : "✕ Minimi e massimi non bastano dappertutto: " + string.Join(" e ", new[] { miss > 0.005 ? $"in alcuni punti mancano fino a {M(miss)}" : null, exc > 0.005 ? $"in alcuni punti avanzano fino a {M(exc)}" : null }.Where(x => x != null))
-                  + ". I limiti restano rispettati e quei tratti saranno evidenziati sulla mappa." + (exc > 0.005 && v.Where((x, i) => x.Cushion && rows[i].Var).Any() ? " " + Editor.CushionHint : "")
+                  + ". I limiti restano rispettati e quei tratti saranno evidenziati sulla mappa."
                   + (rows.All(q => !q.Var) ? " Tutti gli elementi hanno larghezza costante: rendine variabile almeno uno" + (miss > 0.005 ? "." : ", o metti la spunta Cuscinetto per lasciare spazio vuoto attorno.") : "");
         }
 
@@ -324,10 +325,10 @@ public partial class MainWindow
                 ("Min", "La larghezza minima consentita. All'inizio c'è già il minimo del suo tipo, se ne ha uno: con un valore più piccolo la casella diventa rossa."),
                 ("Max", "La larghezza massima consentita. Vuoto: si allarga quanto serve."),
                 ("Opzionale", "L'elemento sparisce nei tratti in cui gli altri dovrebbero scendere sotto il minimo del loro tipo."),
-                ("Cuscinetto", "Assorbe lo spazio che gli altri lasciano; gli altri restano alla larghezza indicata finché basta.\nSe è variabile si allarga e si stringe lui. Se è costante non cambia: lo spazio che resta è vuoto, ai suoi due lati.\nPiù cuscinetti si dividono lo spazio in proporzione alle larghezze."),
+                ("Cuscinetto", "Assorbe lo spazio che gli altri lasciano; gli altri restano alla larghezza indicata finché basta.\nSe è variabile si allarga e si stringe lui, tra Min e Max. Se è costante, o è arrivato al Max, lo spazio che resta è vuoto: metà a destra e metà a sinistra.\nPiù cuscinetti si dividono lo spazio in proporzione alle larghezze."),
                 ("Dritto", "L'elemento resta una linea sola da un capo all'altro: si adattano gli altri, prima i cuscinetti."),
-                ("Risultato", "La larghezza che l'elemento ha davvero lungo lo stack, dalla più piccola alla più grande. In arancione se scende sotto il minimo del suo tipo.\n«+ vuoto» è lo spazio libero a ciascun lato di un cuscinetto costante."),
-                ("Tracciato", "Come viene disegnato l'elemento.\nCostante: tracciato regolare.\nVariabile: tracciato irregolare.")
+                ("Risultato", "La larghezza che l'elemento ha davvero lungo lo stack, dalla più piccola alla più grande. In arancione se scende sotto il minimo del suo tipo.\n«+ vuoto» è lo spazio libero a ciascun lato dell'elemento."),
+                ("Tracciato", "Gli elementi di uno stack sono tutti tracciati regolari.\nDove la larghezza cambia ci sono dei variatori di sezione, lunghi almeno 5 m.")
             };
             for (int i = 0; i < heads.Length; i++)
             {
@@ -406,8 +407,8 @@ public partial class MainWindow
             var fix = Half("Costante", "fix", "La larghezza resta quella indicata in ogni punto. Con «Cuscinetto» lo spazio che resta è vuoto, ai suoi due lati", new CornerRadius(4, 0, 0, 4));
             var vary = Half("Variabile", "var", "La larghezza si adatta allo spazio, tra Min e Max", new CornerRadius(0, 4, 4, 0));
             q.Mode = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { fix, vary } };
-            q.Shape = new PathIcon { Width = 17, Height = 17, Foreground = Res("TextPrimary") };
-            q.ShapeCell = new Border { Background = Brushes.Transparent, Child = q.Shape };
+            q.Shape = new PathIcon { Data = (Avalonia.Media.Geometry)this.FindResource("IconModeBorder")!, Width = 17, Height = 17, Foreground = Res("TextPrimary") };
+            q.ShapeCell = new Border { Background = Brushes.Transparent, Child = q.Shape }; ToolTip.SetTip(q.ShapeCell, "Tracciato regolare");
             string? keepLo = null, keepHi = null;   // i valori scritti tornano se l'elemento ridiventa variabile
             q.SetVar = on =>
             {
@@ -416,8 +417,6 @@ public partial class MainWindow
                 q.Var = on;
                 fix.Classes.Set("primary", !on); vary.Classes.Set("primary", on);
                 q.Lo.IsEnabled = q.Hi.IsEnabled = on;
-                q.Shape.Data = (Avalonia.Media.Geometry)this.FindResource(on ? "IconModeTwo" : "IconModeBorder")!;
-                ToolTip.SetTip(q.ShapeCell, on ? "Tracciato irregolare" : "Tracciato regolare");
                 if (!on) q.Lo.Text = q.Hi.Text = "";
                 else if (back) { q.Lo.Text = keepLo ?? MinText(0, null, t, q.Min(mins), mins); q.Hi.Text = keepHi; }
             };
@@ -425,7 +424,7 @@ public partial class MainWindow
             q.Opt = new CheckBox { IsChecked = e?.Optional ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
             ToolTip.SetTip(q.Opt, "Dove non c'è spazio per tutti, questo elemento viene soppresso (solo in quel tratto)");
             q.Cus = new CheckBox { IsChecked = e?.Cushion ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
-            ToolTip.SetTip(q.Cus, "Tracciato irregolare che riempie lo spazio tra i vicini. Gli altri restano regolari e, dove non basta, si stringono con pochi variatori di sezione. Se sono più di uno, si dividono lo spazio in proporzione alle larghezze indicate. Se la larghezza è costante non cambia: lo spazio che resta è vuoto, ai suoi due lati");
+            ToolTip.SetTip(q.Cus, "Riempie lo spazio tra i vicini, con variatori di sezione lunghi almeno 5 m. Gli altri si stringono solo dove non basta. Se sono più di uno, si dividono lo spazio in proporzione alle larghezze indicate. Se la larghezza è costante, o arriva al Max, lo spazio che resta è vuoto: metà a destra e metà a sinistra");
             q.Str = new CheckBox { IsChecked = e?.Straight ?? false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Padding = new Thickness(0) };
             ToolTip.SetTip(q.Str, "Resta una linea sola da un capo all'altro dello stack, senza seguire le irregolarità dei bordi: si adattano gli altri, prima i cuscinetti. Dove lo spazio non lo permette fa meno pieghe possibile");
             // costante = non può cambiare in nessuna direzione
