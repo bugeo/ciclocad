@@ -93,6 +93,43 @@ public static class Junction
         return pc;
     }
 
+    /// <summary>Distanza tra due testate (tra i segmenti; a parità conta poco quella tra i punti medi).</summary>
+    static double Gap(Cap a, Cap b)
+    {
+        double D(V2 p, Cap c) => PL.Project(new List<V2> { c.A, c.B }, p).Distance;
+        return Math.Min(Math.Min(D(a.A, b), D(a.B, b)), Math.Min(D(b.A, a), D(b.B, a))) + 0.01 * V2.Dist(a.Mid, b.Mid);
+    }
+
+    /// <summary>
+    /// «Congiungi»: per ogni tracciato la testata da unire, in modo che quelle scelte siano le più vicine tra loro.
+    /// Si parte da ogni testata prendendo degli altri quella più vicina, poi si migliora una scelta alla volta; vince la somma minore delle distanze.
+    /// </summary>
+    public static List<JunctionLeg> Nearest(IReadOnlyList<Element> els)
+    {
+        var caps = new List<(Element e, Cap[] c)>();
+        foreach (var e in els)
+            if (TrackCap(e, 0) is { } c0 && TrackCap(e, 1) is { } c1) caps.Add((e, new[] { c0, c1 }));
+        int n = caps.Count;
+        if (n < 2) return new();
+        int[]? best = null; double bestSum = double.MaxValue;
+        for (int s = 0; s < 2 * n; s++)
+        {
+            var from = caps[s / 2].c[s % 2];
+            var pick = caps.Select((x, i) => i == s / 2 ? s % 2 : Gap(x.c[1], from) < Gap(x.c[0], from) ? 1 : 0).ToArray();
+            double SumOf(int i, int end) => Enumerable.Range(0, n).Where(j => j != i).Sum(j => Gap(caps[i].c[end], caps[j].c[pick[j]]));
+            bool changed = true;
+            for (int it = 0; changed && it < 20; it++)
+            {
+                changed = false;
+                for (int i = 0; i < n; i++)
+                    if (SumOf(i, 1 - pick[i]) < SumOf(i, pick[i]) - 1e-9) { pick[i] = 1 - pick[i]; changed = true; }
+            }
+            double sum = Enumerable.Range(0, n).Sum(i => SumOf(i, pick[i])) / 2;
+            if (sum < bestSum - 1e-9) { bestSum = sum; best = pick; }
+        }
+        return caps.Select((x, i) => new JunctionLeg { El = x.e.Id, End = best![i], X = x.c[best[i]].Mid.X, Y = x.c[best[i]].Mid.Y }).ToList();
+    }
+
     /// <summary>Distanza massima dal puntatore alla testata perché la si possa scegliere (m).</summary>
     public static double PickRadius(double tol) => Math.Max(tol * 1.5, 0.75);
 

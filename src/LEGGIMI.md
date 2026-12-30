@@ -647,8 +647,9 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
     sovrappongono di poco il raccordo entra nel secondo tratto (5 volte il cambio di larghezza, almeno 2 m). Due **irregolari** danno un
     irregolare, senza variatore. Se uno è regolare e l'altro irregolare (o poligono) un messaggio spiega perché non si può e come
     rimediare. Il pulsante non compare se almeno uno dei due fa parte di uno **stack** (prima si preme *Scomponi*). Gli elementi agganciati ai due regolari restano agganciati. Esc annulla.
-  - **Congiungi**, con **due o più tracciati dello stesso tipo** scelti: è come *+ Elemento › Intersezione*, con le testate dei
-    tracciati scelti già evidenziate. Clic su una testata di ognuno, poi Invio o *Crea intersezione*. I tracciati restano separati e l'area che li
+  - **Congiungi**, con **due o più tracciati dello stesso tipo** scelti: il programma trova da solo le testate più vicine tra
+    loro, una per tracciato, e mostra l'intersezione in anteprima. Invio o *Conferma intersezione* la creano; un clic su una
+    testata la toglie o la aggiunge, Esc annulla. I tracciati restano separati e l'area che li
     unisce li segue.
   - **Unisci** con due o più **poligoni** che si toccano, anche con fessure fino a 5 cm: diventano
     un unico poligono. Tipo, nome, gruppo e opzioni sono quelli del primo scelto; gli altri elementi spariscono. Se

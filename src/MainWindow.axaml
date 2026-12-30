@@ -389,10 +389,16 @@
             <TextBlock Text="Unisci" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <Button x:Name="ConnectBtn" Classes="primary" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Crea un'intersezione tra i tracciati scelti: clic sulla testata di ognuno, poi Invio. I tracciati restano separati e l'area che li unisce li segue">
+        <Button x:Name="ConnectBtn" Classes="primary" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Crea un'intersezione tra i tracciati scelti: il programma propone già le testate più vicine tra loro, basta confermare. I tracciati restano separati e l'area che li unisce li segue">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon Data="M17,20.41L18.41,19L15,15.59L13.59,17M7.5,8H11V13.59L5.59,19L7,20.41L13,14.41V8H16.5L12,3.5" Width="14" Height="14" />
             <TextBlock Text="Congiungi" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="ConfirmJunctionBtn" Classes="primary" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Crea l'intersezione proposta (Invio)">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z" Width="14" Height="14" />
+            <TextBlock Text="Conferma intersezione" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button x:Name="AddToGroupBtn" Classes="accent" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Metti gli elementi scelti in un gruppo esistente">

@@ -87,7 +87,7 @@ public partial class MainWindow : Window
         SaveGroupBtn.Click += (_, _) => { if (_ed.FindGroup(_ed.AssignGroup) is { } sg) _ed.ToggleAssign(sg); Map.Focus(); };
         NewGroupFromSelBtn.Click += (_, _) => { _leftTab = 0; _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; OpenLeftColumn(); };
         MergeBtn.Click += async (_, _) => { if (_ed.JoinBlocker() is { } why) await ShowAlert("Non si possono unire", why); else _ed.StartJoin(); Map.Focus(); };
-        // «Congiungi»: come Aggiungi › Intersezione, con i tracciati già scelti
+        // «Congiungi»: come Aggiungi › Intersezione, con le testate più vicine già proposte
         ConnectBtn.Click += (_, _) => { _chosenType = ElementType.Intersezione; _typeChosen = true; _kind = 4; _drawStarted = true; _ed.StartConnect(); OpenAddPanelForJunction(); Map.Focus(); };
         AddToGroupBtn.Click += (_, _) =>
         {
@@ -287,6 +287,7 @@ public partial class MainWindow : Window
             _ed.EditOtherLine = false; _ed.StartEditLine(); Map.Focus();
         };
         JunctionCreateBtn.Click += (_, _) => { _ed.FinishJunction(); Map.Focus(); UpdatePanels(); };
+        ConfirmJunctionBtn.Click += (_, _) => { _ed.FinishJunction(); Map.Focus(); UpdatePanels(); };
         ConvTwoBtn.Click += (_, _) => _ed.ConvertSelectedToIrregular();
         EditSelLine2Btn.Click += (_, _) => { _ed.EditOtherLine = true; _ed.StartEditLine(); _ed.EditOtherLine = false; Map.Focus(); };
         EditDraftLineBtn.Click += (_, _) => { _ed.StartEditLine(); Map.Focus(); };
@@ -926,6 +927,7 @@ public partial class MainWindow : Window
             AddToGroupBtn.IsVisible = groupSel && p.Groups.Count > 0;   // quello che non si può scegliere non si mostra
             MergeBtn.IsVisible = groupSel && (_ed.CanJoinSel || _ed.MergeRing() != null);   // due elementi dello stesso tipo, o poligoni che si toccano
             ConnectBtn.IsVisible = groupSel && _ed.CanConnectSel && !Map3D.IsVisible;   // più tracciati dello stesso tipo
+            ConfirmJunctionBtn.IsVisible = _ed.PickingJunction && _ed.JunctionFrom.Count > 0;
             // cutter: in «modifica elemento» (elemento selezionato, anche mentre se ne modifica la linea o i variatori)
             // nello stato «disegno tracciato» nessun pulsante di contesto in alto
             CutBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && !_ed.DrawSession && (_ed.Mode == Mode.Cut || _ed.Mode is Mode.Idle or Mode.EditLine or Mode.PickVar && Editor.CanCut(_ed.Selected) && _ed.MultiSel.Count == 0);
@@ -988,8 +990,8 @@ public partial class MainWindow : Window
                 string? jerr = null;
                 bool ok = nl >= 2 && Junction.Ring(_ed.Project, _ed.JunctionLegs, out jerr) != null;
                 JunctionInfo.Text = nl == 0 ? "Nessuna testata scelta." : $"{nl} testat{(nl == 1 ? "a" : "e")} scelt{(nl == 1 ? "a" : "e")}" + (nl >= 2 && !ok ? " · " + jerr : "");
-                JunctionCreateBtn.IsEnabled = ok;
-                JunctionCreateText.Text = _ed.JunctionTarget != null ? "Aggiorna l'intersezione" : "Crea intersezione";
+                JunctionCreateBtn.IsEnabled = ConfirmJunctionBtn.IsEnabled = ok;
+                JunctionCreateText.Text = _ed.JunctionTarget != null ? "Aggiorna l'intersezione" : _ed.JunctionFrom.Count > 0 ? "Conferma intersezione" : "Crea intersezione";
             }
             if (PickOptions.IsVisible)
                 PickInfo.Text = !_ed.HasPick ? "Niente di scelto." : $"Scelti: {_ed.AreaParts.Count} poligon{(_ed.AreaParts.Count == 1 ? "o" : "i")} della mappa, {_ed.MultiSel.Count} element{(_ed.MultiSel.Count == 1 ? "o" : "i")}" + (_ed.PickBlocker() is { } why && why != "Niente di scelto." ? " · " + why : "");

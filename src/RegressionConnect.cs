@@ -26,7 +26,7 @@ public static partial class Regression
                 a.Height = 0.2;
                 ed.Selected = null; ed.GroupSel.Clear(); ed.GroupSel.Add(a); ed.GroupSel.Add(b);
                 bool can = ed.CanConnectSel; ed.StartConnect();
-                ed.JunctionClick(Mid(a, 1), 0.5, false); ed.JunctionClick(Mid(b, 0), 0.5, false); ed.FinishJunction();
+                can &= ed.JunctionLegs.Count == 2 && ed.JunctionLegs[0].End == 1 && ed.JunctionLegs[1].End == 0; ed.FinishJunction();   // testate più vicine già proposte
                 var j = p.Elements.Last(); string js = ProjectFile.ToJson("x.ciclo", p, ed.Data!);
                 bool road = t is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia or ElementType.Strada;
                 Ok(can && j.IsJunction && j.Error == null && p.Elements.Count == 3 && j.Type == (road ? ElementType.Intersezione : t) && j.Metrics.Area > 20, $"{Element.TypeLabel(t)}: area {j.Metrics.Area:0.0} di tipo {Element.TypeLabel(j.Type)}, «{j.Name}»");
@@ -39,7 +39,8 @@ public static partial class Regression
                 var x = Track(ed, ElementType.Ciclabile, 2.5, new(50, 0), new(80, 0));
                 ed.Selected = null; ed.GroupSel.Clear(); ed.GroupSel.AddRange(new[] { a, x }); Ok(!ed.CanConnectSel, "tipi diversi: niente pulsante");
                 ed.GroupSel.Clear(); ed.GroupSel.AddRange(new[] { a, b, c }); Ok(ed.CanConnectSel, "tre marciapiedi: pulsante");
-                ed.StartConnect(); foreach (var (e, k) in new[] { (a, 1), (b, 0) }) ed.JunctionClick(Mid(e, k), 0.5, false);
+                ed.StartConnect(); Ok(ed.JunctionLegs.Select(l => l.End).SequenceEqual(new[] { 1, 0, 0 }) && ed.Message.Contains("proposta"), "proposte le tre testate più vicine");
+                ed.JunctionClick(Mid(c, 0), 0.5, false); Ok(ed.JunctionLegs.Count == 2, "un clic toglie una testata proposta");
                 ed.JunctionClick(Mid(x, 0), 0.5, false); Ok(ed.JunctionLegs.Count == 2 && ed.Message.Contains("stesso tipo"), "clic su una pista: rifiutato con il motivo");
                 ed.JunctionClick(Mid(c, 0), 0.5, false); ed.FinishJunction(); var j = p.Elements.Last(); double ar = j.Metrics.Area;
                 Ok(j.Legs.Count == 3 && j.Error == null && ed.JunctionFrom.Count == 0, "tre testate unite");
@@ -49,6 +50,19 @@ public static partial class Regression
                 ed.StartJunction(); ed.JunctionClick(Mid(x, 1), 0.5, false); ed.JunctionClick(Mid(a, 0), 0.5, false); Ok(ed.JunctionLegs.Count == 1, "anche da Aggiungi › Intersezione solo lo stesso tipo"); ed.CancelDraft();
                 ed.GroupSel.Clear(); ed.GroupSel.AddRange(new[] { a, j }); Ok(!ed.CanConnectSel && ed.MergeRing() == null, "l'intersezione non si congiunge né si unisce");
             }
+            // qualunque sia il verso in cui sono disegnati, due elementi o una croce di quattro: sempre le testate verso il centro
+            for (int mask = 0; mask < 16; mask++)
+                foreach (int n in new[] { 2, 4 })
+                {
+                    var ed = new Editor { Data = new GpkgData(), AutoCommit = true, SnapOn = false };
+                    var arms = new (V2 near, V2 far)[] { (new(-8, 0), new(-40, 5)), (new(8, 1), new(30, 0)), (new(0, 9), new(3, 50)), (new(1, -8), new(0, -25)) }.Take(n).ToArray();
+                    var els = arms.Select((q, i) => (mask >> i & 1) == 0 ? Track(ed, ElementType.Corsia, 3, q.near, q.far) : Track(ed, ElementType.Corsia, 3, q.far, q.near)).ToList();
+                    ed.Selected = null; ed.GroupSel.Clear(); ed.GroupSel.AddRange(els); ed.StartConnect();
+                    bool good = ed.JunctionLegs.Count == n && ed.JunctionLegs.Select((l, i) => l.End == (mask >> i & 1)).All(x => x);
+                    int before = ed.Project.Elements.Count; ed.FinishJunction();
+                    if (!good || ed.Project.Elements.Count != before + 1 || ed.Project.Elements.Last().Error != null) Ok(false, $"{n} elementi, versi {mask}: proposta sbagliata");
+                }
+            Ok(true, "proposta giusta con ogni verso di disegno, 2 e 4 elementi");
         });
     }
 }

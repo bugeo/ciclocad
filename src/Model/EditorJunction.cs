@@ -5,7 +5,7 @@ namespace CicloCAD.Model;
 /// <summary>
 /// Intersezione: si sceglie il tipo, poi un clic sulla testata di ogni elemento da unire, tutti dello stesso tipo (un altro clic la toglie);
 /// Invio, doppio clic o «Crea intersezione» la creano. Selezionata, «Cambia le testate» riapre la scelta.
-/// «Congiungi» (più tracciati dello stesso tipo scelti con Maiusc+clic) fa la stessa cosa partendo da loro.
+/// «Congiungi» (più tracciati dello stesso tipo scelti con Maiusc+clic) propone già le testate più vicine tra loro: basta confermare.
 /// </summary>
 public partial class Editor
 {
@@ -29,7 +29,8 @@ public partial class Editor
         if (!CanConnectSel) return;
         var from = GroupSel.ToList();
         StartJunction();
-        JunctionFrom = from; JunctionMessage(); NotifyAll();
+        JunctionFrom = from; JunctionLegs = Junction.Nearest(from);
+        JunctionMessage(); NotifyAll();
     }
 
     public bool PickingJunction => Mode == Mode.PlacePoint && PointType == ElementType.Intersezione;
@@ -54,6 +55,7 @@ public partial class Editor
             : MixedLegs ? "Intersezione: " + MixedText
             : n == 1 ? $"Intersezione: 1 testata scelta. Clic sulle testate degli altri elementi di tipo «{Element.TypeLabel(JunctionLegType!.Value)}»."
             : Junction.Ring(Project, JunctionLegs, out var err) == null ? $"Intersezione: {n} testate scelte. {err}."
+            : JunctionFrom.Count > 0 ? $"Intersezione proposta tra le {n} testate più vicine: Invio o «Conferma intersezione» per crearla. Clic su una testata per toglierla o aggiungerla, Esc annulla."
             : $"Intersezione: {n} testate scelte. Invio, doppio clic o «Crea intersezione» per crearla; clic su altre testate per aggiungerle.";
     }
 
