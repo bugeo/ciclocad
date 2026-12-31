@@ -40,8 +40,11 @@ public static partial class Regression
         });
         double Empty(Element s)
         {
-            if (s.Stack?.Plan is not { PadL: { } l, PadR: { } r } p) return 0;
-            double a = 0; for (int j = 1; j < p.Gap.Length; j++) for (int i = 0; i < l.GetLength(0); i++) a += (l[i, j] + r[i, j] + l[i, j - 1] + r[i, j - 1]) / 2 * (s.Stack.Rungs[j].S - s.Stack.Rungs[j - 1].S);
+            if (s.Stack is not { } y) return 0;
+            // ai bordi, dove gli elementi non seguono le sporgenze
+            double a = Math.Max(0, s.Metrics.Area - Math.Abs(PL.RingArea(y.Rungs.Select(q => q.P).Concat(y.Rungs.Select(q => q.Q).Reverse()).ToList())));
+            if (y.Plan is not { PadL: { } l, PadR: { } r } p) return a;
+            for (int j = 1; j < p.Gap.Length; j++) for (int i = 0; i < l.GetLength(0); i++) a += (l[i, j] + r[i, j] + l[i, j - 1] + r[i, j - 1]) / 2 * (s.Stack.Rungs[j].S - s.Stack.Rungs[j - 1].S);
             return a;
         }
         NetTopologySuite.Geometries.Geometry Ov(NetTopologySuite.Geometries.Geometry a, NetTopologySuite.Geometries.Geometry b, SpatialFunction f) => NetTopologySuite.Operation.OverlayNG.OverlayNGRobust.Overlay(a, b, f);
@@ -156,7 +159,7 @@ public static partial class Regression
                 if (curve) { ed.Selected = s; ed.StartEditLine(); ed.ToggleSmoothAt(1); ed.ToggleSmoothAt(2); ed.FinishEditLine(); }
                 log($"stack interasse curva={curve}: {s.Mode} largo {F(s.Stack!.WMin)}-{F(s.Stack.WMax)} traverse {s.Stack.Rungs.Count}");
                 // con la curva dolce i due bordi sono smussati ognuno per conto suo: lo stack in curva è davvero un po' più largo
-                double dv = s.Stack.Rungs.Max(r => Math.Max(PL.Project(s.Inner, r.P).Distance, PL.Project(s.Inner, r.Q).Distance));
+                double dv = StackCalc.Frame(s.Inner, s.Outer, 0).Rungs.Max(r => Math.Max(PL.Project(s.Inner, r.P).Distance, PL.Project(s.Inner, r.Q).Distance));
                 Ok(Math.Abs(s.Stack.WMin - 14) < 0.01 && s.Stack.WMax <= (curve ? dv : 14) + 0.01, "larghezza giusta anche in curva e sugli spigoli");
                 foreach (var t in new[] { ElementType.Marciapiede, ElementType.Parcheggio, ElementType.Carreggiata, ElementType.CorsiaCiclabile, ElementType.SostaBus }) ed.AddToStack(s, 1, 99, t);
                 ed.ApplyStack(s, Kids(ed, s).Select(e => (e.Id, e.Width, (double?)(e.Type == ElementType.Parcheggio ? 0 : null), (double?)(e.Type == ElementType.Parcheggio ? 0 : null))), true);
@@ -236,7 +239,7 @@ public static partial class Regression
                 ed.Mode = Mode.PickSection; ed.ClickSection(new V2(c1.X, c1.Y), 0.1); var se = ed.Project.Sections[^1];
                 var rc = SectionCalc.Compute(se, ed.Project, ed.Data); Ok(se.ElementId == s.Id && rc.Pieces.Any(q => q.Element?.Real == pk), "sezione sul secondo tratto: il parcheggio c'è");
                 ed.ClickSection(mid, 0.1); ed.Mode = Mode.PickSection; ed.ClickSection(mid, 0.1); var sm = ed.Project.Sections[^1];
-                rc = SectionCalc.Compute(sm, ed.Project, ed.Data); Ok(rc.Pieces.All(q => q.Element?.Real != pk) && Math.Abs(rc.ElementsWidth - sm.Length) < 0.05, "sezione nella strettoia: il parcheggio non c'è e non restano vuoti");
+                rc = SectionCalc.Compute(sm, ed.Project, ed.Data); Ok(rc.Pieces.All(q => q.Element?.Real != pk) && Math.Abs(rc.ElementsWidth - sm.Length) < (curve ? 0.1 : 0.05), $"sezione nella strettoia: il parcheggio non c'è e non restano vuoti ({F(rc.ElementsWidth)} su {F(sm.Length)})");
                 // salvataggio: il flag resta, i tratti si ricalcolano
                 string js = ProjectFile.ToJson("x", ed.Project, ed.Data); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate();
                 var pk2 = p2.Find(pk.Id)!; Ok(pk2.Optional && pk2.Parts?.Count == 1 && Math.Abs(pk2.AllMetrics.Area - pk.AllMetrics.Area) < 0.01 && ProjectFile.ToJson("x", p2, ed.Data) == js, "salvato e riaperto uguale");

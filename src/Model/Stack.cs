@@ -87,7 +87,11 @@ public sealed class StackLayout
     public double WMin, WMax, Length;
     /// <summary>Per ogni elemento, il suo bordo interno su ciascuna traversa (lato dello stack, posizione, punti).</summary>
     public List<(int side, int index, List<V2> pts)> Lines = new();
-    internal List<V2>? KeyA, KeyB;
+    internal List<V2>? KeyA, KeyB; internal double KeyDist;
+    /// <summary>Traverse su cui gli elementi possono cambiare direzione o larghezza (null = tutte).</summary>
+    public int[]? Knots;
+    /// <summary>Quanta larghezza al massimo si lascia vuota ai bordi per non seguirne le sporgenze (m).</summary>
+    public double Trim;
     /// <summary>L'ultimo calcolo e i suoi dati: se non cambia nulla non si rifà.</summary>
     internal StackPlan? Plan; internal List<StackItem>? PlanItems; internal bool PlanOptimized;
 }
@@ -110,6 +114,8 @@ public partial class Element
     public double? DeltaMinus { get; set; }
     /// <summary>Stack ottimizzato: le larghezze degli elementi si adattano in ogni punto allo spazio disponibile.</summary>
     public bool Optimized { get; set; }
+    /// <summary>Stack: distanza minima tra due punti in cui i suoi elementi cambiano direzione o larghezza (m, 0 = nessun limite).</summary>
+    public double NodeDist { get; set; } = StackNodes.MinDist;
     /// <summary>Elemento di uno stack che si può sopprimere nei tratti in cui manca lo spazio.</summary>
     public bool Optional { get; set; }
     /// <summary>Elemento di uno stack che assorbe per primo le variazioni di larghezza.</summary>
@@ -375,6 +381,7 @@ public static class StackCalc
     /// </summary>
     public static StackPlan Plan(StackLayout lay, IReadOnlyList<StackItem> it, bool optimized, bool variators = true, bool adapt = true)
     {
+        if (lay.Knots != null) return StackNodes.Spread(Plan(StackNodes.Coarse(lay), it, optimized, variators, adapt), lay);
         if (optimized && it.Any(q => q.Padded)) return PaddedPlan(lay, it, variators, adapt);
         // con un elemento dritto e nessun cuscinetto fanno da cuscinetto tutti gli altri, se così si riempie almeno quanto senza
         if (adapt && optimized && it.Any(q => q.Straight) && !it.Any(q => q.Cushion))
@@ -478,6 +485,27 @@ public static class StackCalc
         return r;
     }
 
+    /// <summary>Le traverse dello stack e i nodi degli elementi; se bordi e distanza sono quelli di old si riusano.</summary>
+    public static StackLayout Frame(List<V2> inner, List<V2> outer, double dist, StackLayout? old = null)
+    {
+        var lay = new StackLayout { KeyA = inner, KeyB = outer, KeyDist = dist };
+        if (old?.KeyA != null && old.KeyDist == dist && old.KeyA.SequenceEqual(inner) && old.KeyB!.SequenceEqual(outer))
+        {
+            (lay.Rungs, lay.Knots, lay.Trim, lay.WMin, lay.WMax, lay.Length) = (old.Rungs, old.Knots, old.Trim, old.WMin, old.WMax, old.Length);
+            return lay;
+        }
+        var rg = Ladder(inner, outer);
+        // il primo bordo dello stack può stare a destra della linea: le traverse vanno sempre da sinistra a destra
+        double turn = 0;
+        for (int i = 1; i < rg.Count; i++)
+            turn += V2.Cross((rg[i].P + rg[i].Q - rg[i - 1].P - rg[i - 1].Q) * 0.5, rg[i].Q - rg[i].P);
+        lay.Rungs = turn > 0 ? rg.Select(r => r with { P = r.Q, Q = r.P }).ToList() : rg;
+        lay.WMin = lay.Rungs.Min(r => r.W); lay.WMax = lay.Rungs.Max(r => r.W);
+        StackNodes.Apply(lay, dist);
+        lay.Length = lay.Rungs[^1].S;
+        return lay;
+    }
+
     /// <summary>
     /// Ricalcola i bordi di tutti gli elementi dello stack. Non ottimizzato: ogni elemento ha la larghezza indicata, a partire
     /// dal suo bordo. Ottimizzato: in ogni punto le larghezze riempiono lo stack, tra il minimo e il massimo di ognuno.
@@ -498,19 +526,8 @@ public static class StackCalc
             return;
         }
         var old = stack.Stack;
-        var lay = new StackLayout { KeyA = stack.Inner, KeyB = stack.Outer };
-        if (old?.KeyA != null && old.KeyA.SequenceEqual(stack.Inner) && old.KeyB!.SequenceEqual(stack.Outer)) lay.Rungs = old.Rungs;
-        else
-        {
-            var rg = Ladder(stack.Inner, stack.Outer);
-            // il primo bordo dello stack può stare a destra della linea: le traverse vanno sempre da sinistra a destra
-            double turn = 0;
-            for (int i = 1; i < rg.Count; i++)
-                turn += V2.Cross((rg[i].P + rg[i].Q - rg[i - 1].P - rg[i - 1].Q) * 0.5, rg[i].Q - rg[i].P);
-            lay.Rungs = turn > 0 ? rg.Select(r => r with { P = r.Q, Q = r.P }).ToList() : rg;
-        }
+        var lay = Frame(stack.Inner, stack.Outer, stack.NodeDist, old);
         var rungs = lay.Rungs;
-        lay.WMin = rungs.Min(r => r.W); lay.WMax = rungs.Max(r => r.W); lay.Length = rungs[^1].S;
         stack.Stack = lay;
         if (all.Count == 0) return;
 
@@ -538,6 +555,7 @@ public static class StackCalc
                         var r = rungs[j]; double f = r.W > 1e-6 ? cum[j] / r.W : 0;
                         pts.Add(left ? r.P + (r.Q - r.P) * f : r.Q + (r.P - r.Q) * f);
                     }
+                    StackNodes.Straighten(lay, pts);
                     return pts;
                 }
                 bool pad = plan.PadL != null && plan.PadRange(me).max > 1e-6;

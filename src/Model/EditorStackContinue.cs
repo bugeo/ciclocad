@@ -31,7 +31,7 @@ public partial class Editor
         int end = V2.Dist(Mid(b.Rungs[^1]), at) < V2.Dist(Mid(b.Rungs[0]), at) ? 1 : 0;
         bool flip = end == from.end;   // i due stack vanno in versi opposti: sinistra e destra si scambiano
 
-        ns.Optimized = src.Optimized;
+        ns.Optimized = src.Optimized; ns.NodeDist = src.NodeDist;
         if (ns.Group == 0) ns.Group = src.Group;
         var pairs = new List<(Element from, Element to)>();
         foreach (var k in StackCalc.Items(Project, src))

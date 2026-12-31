@@ -187,6 +187,8 @@ public static class ProjectFile
         public double? DeltaMinus { get; set; }
         /// <summary>Stack con le larghezze adattate allo spazio.</summary>
         public bool? Optimized { get; set; }
+        /// <summary>Stack: distanza minima tra i nodi, solo se non è quella predefinita.</summary>
+        public double? NodeDist { get; set; }
         /// <summary>Elemento di uno stack che si può sopprimere dove manca lo spazio.</summary>
         public bool? Optional { get; set; }
         /// <summary>Elemento di uno stack che assorbe per primo le variazioni di larghezza.</summary>
@@ -293,7 +295,7 @@ public static class ProjectFile
                 OneWay = e.Type == ElementType.Corsia ? e.OneWay : e.OneWay ? true : null,   // corsia: sempre scritto (di norma è a senso unico)
                 Reverse = e.Reverse ? true : null,
                 StackId = e.InStack ? e.StackId : null, StackSide = e.InStack ? e.StackSide : null, StackIndex = e.InStack ? e.StackIndex : null,
-                DeltaPlus = e.InStack ? e.DeltaPlus : null, DeltaMinus = e.InStack ? e.DeltaMinus : null, Optimized = e.IsStack && e.Optimized ? true : null,
+                DeltaPlus = e.InStack ? e.DeltaPlus : null, DeltaMinus = e.InStack ? e.DeltaMinus : null, Optimized = e.IsStack && e.Optimized ? true : null, NodeDist = e.IsStack && e.NodeDist != StackNodes.MinDist ? e.NodeDist : null,
                 Optional = e.InStack && e.Optional ? true : null, Cushion = e.InStack && e.Cushion ? true : null,
                 Straight = e.InStack && e.Straight ? true : null,
                 MinWidth = e.HasMinWidth ? e.MinWidthSet : null,
@@ -392,7 +394,7 @@ public static class ProjectFile
                 OneWay = d.OneWay ?? d.Type == ElementType.Corsia,
                 Reverse = d.Reverse ?? false,
                 StackId = d.StackId ?? 0, StackSide = d.StackSide ?? 1, StackIndex = d.StackIndex ?? 0,
-                DeltaPlus = d.DeltaPlus, DeltaMinus = d.DeltaMinus, Optimized = d.Optimized ?? false, Optional = d.Optional ?? false, Cushion = d.Cushion ?? false,
+                DeltaPlus = d.DeltaPlus, DeltaMinus = d.DeltaMinus, Optimized = d.Optimized ?? false, NodeDist = d.NodeDist is >= 0 and <= StackNodes.MaxDist and var nd ? nd : StackNodes.MinDist, Optional = d.Optional ?? false, Cushion = d.Cushion ?? false,
                 Straight = d.Straight ?? false, MinWidthSet = d.MinWidth is >= 0 and <= 100 ? d.MinWidth : null,
                 RoadCategory = d.Road?.Category ?? RoadCategory.F, RoadSpeed = d.Road?.Speed is > 0 ? d.Road.Speed : 50,
                 RoadOneWay = d.Road?.OneWay ?? false, RoadBus = d.Road?.Bus ?? false, RoadZtl = d.Road?.Ztl ?? false,

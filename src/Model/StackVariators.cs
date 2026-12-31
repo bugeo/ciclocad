@@ -236,6 +236,8 @@ public static class StackVariators
         for (int i = 0; i < n; i++)
         {
             var c = common.Append(cap[g[i]]).ToList();
+            // con pochi nodi non ci sono punti in mezzo: anche appena meno di quella disponibile, così basta un raccordo solo
+            if (n <= 60) foreach (double less in new[] { 0.01, 0.03, 0.06, 0.1 }) c.Add(cap[g[i]] - less);
             foreach (double r in new[] { 2.5, 5, 10 })
             {
                 double m = cap[g[i]];

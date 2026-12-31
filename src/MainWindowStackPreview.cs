@@ -33,22 +33,22 @@ public partial class MainWindow
         }
 
         /// <summary>Aggiorna la mappa appena si smette per un attimo di scrivere.</summary>
-        public void Later(Func<(List<Editor.StackRow> rows, Dictionary<ElementType, double> mins)?> read, Action<List<int>> made)
+        public void Later(Func<(List<Editor.StackRow> rows, Dictionary<ElementType, double> mins, double dist)?> read, Action<List<int>> made)
         {
             if (_done) return;
-            _next = () => { if (read() is { } v) made(Show(v.rows, v.mins)); };
+            _next = () => { if (read() is { } v) made(Show(v.rows, v.mins, v.dist)); };
             _timer.Stop(); _timer.Start();
         }
 
         /// <summary>Mostra le righe sulla mappa; restituisce gli id degli elementi, da sinistra a destra.</summary>
-        List<int> Show(List<Editor.StackRow> rows, Dictionary<ElementType, double> mins)
+        List<int> Show(List<Editor.StackRow> rows, Dictionary<ElementType, double> mins, double dist)
         {
             if (_done || Lost) return new();
             var ed = win._ed;
             // un elemento tolto e poi rimesso non c'è più: si riparte dal progetto com'era
             if (rows.Any(r => r.Id != 0 && ed.Project.Find(r.Id) == null)) Back();
             if (ed.Project.Find(stackId) is not { } st) return new();
-            ed.ApplyStackRows(st, rows.Select(r => r.Id != 0 && ed.Project.Find(r.Id) == null ? r with { Id = 0 } : r).ToList(), true, mins);
+            ed.ApplyStackRows(st, rows.Select(r => r.Id != 0 && ed.Project.Find(r.Id) == null ? r with { Id = 0 } : r).ToList(), true, mins, dist);
             return StackCalc.Items(ed.Project, st).Select(e => e.Id).ToList();
         }
 
@@ -66,7 +66,7 @@ public partial class MainWindow
         }
 
         /// <summary>Fine: con rows restano i valori confermati, senza torna tutto com'era.</summary>
-        public void End(List<Editor.StackRow>? rows, bool optimize, Dictionary<ElementType, double>? mins)
+        public void End(List<Editor.StackRow>? rows, bool optimize, Dictionary<ElementType, double>? mins, double? dist)
         {
             if (_done) return;
             _done = true; _timer.Stop();
@@ -78,7 +78,7 @@ public partial class MainWindow
             if (rows != null && ed.Project.Find(stackId) is { } st) 
             {
                 // gli elementi nuovi dell'anteprima non ci sono più: si creano adesso
-                ed.ApplyStackRows(st, rows.Select(r => r.Id != 0 && ed.Project.Find(r.Id) == null ? r with { Id = 0 } : r).ToList(), optimize, mins); return;
+                ed.ApplyStackRows(st, rows.Select(r => r.Id != 0 && ed.Project.Find(r.Id) == null ? r with { Id = 0 } : r).ToList(), optimize, mins, dist); return;
             }
             ed.Selected = _selected is { } id ? ed.Project.Find(id) : null;
             ed.Message = changed ? "Modifiche non confermate: lo stack è tornato com'era." : _message;

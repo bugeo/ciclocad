@@ -407,6 +407,10 @@ numero) e **Info** (estensione, superficie e larghezze).
 - **Gli elementi di uno stack sono tutti tracciati regolari**: una larghezza e, dove deve cambiare, uno o più **variatori di sezione**, mai più corti
   di **5 m** (anche il raccordo che chiude un elemento opzionale). Li calcola lo stack e si leggono nella scheda *Variatori*, ma non si modificano a mano.
   Dove i bordi dello stack cambiano più in fretta di quanto un variatore può seguire resta un po' di spazio **vuoto**, metà per lato dell'elemento.
+- **Distanza minima tra i nodi** (nel riquadro *Ottimizza*, in basso; di partenza **5 m**): gli elementi di uno stack cambiano direzione e larghezza solo in punti (nodi)
+  distanti almeno così lungo l'interasse, e tra un nodo e l'altro sono dritti: niente cambi repentini di direzione. Le sporgenze e le rientranze dei bordi più corte
+  non si seguono: gli elementi tagliano dritto restando dentro lo stack, e lì accanto al bordo resta un po' di vuoto (il riquadro dice quanto). Più la distanza è grande più gli elementi
+  sono distesi; con 0 seguono i bordi in ogni punto. Vale per quello stack. Fanno eccezione le curve dolci, che restano curve, e gli stack troppo corti o che girano troppo stretto, dove i nodi si avvicinano per non uscire dai bordi.
 - **Stack con i cuscinetti** (la spunta *Cuscinetto* nel riquadro dell'elemento o nel riquadro *Ottimizza*; ce ne possono essere più
   di uno, ma un cuscinetto non può essere anche *Opzionale*). Il cuscinetto riempie lo spazio che gli altri lasciano. Più cuscinetti si dividono quello
   spazio **in proporzione alle larghezze indicate**: con 2 m e 1 m, il primo è largo il doppio del secondo. Se uno arriva al
@@ -1394,6 +1398,7 @@ Nel repository il codice sta nella cartella `src` e il sito web nella cartella `
 | `Model/EditorTrace.cs`, `Model/EditorEditLine.cs` | tracciatura delle linee; *Modifica la linea* (punti chiave, vertebre, curve, calamita) |
 | `Model/EditorAxisSides.cs` | vertebre: nodi dei bordi, calamita sui bordi degli elementi e sulle linee dello sfondo |
 | `Model/EditorVariators.cs` | variatori di sezione e sezioni trasversali |
+| `Model/StackNodes.cs` | stack: nodi degli elementi e loro distanza minima |
 | `Model/Stack.cs`, `Model/StackVariators.cs` | stack: larghezze degli elementi, cuscinetto e variatori calcolati |
 | `Controls/MapCanvas.cs`, `Controls/MapCanvasInput.cs`, `Controls/MapCanvasNotes.cs` | vista planimetrica: disegno, mouse, note |
 | `Regression.cs` | prove automatiche (`--selftest`) |

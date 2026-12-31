@@ -281,6 +281,7 @@ public static partial class Regression
         RunCutIrregular(Run, Log);
         RunConnect(Run, Log);
         RunStackShape(Run, Log);
+        RunStackNodes(Run, Log);
         RunStackContinue(Run, Log);
         if (a.Length > 0) File.WriteAllLines(a[0], outp);
         return outp.Any(l => l.Contains("ECCEZIONE")) ? 1 : 0;

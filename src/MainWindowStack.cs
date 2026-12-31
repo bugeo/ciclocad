@@ -212,6 +212,8 @@ public partial class MainWindow
         var cancel = new Button { Content = "Annulla", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsCancel = true };
         var page = new StackPanel { Spacing = 6 };
         RecordHistory();
+        double dist = st.NodeDist; var (inner, outer) = (st.Inner, st.Outer);
+        var distBox = new TextBox { Text = NumText(dist), Tag = "nodes", Width = 58, MinWidth = 0, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var preview = new StackPreview(this, st.Id); preview.Start();
         double room = Math.Clamp(Map.Bounds.Height * 0.5 - 70, 150, 420);   // la metà alta resta alla mappa; il resto della tabella scorre
         var pickPage = new StackPanel { Spacing = 8, IsVisible = false };
@@ -235,7 +237,9 @@ public partial class MainWindow
                 ok &= a && b && c;
                 if (ok) res.Add(new(q.E?.Id ?? q.NewId, q.T, vw!.Value, lim.minus, lim.plus, q.Opt.IsChecked == true, q.Cus.IsChecked == true, q.Str.IsChecked == true));
             }
-            return ok ? res : null;
+            bool nd = ReadNum(distBox.Text, out var dv) && dv is >= 0 and <= StackNodes.MaxDist; distBox.Classes.Set("bad", !nd);
+            if (nd && dv != dist) { dist = dv!.Value; lay = StackCalc.Frame(inner, outer, dist); }
+            return ok && nd ? res : null;
         }
 
         // la larghezza dopo un clic su − o +: 10 cm, senza superare Min e Max; null = non si può
@@ -275,7 +279,7 @@ public partial class MainWindow
             foreach (var q in rows) { q.Lo.PlaceholderText = q.Var ? q.Min(mins).ToString("0.00", It) : q.W.Text; q.Hi.PlaceholderText = q.Var ? "libero" : q.W.Text; }
             var v = Read(); go.IsEnabled = back.IsEnabled = v != null; warn.IsVisible = false;
             // con numeri che non valgono sulla mappa resta l'ultima anteprima buona
-            if (v != null && (rows.Count > 0 || kids.Count > 0)) preview.Later(() => Read() is { } now ? (now, new(mins)) : null, ids =>
+            if (v != null && (rows.Count > 0 || kids.Count > 0)) preview.Later(() => Read() is { } now ? (now, new(mins), dist) : null, ids =>
             {
                 if (ids.Count == rows.Count) for (int i = 0; i < ids.Count; i++) if (rows[i].E == null) rows[i].NewId = ids[i];
             });
@@ -306,6 +310,7 @@ public partial class MainWindow
             msg.Foreground = bad ? Brushes.IndianRed : Brushes.SeaGreen;
             int nCut = plan.Range.Count(q => q.len < lay.Length - 0.01);
             msg.Text = !bad ? (Enumerable.Range(0, rows.Count).Any(i => plan.PadRange(i).max >= 0.01) ? "✓ Gli elementi stanno nello stack rispettando minimi e massimi, con spazio vuoto uguale ai due lati dove indicato" : "✓ Gli elementi riempiono tutto lo stack rispettando minimi e massimi") + (nCut > 0 ? ", con gli opzionali soppressi dove non c'è spazio." : ".")
+                    + (lay.Trim >= 0.01 ? $" Ai bordi restano vuoti fino a {M(lay.Trim)} per non seguirne le sporgenze." : "")
                 : "✕ Minimi e massimi non bastano dappertutto: " + string.Join(" e ", new[] { miss > 0.005 ? $"in alcuni punti mancano fino a {M(miss)}" : null, exc > 0.005 ? $"in alcuni punti avanzano fino a {M(exc)}" : null }.Where(x => x != null))
                   + ". I limiti restano rispettati e quei tratti saranno evidenziati sulla mappa."
                   + (rows.All(q => !q.Var) ? " Tutti gli elementi hanno larghezza costante: rendine variabile almeno uno" + (miss > 0.005 ? "." : ", o metti la spunta Cuscinetto per lasciare spazio vuoto attorno.") : "");
@@ -558,6 +563,10 @@ public partial class MainWindow
         }
         var minBtn = new Button { Content = "Minimi per tipo…", VerticalAlignment = VerticalAlignment.Center }; minBtn.Classes.Add("link");
         minBtn.Click += (_, _) => EditMins();
+        distBox.TextChanged += (_, _) => Refresh();
+        var distCell = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, Children = {
+            new TextBlock { Text = "Distanza min. nodi", FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center }, distBox, new TextBlock { Text = "m", FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center } } };
+        ToolTip.SetTip(distCell, "Distanza minima, sull'interasse, tra due punti in cui gli elementi cambiano direzione o larghezza.\nPiù è grande, meno gli elementi seguono le sporgenze dei bordi (e più spazio può restare vuoto). 0 = seguono i bordi in ogni punto.\nNelle curve dolci i punti restano più fitti. Vale per questo stack.");
 
         _optimizeKey = ke =>
         {
@@ -572,7 +581,7 @@ public partial class MainWindow
             _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0;
             OptimizeHost.SizeChanged -= Sized; OptimizeHost.IsVisible = false; OptimizeHost.Child = null;
             foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = true;
-            preview.End(v, optimize, v == null ? null : mins);
+            preview.End(v, optimize, v == null ? null : mins, v == null ? null : dist);
             UpdatePanels(); Map.Focus();
         }
         void Sized(object? _, SizeChangedEventArgs e) => Map.Covered = new Thickness(LeftSpace, 56, 0, e.NewSize.Height + 12);
@@ -587,7 +596,7 @@ public partial class MainWindow
         var foot = new DockPanel { MinHeight = 38 };
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { cancel, go } };
         DockPanel.SetDock(right, Dock.Right); foot.Children.Add(right);
-        var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center, Children = { back, minBtn, putBack } };
+        var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center, Children = { back, distCell, minBtn, putBack } };
         DockPanel.SetDock(left, Dock.Left); foot.Children.Add(left);
         // il messaggio sta tra i pulsanti: una riga in meno sopra la mappa
         foot.Children.Add(new StackPanel { Spacing = 2, Margin = new Thickness(16, 0), VerticalAlignment = VerticalAlignment.Center, Children = { msg, warn } });

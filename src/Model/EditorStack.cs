@@ -68,9 +68,11 @@ public partial class Editor
     /// mette in ordine e applica larghezze e delta. Un solo passo da annullare.
     /// </summary>
     /// <param name="mins">Minimi per tipo cambiati nel popup (null = restano quelli del progetto). Valgono per tutti gli stack.</param>
-    public void ApplyStackRows(Element stack, IReadOnlyList<StackRow> rows, bool optimize, Dictionary<ElementType, double>? mins = null)
+    /// <param name="nodeDist">Distanza minima tra i nodi degli elementi (null = resta quella dello stack).</param>
+    public void ApplyStackRows(Element stack, IReadOnlyList<StackRow> rows, bool optimize, Dictionary<ElementType, double>? mins = null, double? nodeDist = null)
     {
         if (!stack.IsStack || rows.Any(r => r.Id == 0 && !StackTypeOk(r.Type))) return;
+        if (nodeDist is { } nd) stack.NodeDist = Math.Clamp(nd, 0, StackNodes.MaxDist);
         if (mins != null) Project.StackMins = mins.Where(m => Math.Abs(m.Value - Project.DefaultStackMin(m.Key)) > 1e-6).ToDictionary(m => m.Key, m => m.Value);
         foreach (var e in StackCalc.Items(Project, stack).Where(e => rows.All(r => r.Id != e.Id) && StackItemBlocker(e) == null))
         {
@@ -118,7 +120,7 @@ public partial class Editor
         Project.Regenerate();
         Selected = stack;
         Message = StackProblem(stack) is { } why ? $"{stack.Name}: {why}"
-            : optimize && StackCalc.Items(Project, stack).Any(e => e.StackPad.max > 0.005) ? $"{stack.Name} ottimizzato, con spazio vuoto dove gli elementi non riempiono tutta la larghezza."
+            : optimize && (stack.Stack is { Trim: > 0.005 } || StackCalc.Items(Project, stack).Any(e => e.StackPad.max > 0.005)) ? $"{stack.Name} ottimizzato, con spazio vuoto dove gli elementi non riempiono tutta la larghezza."
             : optimize ? $"{stack.Name} ottimizzato: gli elementi riempiono tutta la larghezza." : $"{stack.Name}: elementi alla larghezza indicata.";
         NotifyAll();
     }
