@@ -122,7 +122,6 @@ public partial class MainWindow
             _ed.Message = $"GeoPackage aperto: {d.Layers.Count} livelli.";
             _ed.NotifyAll();
             Map.InvalidateBackground();
-            ApplyLeftColumn();
             Map.ZoomTo(_ed.Extent());
             Avalonia.Threading.Dispatcher.UIThread.Post(FitView, Avalonia.Threading.DispatcherPriority.Background);
         }
@@ -216,7 +215,6 @@ public partial class MainWindow
             Map.InvalidateBackground();
             WatchProject(path);
             if (keepView) { Map.View = view; return; }
-            ApplyLeftColumn();
             Map.ZoomTo(_ed.Extent());
             Avalonia.Threading.Dispatcher.UIThread.Post(FitView, Avalonia.Threading.DispatcherPriority.Background);
         }

@@ -118,15 +118,10 @@ public partial class MainWindow
         _ed.NotifyAll();
     }
 
-    /// <summary>Scheda della colonna di sinistra: 0 gruppi, 1 fotoinserimenti, 2 sezioni, 3 elementi.</summary>
-    /// <summary>Ricerca nelle schede di sinistra: il testo è contenuto nel nome (senza badare a maiuscole e accenti).</summary>
+    /// <summary>Ricerca nei riquadri delle linguette: il testo è contenuto nel nome (senza badare a maiuscole e accenti).</summary>
     static bool Match(string? name, string q) =>
         q.Length == 0 || System.Globalization.CultureInfo.GetCultureInfo("it-IT").CompareInfo.IndexOf(name ?? "", q,
             System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
-
-    int _leftTab = 0;   // all'avvio si apre il tab Gruppi
-    int? _lastSecTab;
-    public void SetLeftTab(int t) { _leftTab = t; UpdatePanels(); }
 
     string _groupSig = "";
     /// <summary>Gruppo di cui si sta scrivendo il nome (0 = nessuno).</summary>

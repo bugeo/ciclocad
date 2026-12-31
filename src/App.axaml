@@ -250,7 +250,7 @@
       <Setter Property="FontSize" Value="12.5" />
     </Style>
 
-    <!-- Schede: TabbedPage di Avalonia 12 (a sinistra Gruppi/Foto/Sezioni/Elementi; nel riquadro dell'elemento Disegna/Opzioni/Variatori/Info) -->
+    <!-- Schede: TabbedPage di Avalonia 12 (nel riquadro dell'elemento Disegna/Opzioni/Variatori/Info) -->
     <Style Selector="TabbedPage.side, TabbedPage.sel">
       <Setter Property="Background" Value="Transparent" />
     </Style>
@@ -262,7 +262,7 @@
     <Style Selector="TabbedPage.side /template/ TabControl /template/ Border#PART_TabStrip">
       <Setter Property="Margin" Value="0,0,30,0" />
     </Style>
-    <!-- nomi delle schede nella colonna di sinistra ridotta -->
+    <!-- linguette sul bordo sinistro della mappa -->
     <Style Selector="Button.rail">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -273,6 +273,9 @@
       <Setter Property="BorderThickness" Value="0,1,1,1" />
       <Setter Property="CornerRadius" Value="0,8,8,0" />
       <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    </Style>
+    <Style Selector="Button.rail.on /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource TabActiveBrush}" />
     </Style>
     <Style Selector="Button.rail:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#FF343A44" />

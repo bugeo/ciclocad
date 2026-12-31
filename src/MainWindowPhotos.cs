@@ -68,10 +68,9 @@ public partial class MainWindow
         return r;
     }
 
-    /// <summary>Apre il fotoinserimento al posto della mappa centrale (la colonna di sinistra resta).</summary>
+    /// <summary>Apre il fotoinserimento al posto della mappa centrale.</summary>
     public async Task OpenPhotoRef(PhotoInsertRef r)
     {
-        SetLeftTab(1);
         if (_ed.Data == null) return;
         if (_photoRef == r && PhotoHost.IsVisible) { _photoView?.Focus(); return; }
         if (!File.Exists(r.Path)) { Fail($"Non trovo la foto «{r.Path}»."); r.Missing = true; UpdatePhotoList(); return; }
@@ -94,7 +93,7 @@ public partial class MainWindow
         v.CloseRequested += ClosePhotoView;
         PhotoHost.Child = v;
         PhotoHost.IsVisible = true;
-        ApplyLeftColumn();   // il fotoinserimento prende tutta la larghezza
+        ApplyLeftBox();   // il fotoinserimento prende tutta la larghezza
         MainStatusBar.IsVisible = false; // e non servono le istruzioni
         _photoSig = ""; UpdatePhotoList(); UpdateState();
         await v.OpenPhoto(r.Path);
@@ -107,7 +106,7 @@ public partial class MainWindow
         if (_photoView == null) return;
         var r = _photoRef;
         PhotoHost.Child = null; PhotoHost.IsVisible = false;
-        ApplyLeftColumn();
+        ApplyLeftBox();
         MainStatusBar.IsVisible = true;
         _photoView = null; _photoRef = null;
         if (r != null && _ed.Data != null) ProjectFile.RefreshPhoto(r, _ed.Data.Origin);
@@ -140,6 +139,6 @@ public partial class MainWindow
             foreach (var sc in _ed.Project.Sections) { yield return sc.A; yield return sc.B; }
         }
         double right = RightPanel.IsVisible ? RightPanel.Bounds.Width + 24 : 16;
-        if (!Map.FitPoints(Pts(), new Avalonia.Thickness(16 + LeftSpace, 64, right, 64))) Map.ZoomTo(_ed.Extent());
+        if (!Map.FitPoints(Pts(), new Avalonia.Thickness(16, 64, right, BottomSpace))) Map.ZoomTo(_ed.Extent());
     }
 }

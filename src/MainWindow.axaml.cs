@@ -81,11 +81,10 @@ public partial class MainWindow : Window
         };
         foreach (var tb in new[] { GroupSearch, PhotoSearch, SectionSearch, ElemSearch })
             tb.TextChanged += (_, _) => UpdatePanels();
-        LeftTabs.SelectionChanged += (_, _) => { if (!_updating && LeftTabs.SelectedIndex >= 0 && LeftTabs.SelectedIndex != _leftTab) SetLeftTab(LeftTabs.SelectedIndex); };
-        InitLeftColumn();
+        InitLeftBox();
         NewGroupBtn.Click += (_, _) => { _editGroupId = _ed.NewGroup().Id; _groupSig = ""; };
         SaveGroupBtn.Click += (_, _) => { if (_ed.FindGroup(_ed.AssignGroup) is { } sg) _ed.ToggleAssign(sg); Map.Focus(); };
-        NewGroupFromSelBtn.Click += (_, _) => { _leftTab = 0; _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; OpenLeftColumn(); };
+        NewGroupFromSelBtn.Click += (_, _) => { _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; OpenLeftBox(0); };
         MergeBtn.Click += async (_, _) => { if (_ed.JoinBlocker() is { } why) await ShowAlert("Non si possono unire", why); else _ed.StartJoin(); Map.Focus(); };
         // «Congiungi»: come Aggiungi › Giunzione, con le testate più vicine già proposte
         ConnectBtn.Click += (_, _) => { _chosenType = ElementType.Giunzione; _typeChosen = true; _kind = 4; _drawStarted = true; _ed.StartConnect(); OpenAddPanelForJunction(); Map.Focus(); };
@@ -530,6 +529,7 @@ public partial class MainWindow : Window
                 else if (_ed.Mode == Mode.Trace) _ed.TraceCancel();
                 else if (_ed.Mode != Mode.Idle) _ed.CancelDraft();
                 else if (_ed.SelectedSection != null) _ed.SelectSection(null);
+                else if (_leftBox >= 0 && _ed.Selected == null && _ed.GroupSel.Count == 0) CloseLeftBox();
                 else _ed.Select(null);
                 e.Handled = true; break;
             case Key.Enter:
@@ -834,17 +834,16 @@ public partial class MainWindow : Window
             bool draftingNow = _ed.Mode == Mode.SetWidth;
             if (_startOverlay && !ReferenceEquals(_ed.Data, _overlayData)) CloseStartOverlay();   // aperto il nuovo progetto
             StartCard.IsVisible = !hasData || _startOverlay;
-            // senza progetto: niente colonna di sinistra né istruzioni in alto, la schermata iniziale al centro della finestra
+            // senza progetto: niente linguette né istruzioni in alto, la schermata iniziale al centro della finestra
             if (!hasData && !_noDataChrome) { _noDataChrome = true; MainStatusBar.IsVisible = false; ShowStartBg(true); }
             else if (hasData && _noDataChrome) { _noDataChrome = false; MainStatusBar.IsVisible = true; ShowStartBg(false); }
-            ApplyLeftColumn();
+            YieldLeftBox();
             StartVeil.IsVisible = _startOverlay;
             if (hasData && !_startOverlay && (StartClipsPage.IsVisible || StartNewPage.IsVisible || StartComunePage.IsVisible || StartUploadPage.IsVisible)) ShowStartPage(false);
             if (!hasData) UpdateRecentList();
             UpdateUndoMenu();
-            // nessun elemento ancora: «+ Nuovo» verde e cornice verde sul riquadro Elementi
+            // nessun elemento ancora: «+ Nuovo» verde nel riquadro Elementi
             bool noElems = hasData && _layersConfirmed && p.Elements.Count == 0 && !_addOpen && _ed.Mode == Mode.Idle;
-            ElementsCard.Classes.Set("active", noElems);
             NewElemListBtn.Classes.Set("primary", noElems);
             NewElemListBtn.IsEnabled = hasData && _layersConfirmed && _ed.Mode == Mode.Idle;
             ViewBtns.IsVisible = hasData;
@@ -856,11 +855,8 @@ public partial class MainWindow : Window
             Top3DBtns.IsVisible = Map3D.IsVisible;
             UpdateRotationLabel();
             LayersFoundCard.IsVisible = ShowLayersFoundCard && !_startOverlay;
-            LayersCard.IsVisible = hasData && !ShowLayersFoundCard;
-            SetActive(LayersCard, hasData && !_layersConfirmed);
             LayersBody.IsVisible = !_layersConfirmed;
             LayersSummary.IsVisible = EditLayersBtn.IsVisible = _layersConfirmed;
-            LayoutLeftColumn();
             HideRow.IsVisible = _layersConfirmed && !Map3D.IsVisible;
             ChangeLayersFileBtn.IsVisible = hasData && !Map3D.IsVisible && _ed.Mode == Mode.Idle;
             HideFeaturesBtn.IsChecked = _ed.Mode == Mode.HideFeatures;
@@ -944,7 +940,7 @@ public partial class MainWindow : Window
             MapAddPhotoBtn.IsVisible = MapAddSectionBtn.IsVisible = MapAddBtn.IsVisible && _ed.Selected == null && _ed.SelectedSection == null && !Map3D.IsVisible;
             MapDriveBtn.IsVisible = false;   // segnaletica e ingombri stanno nel riquadro «Aggiungi»
             // in basso a sinistra: che cosa mostrare (sempre, con i dati aperti e la mappa in 2D)
-            ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible && !_ed.Previewing && !SectionOpen;
+            ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible && !_ed.Previewing && !SectionOpen && !LeftBoxOpen;
             foreach (var (ic, on) in new[] { (ShowGroupsIcon, Map.ShowGroups), (ShowLabelsIcon, Map.ShowLabels), (ShowSectionsIcon, Map.ShowSections), (ShowPhotosIcon, Map.ShowPhotoIcons) })
                 ic.Data = (Avalonia.Media.Geometry)this.FindResource(on ? "IconEye" : "IconEyeOff")!;
             Map.ScaleBarLift = ViewToggles.IsVisible ? 46 : 0;
@@ -1021,7 +1017,7 @@ public partial class MainWindow : Window
                                      + (hidden > 0 ? $" · {hidden} non visibili sulla mappa" : "") + ".";
             }
             if (hasData && !_layersConfirmed && _ed.Mode == Mode.Idle && !_ed.Message.StartsWith("Modifica ruoli"))
-                StatusText.Text = "Controlla i livelli a sinistra (ruolo e visibilità) e premi «Conferma i livelli».";
+                StatusText.Text = "Controlla i livelli in basso (ruolo e visibilità) e premi «Conferma i livelli».";
 
             // Disegno della linea
             DrawPanel.IsVisible = _ed.Mode == Mode.Trace;
@@ -1045,7 +1041,6 @@ public partial class MainWindow : Window
             EqualRow(DraftBtnRow, FlipDraftBtn, EditDraftLineBtn, CancelDraftBtn);
             DraftWidthBox.Value = (decimal)_ed.DraftWidth;
             CommitPanel.IsVisible = drafting;
-            ViewHelp.IsVisible = !drafting && _ed.Mode != Mode.Trace;
             CommitBtn.IsVisible = _ed.Mode == Mode.SetWidth;
 
             // Elenco elementi
@@ -1112,27 +1107,23 @@ public partial class MainWindow : Window
             RightPanel.HorizontalAlignment = centerAdd ? Avalonia.Layout.HorizontalAlignment.Center : Avalonia.Layout.HorizontalAlignment.Right;
             RightPanel.VerticalAlignment = centerAdd ? Avalonia.Layout.VerticalAlignment.Center : Avalonia.Layout.VerticalAlignment.Stretch;
             RightPanel.Margin = centerAdd ? new Avalonia.Thickness(0, 12, 0, 64) : new Avalonia.Thickness(0, 12, 12, 86);   // sotto: pulsanti e coordinate
-            Map.Covered = new Avalonia.Thickness(LeftSpace, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, OptimizeHost.IsVisible ? OptimizeHost.Bounds.Height + 12 : SectionOpen ? SectionSpace : 64);
+            ApplyLeftBox();
+            Map.Covered = new Avalonia.Thickness(0, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, BottomSpace);
             RightPanel.Width = centerAdd && TypeList.IsVisible ? 760 : 360;   // l'elenco di «Aggiungi» ha nomi lunghi
             UpdateState();
             NoteTools.IsVisible = hasData && !_ed.Previewing;
             PenBtn.IsVisible = TextBtn.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible;
-            // i pulsanti in basso a destra restano fermi: il riquadro di destra si ferma sopra di loro
-            NoteTools.Margin = new Avalonia.Thickness(0, 0, 14, 14);   // il riquadro della sezione si apre sopra di loro
+            // i pulsanti in basso a destra restano fermi (il riquadro di destra si ferma sopra di loro) e lasciano il posto ai riquadri in basso
+            bool under = SectionOpen || LeftBoxOpen; NoteRow.Opacity = under ? 0 : 1; NoteRow.IsHitTestVisible = !under;
             RightHintText.Text = !hasData ? "Apri un progetto o dei dati per iniziare."
-                : !_layersConfirmed ? "Conferma i livelli a sinistra: poi qui potrai aggiungere e modificare gli elementi."
-                : "Nessun elemento selezionato. Clicca un elemento sulla mappa o nell'elenco a sinistra per modificarlo, oppure premi «+ Elemento».";
-            bool leftOn = _ed.Data != null && _layersConfirmed;
-            // una sezione aperta (dalla mappa o appena disegnata) mostra la scheda delle sezioni
-            if (_ed.SelectedSection?.Id != _lastSecTab) { _lastSecTab = _ed.SelectedSection?.Id; if (_lastSecTab != null) _leftTab = 2; }
-            LeftTabs.IsVisible = leftOn;
-            // un riquadro alla volta, scelto con le schede (con il numero di voci)
-            if (LeftTabs.SelectedIndex != _leftTab) LeftTabs.SelectedIndex = _leftTab;
+                : !_layersConfirmed ? "Conferma i livelli in basso: poi qui potrai aggiungere e modificare gli elementi."
+                : "Nessun elemento selezionato. Clicca un elemento sulla mappa o nell'elenco Elementi per modificarlo, oppure premi «+ Elemento».";
+            // sulle linguette, il numero di voci
             LCntGroups.Text = $"({p.Groups.Count})";
             LCntPhotos.Text = $"({p.Photos.Count})";
             LCntSections.Text = $"({p.Sections.Count})";
             LCntElements.Text = $"({p.Elements.Count})";
-            RailLayersCount.Text = $"({_ed.Data?.Layers.Count(l => l.Role != 0) ?? 0})";
+            LCntLayers.Text = $"({_ed.Data?.Layers.Count(l => l.Role != 0) ?? 0})";
             UpdateSections();
             UpdateGroups();
             UpdatePhotoList();

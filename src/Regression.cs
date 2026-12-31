@@ -266,15 +266,6 @@ public static partial class Regression
             McpServer.TestCall(d, "disegna_elemento", new JsonObject { ["tipo"] = "Aiuola", ["modalita"] = "poligono", ["punti"] = Pts((100, 40), (110, 40), (110, 50)) });
             Log($"claude: {Sum(McpServer.TestEditor.Project)}");
         });
-        Run("schermo", () =>
-        {
-            byte[] Edid(int wMm, int hMm, bool timing) { var e = new byte[128]; e[21] = (byte)(wMm / 10); e[22] = (byte)(hMm / 10); if (timing) { e[54] = 1; e[66] = (byte)wMm; e[67] = (byte)hMm; e[68] = (byte)(wMm >> 8 << 4 | hMm >> 8); } return e; }
-            foreach (var (w, h, t, small) in new[] { (294, 165, true, true), (309, 174, true, true), (309, 174, false, true), (317, 211, true, false), (344, 194, true, false), (597, 336, true, false), (0, 0, false, false) })
-            {
-                var inches = IO.ScreenSize.FromEdid(Edid(w, h, t));
-                Log($"schermo {w}x{h} mm: {(inches is { } i ? F(i) : "?")} pollici{(IO.ScreenSize.IsSmall(inches) == small ? "" : " ECCEZIONE prova fallita")}");
-            }
-        });
         RunIrregular(Run, Log);
         RunStack(Run, Log);
         RunJoin(Run, Log);

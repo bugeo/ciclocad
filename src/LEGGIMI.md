@@ -77,11 +77,9 @@ In alto ci sono i menu: **File** (Nuovo progetto, Apri progetto, Progetti recent
 **Modifica** (Annulla, Ripeti),
 **Esporta** (DXF, 3D, CSV, PDF) e **Visualizza** (*Etichette con i nomi degli elementi*
 sulla mappa, attive o no; DXF con o senza contesto, con o senza etichette). Il riquadro con la **cornice verde** è quello su cui agire adesso (stessi colori e stessa
-guida di SpeedVision). A sinistra ci sono le schede **Gruppi (n) · Foto ins. (n) · Sezioni (n) · Elementi (n)** e, in fondo alla colonna, i **Livelli** (tra
-parentesi quante voci ci sono; si vede un riquadro alla volta). La **puntina** nell'angolo in alto a destra della colonna la tiene
-aperta. Senza puntina la colonna si chiude e sul bordo sinistro della mappa restano cinque linguette (le quattro schede e **Livelli**, che apre solo il riquadro dei livelli): un clic su una la apre,
-un clic fuori la richiude. La colonna sta sopra la mappa: quando si apre o si chiude la mappa resta ferma. La prima volta la puntina è spenta se lo schermo è sotto i 15 pollici e accesa negli altri
-casi (anche quando il programma non riesce a sapere la misura dello schermo); poi vale l'ultima scelta fatta. Finché i livelli non sono confermati la colonna resta aperta. I riquadri per
+guida di SpeedVision). Sul bordo sinistro della mappa ci sono cinque linguette: **Gruppi (n) · Foto ins. (n) · Sezioni (n) · Elementi (n) ·
+Livelli (n)** (tra parentesi quante voci ci sono). Ognuna apre in basso, sopra la mappa, un riquadro con il solo suo contenuto, al posto dei pulsanti che stanno lì;
+si chiude con ✕, Esc o un altro clic sulla linguetta, e quando si apre una sezione o si comincia a disegnare. Finché i livelli non sono confermati il loro riquadro resta aperto. I riquadri per
 aggiungere o modificare un elemento compaiono a destra, sopra la mappa, solo quando servono: la mappa
 resta sempre a tutta larghezza. La scelta del tipo e della modalità di *+ Elemento* si apre al centro; quando si
 comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra dei menu, il badge colorato dice lo **stato** della
@@ -112,7 +110,7 @@ e gli strumenti penna e testo.
    progetto salvato i livelli sono già impostati e il loro riquadro resta chiuso (*Modifica* lo riapre).
 2. **Livelli** – aperta una mappa, al centro compare il riepilogo dei **livelli riconosciuti** dal nome (es. «Livelli
    riconosciuti (2/10)»: *Muri abitazioni (2)*, *Marciapiedi (1)*…, con muri, edifici 3D, marciapiedi, muretti e alberi).
-   **Prosegui** (verde) li conferma così e si comincia a disegnare; **Modifica** apre a sinistra l'elenco dei livelli. Lì, per ogni livello, sotto al nome, scegli il ruolo (*Muri abitazioni*, *Marciapiedi*,
+   **Prosegui** (verde) li conferma così e si comincia a disegnare; **Modifica** apre in basso l'elenco dei livelli. Lì, per ogni livello, sotto al nome, scegli il ruolo (*Muri abitazioni*, *Marciapiedi*,
    *Sfondo*, *Edifici 3D*, *Muretti e recinzioni* o *Nascosto*; il programma lo propone dal nome). Accanto al ruolo due
    interruttori (verdi se accesi, grigi se spenti): l'**occhio** per vedere o no il livello sulla mappa (un livello non
    visibile conserva il suo ruolo, per esempio per il 3D, ma **non serve per l'aggancio**: la sua calamita diventa grigia e
@@ -349,7 +347,7 @@ e gli strumenti penna e testo.
 
 ## Modificare un elemento
 
-Clicca l'elemento sulla mappa o nell'elenco a sinistra. Si apre il riquadro dell'elemento: in alto il nome (e ✕ per chiudere),
+Clicca l'elemento sulla mappa o nell'elenco *Elementi*. Si apre il riquadro dell'elemento: in alto il nome (e ✕ per chiudere),
 sotto il pulsante del
 **tipo** (con il colore di ogni tipo), poi quattro schede: **Disegna** (larghezza, linea, elementi affiancati, elimina), **Opzioni** (le
 caratteristiche proprie del tipo: strisce di mezzeria per carreggiate e corsie, linee degli stalli per i
@@ -421,7 +419,7 @@ numero) e **Info** (estensione, superficie e larghezze).
 - **Anteprima di *Ottimizza***: mentre cambi i dati nel riquadro lo stack sulla mappa si aggiorna subito. **Conferma** tiene i cambiamenti (un solo
   passo per Ctrl+Z); chiudendo con *Annulla* o Esc tornano i valori di prima. Il riquadro occupa la parte bassa della finestra e non blocca la mappa, che si può
   spostare (anche trascinando con il tasto sinistro) e ingrandire; se lo stack resterebbe coperto la mappa lo inquadra sopra al riquadro. Mentre è aperto il riquadro
-  dello stack, la colonna di sinistra e i pulsanti si nascondono, e tornano alla chiusura; lo stato in alto a destra è *ottimizza stack*.
+  dello stack, le linguette e i pulsanti si nascondono, e tornano alla chiusura; lo stato in alto a destra è *ottimizza stack*.
   I menu restano attivi: se un comando usa il progetto (salva, apri, esporta…) e ci sono modifiche non confermate, il programma chiede se confermarle, scartarle
   o tornare indietro, poi esegue il comando. *Annulla* (Ctrl+Z) scarta le modifiche del riquadro.
   Accanto alla larghezza, **−** e **+** la cambiano di 10 cm (tenendoli premuti continua), fermandosi a *Min* e *Max*. Con il mouse su una riga, il suo
@@ -644,7 +642,7 @@ PDF e nel DXF (layer `CD_MANOVRE_TRACCIATI` per il percorso, `CD_MANOVRE` per l'
 
 ## Gruppi
 
-Il riquadro **Gruppi** (a sinistra, sopra *Elementi*) serve a raggruppare elementi, per esempio un tratto di
+Il riquadro **Gruppi** (linguetta a sinistra) serve a raggruppare elementi, per esempio un tratto di
 strada, e a tenerne **più versioni** nello stesso progetto, da accendere e spegnere.
 
 - **Maiusc+clic** (o Ctrl+clic) sugli **elementi disegnati** per sceglierne uno o più (un altro Maiusc+clic lo
@@ -666,8 +664,8 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
     un unico poligono. Tipo, nome, gruppo e opzioni sono quelli del primo scelto; gli altri elementi spariscono. Se
     insieme racchiudono un vuoto non si possono unire. Ctrl+Z annulla.
   Un clic semplice o Esc annullano la scelta.
-- Ogni scheda della colonna di sinistra (Gruppi, Foto ins., Sezioni, Elementi) ha un riquadro **Cerca…**
-  a sinistra di *+ Nuovo*: filtra l'elenco per nome (per gli elementi anche per tipo).
+- I riquadri delle linguette Gruppi, Foto ins., Sezioni ed Elementi hanno una casella **Cerca…**
+  accanto a *+ Nuovo*: filtra l'elenco per nome (per gli elementi anche per tipo).
 - **+ Nuovo** crea un gruppo vuoto con un nome predefinito (*Gruppo 1*, *Gruppo 2*…); l'elemento selezionato, se
   c'è, ci entra subito, e il nome è subito pronto da scrivere. Per cambiarlo dopo c'è la **matita** (oppure doppio clic sul nome)
   (Invio conferma, Esc annulla).
@@ -708,7 +706,7 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
 
 ## Sezioni stradali
 
-Il riquadro **Sezioni** (a sinistra) raccoglie le sezioni del progetto.
+Il riquadro **Sezioni** (linguetta a sinistra) raccoglie le sezioni del progetto.
 
 - **+ Nuova** (o **+ Sezione**, in alto sulla mappa quando non c'è niente selezionato): clic su un **elemento tracciato** (carreggiata, marciapiede, ciclabile…; non sui poligoni): la sezione
   nasce **perpendicolare** alla sua linea in quel punto. Se sotto il punto c'è una **carreggiata**, A e B si mettono
@@ -770,7 +768,7 @@ Il riquadro **Sezioni** (a sinistra) raccoglie le sezioni del progetto.
   Layer: `CD_INTERASSI` (le linee di mezzo dei tracciati regolari), `CD_SEGNALETICA` (strisce di mezzeria), `CD_BORDI_STRADA` (progetti precedenti), `CD_MARCIAPIEDE`, `CD_PISTA_CICLABILE`, `CD_CARREGGIATA`, `CD_STRADA` (le strade, con le loro caratteristiche nel progetto), `CD_CORSIA`,
   `CD_PARCHEGGIO`, `CD_AIUOLA`, `CD_CORSIA_CICLABILE`, `CD_SEPARATORE_GIALLO`, `CD_SOSTA_BUS`, `CD_SEGNALETICA_GIALLA` (zig-zag e scritta BUS della sosta bus, stalli gialli), `CD_SEGNALETICA_BLU` (stalli blu), `CD_TESTI` (nome, lunghezza, superficie, larghezze) e, se richiesto,
   il contesto `CTX_MURI`, `CTX_MARCIAPIEDI`, `CTX_<livello>`. Ogni elemento è una polilinea chiusa.
-- **Esporta 3D…**: vedi sotto. I fotoinserimenti si fanno dal riquadro *Fotoinserimenti* a sinistra.
+- **Esporta 3D…**: vedi sotto. I fotoinserimenti si fanno dal riquadro *Foto ins.*.
 - **Esporta PDF…**: si apre una finestra con l'elenco dei **gruppi** (tutti, nessuno o solo alcuni, con il numero
   di elementi; gli elementi che non stanno in nessun gruppo sono la voce *Senza gruppo*; senza gruppi c'è *Tutto il progetto*), le pagine da aggiungere e il formato (**A3** o **A4**, sempre
   orizzontale). Planimetrie e sezioni sono disegnate a vettori: si ingrandiscono senza perdere definizione.
@@ -841,10 +839,10 @@ Mantova con due marciapiedi, pista ciclabile bidirezionale, parcheggio in linea 
 
 Il fotoinserimento disegna il progetto in prospettiva su una foto reale della via.
 
-**Riquadro Fotoinserimenti** (a sinistra, sotto *Elementi*):
+**Riquadro Fotoinserimenti** (linguetta *Foto ins.* a sinistra):
 - **+ Nuovo** (o **+ Fotoinserimento**, in alto sulla mappa quando non c'è niente selezionato): scegli la foto; subito una finestra chiede da che altezza è stata scattata (*a piedi* 1,7 m, *da Street
-  View* 2,5 m, *da una finestra* 6 m: un clic e si prosegue; si cambia poi in *Foto scattata*). Il fotoinserimento si apre al posto della mappa centrale (la colonna di sinistra
-  resta) e la foto entra nell'elenco del progetto. **✕ Chiudi**, in alto a sinistra accanto al nome della foto, riporta alla mappa.
+  View* 2,5 m, *da una finestra* 6 m: un clic e si prosegue; si cambia poi in *Foto scattata*). Il fotoinserimento si apre al posto della mappa centrale
+  e la foto entra nell'elenco del progetto. **✕ Chiudi**, in alto a sinistra accanto al nome della foto, riporta alla mappa.
 - Ogni riga mostra il nome della foto e lo stato (*da iniziare*, *N punti · fotocamera da calcolare*,
   *fotocamera calcolata*). Clic sulla riga per riaprirlo e continuare a modificarlo; il cestino lo toglie
   dall'elenco (la foto e i suoi file restano dove sono).
@@ -855,7 +853,7 @@ Il fotoinserimento disegna il progetto in prospettiva su una foto reale della vi
 - L'elenco si salva nel progetto (`.ciclo`, con il percorso della foto anche relativo alla cartella del
   progetto). Punti, fotocamera, maschera e foto senza auto si salvano da soli accanto alla foto.
 
-Nel fotoinserimento (prende tutta la finestra sotto i menu: la colonna di sinistra e il badge dello stato si
+Nel fotoinserimento (prende tutta la finestra sotto i menu: le linguette e il badge dello stato si
 nascondono e tornano alla chiusura) i
 tre passi sono **schede** in alto: *1 · Inserimento punti*, *2 · Verifica allineamenti*, *3 · Fotoinserimento*.
 Sotto le schede c'è la fascia dei comandi del passo: a sinistra quelli della foto, a destra quelli della mappa, al

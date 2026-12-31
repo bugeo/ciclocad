@@ -44,7 +44,7 @@ public partial class MainWindow
             bool still = _secMoved is { } m && Map.View == m;
             if (sec == null) { if (still && _secView is { } v) Map.View = v; _secView = _secMoved = null; return; }
             if (!still) { _secView = Map.View; _secMoved = null; }
-            var free = new Avalonia.Thickness(LeftSpace + 40, 60, Map.Covered.Right + 40, SectionSpace + 40);
+            var free = new Avalonia.Thickness(90, 60, Map.Covered.Right + 40, SectionSpace + 40);
             var room = new Avalonia.Rect(Map.Bounds.Size).Deflate(free);
             Avalonia.Point a = Map.ToScreen(sec.A), b = Map.ToScreen(sec.B);
             if (room.Width < 40 || room.Height < 40 || room.Contains(a) && room.Contains(b)) return;
@@ -67,7 +67,7 @@ public partial class MainWindow
         NewSectionBtn.Classes.Set("primary", _ed.Mode == Mode.PickSection && _ed.MovingSection == null);
         MoveSectionBtn.Classes.Set("primary", _ed.Mode == Mode.PickSection && _ed.MovingSection != null);
 
-        // elenco nel riquadro a sinistra
+        // elenco nel riquadro della linguetta «Sezioni»
         var sq = (SectionSearch.Text ?? "").Trim();
         var sig = sq + "§" + (_ed.SelectedSection?.Id ?? -1) + "#" + string.Join("|", p.Sections.Select(s => $"{s.Id},{s.Name},{s.Length:0.0}"));
         if (sig != _secListSig)
@@ -103,8 +103,7 @@ public partial class MainWindow
         if (PinSectionBtn.IsChecked != (_ed.PinnedSection != null)) { _secPinLock = true; PinSectionBtn.IsChecked = _ed.PinnedSection != null; _secPinLock = false; }
         SectionPanel.IsVisible = SectionOpen;
         SectionPanel.Margin = new Avalonia.Thickness(12, 0, RightPanel.IsVisible ? 384 : 12, 12);
-        // le coordinate restano visibili sopra il disegno della sezione, se arriva fin lì
-        CoordBox.RenderTransform = SectionPanel.IsVisible && !RightPanel.IsVisible ? new Avalonia.Media.TranslateTransform(0, -274) : null;
+        LiftCoords();
         RevealSection(SectionOpen ? sec : null);
         if (sec == null) return;
         if (!SectionNameBox.IsFocused && SectionNameBox.Text != sec.Name) SectionNameBox.Text = sec.Name;

@@ -11,8 +11,6 @@ public sealed class AppSettings
     /// <summary>blender.exe scelto a mano (quando non è in una cartella nota).</summary>
     public string? BlenderPath { get; set; }
 
-    /// <summary>Puntina della colonna di sinistra: null finché non la si tocca (allora dipende dallo schermo).</summary>
-    public bool? LeftPinned { get; set; }
 
     /// <summary>Mappa OpenStreetMap accesa sotto il disegno.</summary>
     public bool OsmOn { get; set; }

@@ -655,7 +655,7 @@ public partial class MainWindow
             preview.End(v, optimize, v == null ? null : mins, v == null ? null : dist);
             UpdatePanels(); Map.Focus();
         }
-        void Sized(object? _, SizeChangedEventArgs e) => Map.Covered = new Thickness(LeftSpace, 56, 0, e.NewSize.Height + 12);
+        void Sized(object? _, SizeChangedEventArgs e) => Map.Covered = new Thickness(0, 56, 0, e.NewSize.Height + 12);
         _closeOptimize = () => Done(null, false);
         _optimizeValid = () => go.IsEnabled && Read() != null;
         _optimizeChanged = () => Read() == null || preview.Changed();
