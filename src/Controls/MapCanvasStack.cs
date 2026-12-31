@@ -40,6 +40,39 @@ public partial class MapCanvas
         }
     }
 
+    /// <summary>Il «+» di «Ottimizza» sotto il mouse: lo stack, e gli elementi a sinistra e a destra del punto (0 = il bordo dello stack).</summary>
+    public (int stack, int left, int right)? HighlightGap { get => _gap; set { if (_gap != value) { _gap = value; InvalidateVisual(); } } }
+    (int stack, int left, int right)? _gap;
+
+    /// <summary>I due bordi tra cui entrerebbe un nuovo elemento.</summary>
+    void DrawGap(DrawingContext ctx, Project p, int stack, int left, int right)
+    {
+        if (p.Find(stack) is not { Error: null, Stack: { Rungs: { Count: > 0 } r } } s || s.Inner.Count < 2 || s.Outer.Count < 2) return;
+        var edges = new List<List<V2>>();
+        void Side(int id, bool leftEdge)
+        {
+            if (id == 0)
+            {
+                // il bordo dello stack da quella parte
+                var m = r[r.Count / 2]; var at = leftEdge ? m.Q : m.P;
+                edges.Add(PL.Project(s.Inner, at).Distance <= PL.Project(s.Outer, at).Distance ? s.Inner : s.Outer); return;
+            }
+            if (p.Find(id) is not { } e) return;
+            // Inner è dalla parte del bordo dello stack a cui l'elemento è agganciato
+            foreach (var part in (e.Parts ?? new()).Prepend(e)) if (part.Error == null) edges.Add(leftEdge == (e.StackSide >= 0) ? part.Inner : part.Outer);
+        }
+        Side(left, false); Side(right, true);
+        var gs = edges.Where(l => l.Count >= 2).Select(l =>
+        {
+            var g = new StreamGeometry();
+            using (var c = g.Open()) { c.BeginFigure(ToScreen(l[0]), false); foreach (var v in l.Skip(1)) c.LineTo(ToScreen(v)); c.EndFigure(false); }
+            return g;
+        }).ToList();
+        foreach (var g in gs) ctx.DrawGeometry(null, GapHalo, g);
+        foreach (var g in gs) ctx.DrawGeometry(null, GapLine, g);
+    }
+    static readonly Pen GapHalo = new(Brushes.White, 9, lineJoin: PenLineJoin.Round), GapLine = new(B("#FF5A0A"), 5, lineJoin: PenLineJoin.Round);
+
     int? HitStackBtn(Point sp)
     {
         for (int i = 0; i < _stackBtns.Count; i++) if (Point.Distance(_stackBtns[i].c, sp) <= StackBtnR + 2) return i;
@@ -177,6 +210,13 @@ public partial class MapCanvas
             }
             if (_stackBtns.Any(o => Point.Distance(o.c, c) < gap - 3)) continue;   // troppo lontani per starci tutti: avvicinandosi ricompare
             _stackBtns.Add((c, side, index));
+        }
+        // il «+» sotto il mouse: i bordi tra cui entra il nuovo elemento
+        if (_hoverStackBtn is { } hv && hv < _stackBtns.Count && _ed is { CurrentStack: { } cs } he)
+        {
+            var ids = StackCalc.Items(he.Project, cs).Select(e => e.Id).ToList(); var (_, sd, ix) = _stackBtns[hv];
+            int g = sd > 0 ? ix : ids.Count - ix;
+            DrawGap(ctx, he.Project, cs.Id, g > 0 ? ids[g - 1] : 0, g < ids.Count ? ids[g] : 0);
         }
         for (int i = 0; i < _stackBtns.Count; i++)
         {

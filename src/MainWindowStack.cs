@@ -342,6 +342,9 @@ public partial class MainWindow
                   + (rows.All(q => !q.Var) ? " Tutti gli elementi hanno larghezza costante: rendine variabile almeno uno" + (miss > 0.005 ? "." : ", o metti la spunta Cuscinetto per lasciare spazio vuoto attorno.") : "");
         }
 
+        int IdOf(int i) => i < 0 || i >= rows.Count ? 0 : rows[i].E?.Id ?? rows[i].NewId;
+        void Between(int gap) => Map.HighlightGap = (st.Id, IdOf(gap - 1), IdOf(gap));
+
         // ── righe ──
         void Put(Control c, int r, int col) { Grid.SetRow(c, r); Grid.SetColumn(c, col); table.Children.Add(c); }
         void Rebuild()
@@ -377,7 +380,10 @@ public partial class MainWindow
                     HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
                 add.Classes.Add("primary");
                 ToolTip.SetTip(add, rows.Count == 0 ? "Aggiungi un elemento" : g == 0 ? "Aggiungi un elemento sul bordo sinistro" : g == rows.Count ? "Aggiungi un elemento sul bordo destro" : $"Aggiungi un elemento tra «{rows[g - 1].Name}» e «{rows[g].Name}»");
-                add.Click += (_, _) => Pick(at);
+                // sulla mappa: i due bordi tra cui entrerà, anche mentre si sceglie il tipo
+                add.PointerEntered += (_, _) => { if (dragFrom < 0) { Light(-1); Between(at); } };
+                add.PointerExited += (_, _) => { if (!pickPage.IsVisible) Map.HighlightGap = null; };
+                add.Click += (_, _) => { Pick(at); Between(at); };
                 Put(add, 1 + 2 * g, 0);
                 if (g < rows.Count)
                 {
@@ -526,7 +532,7 @@ public partial class MainWindow
         }
 
         // ── scelta del tipo: lo stesso elenco dei «+» sulla mappa, al posto della tabella ──
-        void ShowPick(bool on) { Light(-1); page.IsVisible = !on; pickPage.IsVisible = on; go.IsDefault = cancel.IsCancel = !on; }
+        void ShowPick(bool on) { Light(-1); Map.HighlightGap = null; page.IsVisible = !on; pickPage.IsVisible = on; go.IsDefault = cancel.IsCancel = !on; }
         void Pick(int at)
         {
             var list = new StackPanel();
@@ -602,7 +608,7 @@ public partial class MainWindow
         void Done(List<Editor.StackRow>? v, bool optimize)
         {
             if (_closeOptimize == null) return;
-            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0;
+            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0; Map.HighlightGap = null;
             Map.PointerWorldMoved -= Moved; OptimizeHost.SizeChanged -= Sized; OptimizeHost.IsVisible = false; OptimizeHost.Child = null;
             foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = true;
             preview.End(v, optimize, v == null ? null : mins, v == null ? null : dist);
