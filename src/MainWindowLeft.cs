@@ -9,7 +9,7 @@ namespace CicloCAD;
 
 /// <summary>
 /// Colonna di sinistra: sta sempre sopra la mappa, che non si sposta quando la colonna si apre o si chiude.
-/// Con la puntina resta aperta; senza, al suo posto ci sono quattro linguette sul bordo della mappa: si apre con un clic e si
+/// Con la puntina resta aperta; senza, al suo posto ci sono cinque linguette sul bordo della mappa: si apre con un clic e si
 /// richiude al primo clic fuori.
 /// </summary>
 public partial class MainWindow
@@ -31,6 +31,7 @@ public partial class MainWindow
         LeftColumn.Margin = new Thickness(0, 0, -LeftColumn.Width, 0); LeftColumn.ZIndex = 10;
         foreach (var b in new[] { RailTab0, RailTab1, RailTab2, RailTab3 })
             b.Click += (_, _) => { _leftTab = int.Parse((string)b.Tag!); OpenLeftColumn(); UpdatePanels(); };
+        RailTab4.Click += (_, _) => { OpenLeftColumn(layers: true); UpdatePanels(); };
         LeftPinBtn.Click += (_, _) =>
         {
             _settings.LeftPinned = LeftPinBtn.IsChecked == true;
@@ -52,7 +53,22 @@ public partial class MainWindow
         };
     }
 
-    void OpenLeftColumn() { _leftOpen = true; ApplyLeftColumn(); }
+    /// <summary>Colonna aperta dalla linguetta «Livelli»: si vede solo quel riquadro. Fissata con la puntina torna intera.</summary>
+    bool _leftLayers;
+    bool LayersOnly => _leftLayers && _leftOpen && !LeftPinned && _layersConfirmed;
+
+    void OpenLeftColumn(bool layers = false) { _leftOpen = true; _leftLayers = layers; ApplyLeftColumn(); }
+
+    /// <summary>Confermati, i livelli di base stanno in fondo; mentre si scelgono i ruoli, o aperti dalla loro linguetta, prendono tutta la colonna.</summary>
+    void LayoutLeftColumn()
+    {
+        bool only = LayersOnly, bottom = _layersConfirmed && !only || !LayersCard.IsVisible;
+        LeftScroll.IsVisible = !only;
+        LeftGrid.RowDefinitions[0].Height = bottom ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        LeftGrid.RowDefinitions[1].Height = bottom ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        LayersCard.VerticalAlignment = only ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Stretch;
+        LayersCard.Margin = new Thickness(16, only ? 52 : 8, 16, 14);   // sopra resta la puntina
+    }
 
     void CloseLeftColumn()
     {
@@ -67,6 +83,7 @@ public partial class MainWindow
         bool docked = LeftPinned || !_layersConfirmed;           // i livelli da confermare stanno nella colonna
         LeftColumn.IsVisible = shown && (docked || _leftOpen);
         LeftRail.IsVisible = shown && !LeftColumn.IsVisible;
+        LayoutLeftColumn();
         MapOverlay.Margin = new Thickness(LeftSpace, 0, 0, 0);
         Map.Covered = new Thickness(LeftSpace, Map.Covered.Top, Map.Covered.Right, Map.Covered.Bottom);
         Map.InvalidateVisual();   // la scala si sposta con lo spazio coperto

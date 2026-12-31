@@ -860,9 +860,7 @@ public partial class MainWindow : Window
             SetActive(LayersCard, hasData && !_layersConfirmed);
             LayersBody.IsVisible = !_layersConfirmed;
             LayersSummary.IsVisible = EditLayersBtn.IsVisible = _layersConfirmed;
-            // confermati, i livelli di base stanno in fondo; mentre si scelgono i ruoli prendono tutta la colonna
-            LeftGrid.RowDefinitions[0].Height = _layersConfirmed || !LayersCard.IsVisible ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
-            LeftGrid.RowDefinitions[1].Height = _layersConfirmed || !LayersCard.IsVisible ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+            LayoutLeftColumn();
             HideRow.IsVisible = _layersConfirmed && !Map3D.IsVisible;
             ChangeLayersFileBtn.IsVisible = hasData && !Map3D.IsVisible && _ed.Mode == Mode.Idle;
             HideFeaturesBtn.IsChecked = _ed.Mode == Mode.HideFeatures;
@@ -1134,6 +1132,7 @@ public partial class MainWindow : Window
             LCntPhotos.Text = $"({p.Photos.Count})";
             LCntSections.Text = $"({p.Sections.Count})";
             LCntElements.Text = $"({p.Elements.Count})";
+            RailLayersCount.Text = $"({_ed.Data?.Layers.Count(l => l.Role != 0) ?? 0})";
             UpdateSections();
             UpdateGroups();
             UpdatePhotoList();

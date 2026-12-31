@@ -306,7 +306,7 @@
       </Canvas>
       <!-- riquadri e pulsanti: nella parte di mappa non coperta dalla colonna di sinistra -->
       <Panel x:Name="MapOverlay">
-      <!-- colonna di sinistra chiusa: quattro linguette sul bordo della mappa; un clic apre la colonna su quella scheda -->
+      <!-- colonna di sinistra chiusa: cinque linguette sul bordo della mappa; un clic apre la colonna su quella scheda -->
       <StackPanel x:Name="LeftRail" HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="6" Margin="0,14,0,0" IsVisible="False">
         <Button x:Name="RailTab0" Classes="rail" Tag="0">
           <StackPanel Spacing="1">
@@ -330,6 +330,12 @@
           <StackPanel Spacing="1">
             <TextBlock Text="Elementi" FontSize="12.5" HorizontalAlignment="Center" />
             <TextBlock Text="{Binding #LCntElements.Text}" FontSize="11.5" HorizontalAlignment="Center" Opacity="0.75" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="RailTab4" Classes="rail">
+          <StackPanel Spacing="1">
+            <TextBlock Text="Livelli" FontSize="12.5" HorizontalAlignment="Center" />
+            <TextBlock x:Name="RailLayersCount" Text="(0)" FontSize="11.5" HorizontalAlignment="Center" Opacity="0.75" />
           </StackPanel>
         </Button>
       </StackPanel>
