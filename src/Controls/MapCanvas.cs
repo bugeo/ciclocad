@@ -923,6 +923,7 @@ public partial class MapCanvas : Control
         // per aggiungere un elemento a destra o a sinistra
         _sideBtns.Clear(); _stackBtns.Clear(); _stackArrows.Clear();
         DrawHighlight(ctx, ed.Project);
+        if (_hereLine is { } hl) DrawHere(ctx, hl.p, hl.q);
         if (_gap is { } gp) DrawGap(ctx, ed.Project, gp.stack, gp.left, gp.right);
         DrawStackIssueLabels(ctx, ed);
         if (ed.Mode == Mode.Idle && !ed.Previewing && ed.GroupSel.Count == 0 && ed.AssignGroup == 0 && ed.PickType == null && ed.CurrentStack is { Error: null, Stack: { } lay } && ed.Project.IsShown(ed.CurrentStack)) DrawStackButtons(ctx, lay, ed.Selected is { IsStack: true });

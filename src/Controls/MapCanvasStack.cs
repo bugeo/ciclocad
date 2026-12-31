@@ -73,6 +73,18 @@ public partial class MapCanvas
     }
     static readonly Pen GapHalo = new(Brushes.White, 9, lineJoin: PenLineJoin.Round), GapLine = new(B("#FF5A0A"), 5, lineJoin: PenLineJoin.Round);
 
+    /// <summary>Il punto dello stack sotto il mouse mentre «Ottimizza» è aperto: una linea da un bordo all'altro.</summary>
+    public (V2 p, V2 q)? HereLine { get => _hereLine; set { if (_hereLine != value) { _hereLine = value; InvalidateVisual(); } } }
+    (V2 p, V2 q)? _hereLine;
+    static readonly Pen HereHalo = new(Brushes.White, 6, lineCap: PenLineCap.Round), HerePen = new(B("#D500F9"), 3, lineCap: PenLineCap.Round);
+
+    void DrawHere(DrawingContext ctx, V2 p, V2 q)
+    {
+        // sporge un po' dai due bordi, per vederla bene
+        Point a = ToScreen(p), b = ToScreen(q); var d = b - a; double l = Math.Max(1, Math.Sqrt(d.X * d.X + d.Y * d.Y)); var o = d * (18 / l);
+        ctx.DrawLine(HereHalo, a - o, b + o); ctx.DrawLine(HerePen, a - o, b + o);
+    }
+
     int? HitStackBtn(Point sp)
     {
         for (int i = 0; i < _stackBtns.Count; i++) if (Point.Distance(_stackBtns[i].c, sp) <= StackBtnR + 2) return i;

@@ -274,22 +274,30 @@ public partial class MainWindow
         V2? here = null;
         void ShowHere()
         {
-            var now = _ed.Project.Find(st.Id); StackPlan? plan = null; int j = -1;
+            var now = _ed.Project.Find(st.Id); StackPlan? plan = null; int j = -1, j2 = -1; double f = 0; (V2, V2)? cut = null;
             if (here is { } m && now?.Stack is { Plan: { } pl } l)
             {
-                double best = 1;   // fuori dallo stack di più di un metro: niente
-                for (int k = 0; k < l.Rungs.Count; k++)
+                var r = l.Rungs; double best = 1;   // fuori dallo stack di più di un metro: niente
+                for (int k = 0; k < r.Count; k++)
                 {
-                    var (a, b) = (l.Rungs[k].P, l.Rungs[k].Q); var d = b - a; double t = d.Len < 1e-9 ? 0 : Math.Clamp(V2.Dot(m - a, d) / (d.Len * d.Len), 0, 1), dist = V2.Dist(m, a + d * t);
+                    var (a, b) = (r[k].P, r[k].Q); var d = b - a; double t = d.Len < 1e-9 ? 0 : Math.Clamp(V2.Dot(m - a, d) / (d.Len * d.Len), 0, 1), dist = V2.Dist(m, a + d * t);
                     if (dist < best) { best = dist; j = k; }
                 }
-                if (j >= 0) plan = pl;
+                if (j >= 0)
+                {
+                    // tra due traverse si interpola: linea e larghezze seguono il mouse senza scatti
+                    plan = pl; j2 = j; double Off(int k) => V2.Cross((r[k].Q - r[k].P).Norm(), m - r[k].P);
+                    foreach (int k in new[] { j - 1, j + 1 })
+                        if (k >= 0 && k < r.Count && Off(j) is var o && Off(k) is var q && o * q < 0) { j2 = k; f = o / (o - q); break; }
+                    cut = (r[j].P + (r[j2].P - r[j].P) * f, r[j].Q + (r[j2].Q - r[j].Q) * f);
+                }
             }
+            Map.HereLine = cut;
             var ids = plan == null ? new() : StackCalc.Items(_ed.Project, now!).Select(e => e.Id).ToList();
             foreach (var q in rows)
             {
                 int i = ids.IndexOf(q.E?.Id ?? q.NewId);
-                q.Here.Text = plan == null || i < 0 || i >= plan.W.GetLength(0) ? "–" : plan.Cut[i, j] >= 1 ? "assente" : M(plan.Shown(i, j));
+                q.Here.Text = plan == null || i < 0 || i >= plan.W.GetLength(0) ? "" : plan.Cut[i, j] >= 1 ? "assente" : M(plan.Shown(i, j) + (plan.Shown(i, j2) - plan.Shown(i, j)) * f);
             }
         }
         void Moved(V2? w) { here = w; ShowHere(); }
@@ -354,7 +362,7 @@ public partial class MainWindow
             (string name, string tip)[] heads =
             {
                 ("Elemento (da sinistra a destra)", "Gli elementi dello stack, dal bordo sinistro al destro. Con «+» ne aggiungi uno in quel punto, con la maniglia lo sposti, con il cestino lo togli."),
-                ("Nel punto", "La larghezza vera dell'elemento nel punto dello stack che hai sotto il mouse: muoviti sulla mappa lungo lo stack.\n«assente»: lì l'elemento opzionale non c'è."),
+                ("", "La larghezza vera dell'elemento nel punto dello stack che hai sotto il mouse: muoviti sulla mappa lungo lo stack.\n«assente»: lì l'elemento opzionale non c'è."),
                 ("Larghezza", "La larghezza che vuoi per l'elemento, in metri. Se è costante vale in ogni punto; se è variabile è quella di partenza."),
                 ("Costante o variabile", "Costante: la larghezza resta quella indicata in ogni punto.\nVariabile: si adatta allo spazio, tra Min e Max."),
                 ("Min", "La larghezza minima consentita. All'inizio c'è già il minimo del suo tipo, se ne ha uno: con un valore più piccolo la casella diventa rossa."),
@@ -443,7 +451,7 @@ public partial class MainWindow
             var fix = Half("Costante", "fix", "La larghezza resta quella indicata in ogni punto. Con «Cuscinetto» lo spazio che resta è vuoto, ai suoi due lati", new CornerRadius(4, 0, 0, 4));
             var vary = Half("Variabile", "var", "La larghezza si adatta allo spazio, tra Min e Max", new CornerRadius(0, 4, 4, 0));
             q.Mode = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { fix, vary } };
-            q.Here = new TextBlock { Text = "–", FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            q.Here = new TextBlock { FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             string? keepLo = null, keepHi = null;   // i valori scritti tornano se l'elemento ridiventa variabile
             q.SetVar = on =>
             {
@@ -608,7 +616,7 @@ public partial class MainWindow
         void Done(List<Editor.StackRow>? v, bool optimize)
         {
             if (_closeOptimize == null) return;
-            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0; Map.HighlightGap = null;
+            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0; Map.HighlightGap = null; Map.HereLine = null;
             Map.PointerWorldMoved -= Moved; OptimizeHost.SizeChanged -= Sized; OptimizeHost.IsVisible = false; OptimizeHost.Child = null;
             foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = true;
             preview.End(v, optimize, v == null ? null : mins, v == null ? null : dist);
