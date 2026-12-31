@@ -423,7 +423,8 @@ numero) e **Info** (estensione, superficie e larghezze).
   spostare (anche trascinando con il tasto sinistro) e ingrandire; se lo stack resterebbe coperto la mappa lo inquadra sopra al riquadro. Mentre è aperto il riquadro
   dello stack, la colonna di sinistra e i pulsanti si nascondono, e tornano alla chiusura; il resto del progetto si modifica, si salva e si esporta dopo aver confermato o chiuso.
   Accanto alla larghezza, **−** e **+** la cambiano di 10 cm (tenendoli premuti continua), fermandosi a *Min* e *Max*. Con il mouse su una riga, il suo
-  elemento è evidenziato in arancione sulla mappa. La colonna *Tracciato* ricorda che sono tutti tracciati regolari. Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
+  elemento è evidenziato in arancione sulla mappa. Muovendo il mouse sulla mappa lungo lo stack, la
+  colonna *Nel punto* dice quanto è largo ogni elemento lì («assente» dove un opzionale non c'è). Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
 - **Larghezza costante o variabile** (nel riquadro *Ottimizza*, due pulsanti per ogni elemento): **Costante** tiene la larghezza indicata in
   ogni punto; **Variabile** la adatta allo spazio e sblocca *Min* e *Max*. Se sono tutti costanti e nessuno è un cuscinetto, lo spazio che
   avanza o manca è segnalato.
@@ -432,7 +433,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   quanto serve. Min non può superare la larghezza e Max non può essere più piccolo. Min e Max uguali alla larghezza = larghezza costante.
 - **Cuscinetto a larghezza costante**: l'elemento non cambia e lo spazio che resta è **vuoto**, metà per lato. Se lo spazio vuoto finisce si stringono gli
   altri, fino al loro Min. Con altri cuscinetti nello stack si divide con loro lo spazio in proporzione alle larghezze indicate.
-- **Elementi dritti di uno stack** (la spunta *Dritto*, non per i cuscinetti): l'elemento non segue le irregolarità dei bordi ma resta **una
+- **Elementi dritti di uno stack** (la spunta *Dritto* nel riquadro dell'elemento, non per i cuscinetti): l'elemento non segue le irregolarità dei bordi ma resta **una
   linea sola** da un capo all'altro. Si adattano gli altri: prima i cuscinetti, poi chi ha margine tra Min e Max. Più elementi
   dritti vicini si muovono insieme. Se una linea sola non ci sta (una curva, una strettoia) fa meno pieghe possibile, e il riquadro dice quante. Contro un
   bordo dello stack, senza niente in mezzo che si adatti, non può stare dritto: segue il bordo.
