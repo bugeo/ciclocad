@@ -73,10 +73,12 @@ public partial class MapCanvas
     }
     static readonly Pen GapHalo = new(Brushes.White, 9, lineJoin: PenLineJoin.Round), GapLine = new(B("#FF5A0A"), 5, lineJoin: PenLineJoin.Round);
 
-    /// <summary>Mentre «Ottimizza» è aperto: per ogni elemento, la linea su cui si misura la sua larghezza nel punto sotto il mouse.</summary>
-    public IReadOnlyList<(V2 p, V2 q)> HereLines { get => _hereLines; set { if (!_hereLines.SequenceEqual(value)) { _hereLines = value; InvalidateVisual(); } } }
-    IReadOnlyList<(V2 p, V2 q)> _hereLines = Array.Empty<(V2, V2)>();
+    /// <summary>Mentre «Ottimizza» è aperto: per ogni elemento, la linea su cui si misura la sua larghezza nel punto sotto il mouse, e la larghezza.</summary>
+    public IReadOnlyList<(V2 p, V2 q, string text)> HereLines { get => _hereLines; set { if (!_hereLines.SequenceEqual(value)) { _hereLines = value; InvalidateVisual(); } } }
+    IReadOnlyList<(V2 p, V2 q, string text)> _hereLines = Array.Empty<(V2, V2, string)>();
     static readonly Pen HereHalo = new(Brushes.White, 6, lineCap: PenLineCap.Round), HerePen = new(B("#D500F9"), 2.5, lineCap: PenLineCap.Round);
+
+    static readonly IBrush HereText = Brushes.White, HereBack = B("#8E00A8");
 
     void DrawHere(DrawingContext ctx)
     {
@@ -89,6 +91,21 @@ public partial class MapCanvas
                 var n = new Vector(-d.Y, d.X) * (6 / l);
                 ctx.DrawLine(pen, a, b); ctx.DrawLine(pen, a - n, a + n); ctx.DrawLine(pen, b - n, b + n);
             }
+        // la larghezza accanto alla sua linea: a destra, o dal primo lato dove non copre le altre
+        var used = new List<Rect>();
+        for (int i = 0; i < ls.Count; i++)
+        {
+            var (a, b) = ls[i]; var d = b - a; double l = Math.Max(1, Math.Sqrt(d.X * d.X + d.Y * d.Y)); var n = new Vector(-d.Y, d.X) / l; if (n.X < 0 || Math.Abs(n.X) < 0.01 && n.Y > 0) n = -n;
+            var ft = Text(_hereLines[i].text, 13, HereText, true); double w = ft.Width + 10, h = ft.Height + 4;
+            // quanto spazio serve dalla linea al centro della scritta
+            double off = 11 + (Math.Abs(n.X) * w + Math.Abs(n.Y) * h) / 2, step = Math.Abs(n.X) * w + Math.Abs(n.Y) * h + 3; Rect box = default;
+            foreach (double o in new[] { off, -off, off + step, -off - step, off + 2 * step, -off - 2 * step })
+            {
+                var c = a + d / 2 + n * o; box = new Rect(c.X - w / 2, c.Y - h / 2, w, h);
+                if (!used.Any(u => u.Intersects(box))) break;
+            }
+            used.Add(box); ctx.DrawRectangle(HereBack, null, box, 4, 4); ctx.DrawText(ft, new Point(box.X + 5, box.Y + 2));
+        }
     }
 
     int? HitStackBtn(Point sp)

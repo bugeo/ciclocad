@@ -183,10 +183,8 @@ public partial class MainWindow
         public CheckBox Opt = null!, Cus = null!, Str = null!;
         public double Min(IReadOnlyDictionary<ElementType, double> mins) => Project.StackMin(mins, T, E?.IsOneWay ?? false);
         public TextBlock Res = null!;
-        /// <summary>Larghezza nel punto dello stack che sta sotto il mouse.</summary>
-        public TextBlock Here = null!;
         public Control Title = null!; public Border Grip = null!; public Button Del = null!;
-        public IEnumerable<Control> Cells => new Control[] { Grip, Title, Here, WCell, Mode, Lo, Hi, Opt, Cus, Res, Del };
+        public IEnumerable<Control> Cells => new Control[] { Grip, Title, WCell, Mode, Lo, Hi, Opt, Cus, Res, Del };
     }
 
     static readonly IBrush Amber = Brush.Parse("#E0A030");
@@ -203,7 +201,7 @@ public partial class MainWindow
         var kids = StackCalc.Items(_ed.Project, st);
         var rows = new List<OptRow>(); var gaps = new List<Border>();
         (OptRow row, int at)? removed = null; int dragFrom = -1, dragTo = -1;
-        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,76,118,152,70,70,68,72,164,34"), ColumnSpacing = 6, RowSpacing = 0, Background = Brushes.Transparent };
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,118,152,70,70,68,72,164,34"), ColumnSpacing = 6, RowSpacing = 0, Background = Brushes.Transparent };
         var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left };
         var warn = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Amber, IsVisible = false };
         var go = new Button { Content = "Conferma", MinWidth = 110, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
@@ -274,7 +272,7 @@ public partial class MainWindow
         V2? here = null;
         void ShowHere()
         {
-            var now = _ed.Project.Find(st.Id); StackPlan? plan = null; int j = -1, j2 = -1; double f = 0; var cuts = new List<(V2, V2)>();
+            var now = _ed.Project.Find(st.Id); StackPlan? plan = null; int j = -1, j2 = -1; double f = 0; var cuts = new List<(V2, V2, string)>();
             if (here is { } m && now?.Stack is { Plan: { } pl } l)
             {
                 var r = l.Rungs; double best = 1;   // fuori dallo stack di più di un metro: niente
@@ -309,16 +307,10 @@ public partial class MainWindow
                     var mid = p + (q - p) * (at / w);
                     var part = (items[i].Parts ?? new()).Prepend(items[i]).Where(e => e.Error == null && e.Inner.Count >= 2 && e.Outer.Count >= 2).MinBy(e => PL.Project(e.Inner, mid).Distance);
                     if (part == null) continue;
-                    var near = PL.Project(part.Inner, mid).Point; cuts.Add((near, PL.Project(part.Outer, near).Point));
+                    var near = PL.Project(part.Inner, mid).Point; cuts.Add((near, PL.Project(part.Outer, near).Point, M(Mix(plan.Shown(i, j), plan.Shown(i, j2)))));
                 }
             }
             Map.HereLines = cuts;
-            var ids = items.Select(e => e.Id).ToList();
-            foreach (var q in rows)
-            {
-                int i = ids.IndexOf(q.E?.Id ?? q.NewId);
-                q.Here.Text = plan == null || i < 0 || i >= plan.W.GetLength(0) ? "" : plan.Cut[i, j] >= 1 ? "assente" : M(plan.Shown(i, j) + (plan.Shown(i, j2) - plan.Shown(i, j)) * f);
-            }
         }
         void Moved(V2? w) { here = w; ShowHere(); }
 
@@ -382,7 +374,6 @@ public partial class MainWindow
             (string name, string tip)[] heads =
             {
                 ("Elemento (da sinistra a destra)", "Gli elementi dello stack, dal bordo sinistro al destro. Con «+» ne aggiungi uno in quel punto, con la maniglia lo sposti, con il cestino lo togli."),
-                ("", "La larghezza vera dell'elemento nel punto dello stack che hai sotto il mouse: muoviti sulla mappa lungo lo stack.\n«assente»: lì l'elemento opzionale non c'è."),
                 ("Larghezza", "La larghezza che vuoi per l'elemento, in metri. Se è costante vale in ogni punto; se è variabile è quella di partenza."),
                 ("Costante o variabile", "Costante: la larghezza resta quella indicata in ogni punto.\nVariabile: si adatta allo spazio, tra Min e Max."),
                 ("Min", "La larghezza minima consentita. All'inizio c'è già il minimo del suo tipo, se ne ha uno: con un valore più piccolo la casella diventa rossa."),
@@ -402,7 +393,7 @@ public partial class MainWindow
             {
                 int at = g;
                 var line = new Border { Height = 2, CornerRadius = new CornerRadius(1), Background = Res("TextSecondary"), Opacity = 0.2, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
-                gaps.Add(line); Put(line, 1 + 2 * g, 1); Grid.SetColumnSpan(line, 10);
+                gaps.Add(line); Put(line, 1 + 2 * g, 1); Grid.SetColumnSpan(line, 9);
                 var add = new Button { Content = new PathIcon { Data = Avalonia.Media.Geometry.Parse("M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"), Width = 13, Height = 13, Foreground = Brushes.White },
                     Tag = "add", Width = 22, Height = 22, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), CornerRadius = new CornerRadius(11), HorizontalAlignment = HorizontalAlignment.Center,
                     HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
@@ -416,7 +407,7 @@ public partial class MainWindow
                 if (g < rows.Count)
                 {
                     var band = new Border { CornerRadius = new CornerRadius(5), Margin = new Thickness(-4, 0), IsHitTestVisible = false };
-                    bands.Add(band); Put(band, 2 + 2 * g, 0); Grid.SetColumnSpan(band, 11);
+                    bands.Add(band); Put(band, 2 + 2 * g, 0); Grid.SetColumnSpan(band, 10);
                     int c = 0; foreach (var x in rows[g].Cells) Put(x, 2 + 2 * g, c++);
                 }
             }
@@ -471,7 +462,6 @@ public partial class MainWindow
             var fix = Half("Costante", "fix", "La larghezza resta quella indicata in ogni punto. Con «Cuscinetto» lo spazio che resta è vuoto, ai suoi due lati", new CornerRadius(4, 0, 0, 4));
             var vary = Half("Variabile", "var", "La larghezza si adatta allo spazio, tra Min e Max", new CornerRadius(0, 4, 4, 0));
             q.Mode = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { fix, vary } };
-            q.Here = new TextBlock { FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             string? keepLo = null, keepHi = null;   // i valori scritti tornano se l'elemento ridiventa variabile
             q.SetVar = on =>
             {
@@ -636,7 +626,7 @@ public partial class MainWindow
         void Done(List<Editor.StackRow>? v, bool optimize)
         {
             if (_closeOptimize == null) return;
-            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0; Map.HighlightGap = null; Map.HereLines = new List<(V2, V2)>();
+            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0; Map.HighlightGap = null; Map.HereLines = new List<(V2, V2, string)>();
             Map.PointerWorldMoved -= Moved; OptimizeHost.SizeChanged -= Sized; OptimizeHost.IsVisible = false; OptimizeHost.Child = null;
             foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = true;
             preview.End(v, optimize, v == null ? null : mins, v == null ? null : dist);

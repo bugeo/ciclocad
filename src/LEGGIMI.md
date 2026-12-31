@@ -425,7 +425,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   Accanto alla larghezza, **−** e **+** la cambiano di 10 cm (tenendoli premuti continua), fermandosi a *Min* e *Max*. Con il mouse su una riga, il suo
   elemento è evidenziato in arancione sulla mappa. Con il mouse su un «+» (anche su quelli della mappa) si
   evidenziano i due bordi tra cui entrerà il nuovo elemento. Muovendo il mouse sulla mappa lungo lo stack, su ogni elemento
-  una linea segna dove si misura la sua larghezza in quel punto, e a sinistra di *Larghezza* si legge quanto è largo ogni elemento lì («assente» dove un opzionale non c'è). Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
+  una linea segna dove si misura la sua larghezza in quel punto, con la misura scritta accanto. Passando con il mouse sull'intestazione di una colonna compare la sua spiegazione.
 - **Larghezza costante o variabile** (nel riquadro *Ottimizza*, due pulsanti per ogni elemento): **Costante** tiene la larghezza indicata in
   ogni punto; **Variabile** la adatta allo spazio e sblocca *Min* e *Max*. Se sono tutti costanti e nessuno è un cuscinetto, lo spazio che
   avanza o manca è segnalato.
