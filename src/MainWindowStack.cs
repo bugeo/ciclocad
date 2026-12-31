@@ -274,7 +274,7 @@ public partial class MainWindow
         V2? here = null;
         void ShowHere()
         {
-            var now = _ed.Project.Find(st.Id); StackPlan? plan = null; int j = -1, j2 = -1; double f = 0; (V2, V2)? cut = null;
+            var now = _ed.Project.Find(st.Id); StackPlan? plan = null; int j = -1, j2 = -1; double f = 0; var cuts = new List<(V2, V2)>();
             if (here is { } m && now?.Stack is { Plan: { } pl } l)
             {
                 var r = l.Rungs; double best = 1;   // fuori dallo stack di più di un metro: niente
@@ -289,11 +289,31 @@ public partial class MainWindow
                     plan = pl; j2 = j; double Off(int k) => V2.Cross((r[k].Q - r[k].P).Norm(), m - r[k].P);
                     foreach (int k in new[] { j - 1, j + 1 })
                         if (k >= 0 && k < r.Count && Off(j) is var o && Off(k) is var q && o * q < 0) { j2 = k; f = o / (o - q); break; }
-                    cut = (r[j].P + (r[j2].P - r[j].P) * f, r[j].Q + (r[j2].Q - r[j].Q) * f);
                 }
             }
-            Map.HereLine = cut;
-            var ids = plan == null ? new() : StackCalc.Items(_ed.Project, now!).Select(e => e.Id).ToList();
+            var items = plan == null ? new() : StackCalc.Items(_ed.Project, now!);
+            if (plan != null && items.Count == plan.W.GetLength(0))
+            {
+                // per ogni elemento la linea su cui si misura: da un suo bordo all'altro, per la via più breve
+                var r = now!.Stack!.Rungs; double Mix(double a, double b) => a + (b - a) * f;
+                V2 p = r[j].P + (r[j2].P - r[j].P) * f, q = r[j].Q + (r[j2].Q - r[j].Q) * f; double w = Mix(r[j].W, r[j2].W);
+                double W(int i) => Mix(plan.W[i, j], plan.W[i, j2]);
+                double Pad(double[,]? v, int i) => v == null ? 0 : Mix(v[i, j], v[i, j2]);
+                double All(int i) => W(i) + Pad(plan.PadL, i) + Pad(plan.PadR, i);
+                for (int i = 0; i < items.Count && w > 1e-6; i++)
+                {
+                    if (plan.Cut[i, j] >= 1) continue;
+                    // il centro dell'elemento, contando dal bordo a cui è agganciato
+                    bool left = items[i].StackSide >= 0;
+                    double at = left ? Enumerable.Range(0, i).Sum(All) + Pad(plan.PadL, i) + W(i) / 2 : w - Enumerable.Range(i + 1, items.Count - i - 1).Sum(All) - Pad(plan.PadR, i) - W(i) / 2;
+                    var mid = p + (q - p) * (at / w);
+                    var part = (items[i].Parts ?? new()).Prepend(items[i]).Where(e => e.Error == null && e.Inner.Count >= 2 && e.Outer.Count >= 2).MinBy(e => PL.Project(e.Inner, mid).Distance);
+                    if (part == null) continue;
+                    var near = PL.Project(part.Inner, mid).Point; cuts.Add((near, PL.Project(part.Outer, near).Point));
+                }
+            }
+            Map.HereLines = cuts;
+            var ids = items.Select(e => e.Id).ToList();
             foreach (var q in rows)
             {
                 int i = ids.IndexOf(q.E?.Id ?? q.NewId);
@@ -616,7 +636,7 @@ public partial class MainWindow
         void Done(List<Editor.StackRow>? v, bool optimize)
         {
             if (_closeOptimize == null) return;
-            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0; Map.HighlightGap = null; Map.HereLine = null;
+            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0; Map.HighlightGap = null; Map.HereLines = new List<(V2, V2)>();
             Map.PointerWorldMoved -= Moved; OptimizeHost.SizeChanged -= Sized; OptimizeHost.IsVisible = false; OptimizeHost.Child = null;
             foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = true;
             preview.End(v, optimize, v == null ? null : mins, v == null ? null : dist);

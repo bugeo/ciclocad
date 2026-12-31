@@ -73,16 +73,22 @@ public partial class MapCanvas
     }
     static readonly Pen GapHalo = new(Brushes.White, 9, lineJoin: PenLineJoin.Round), GapLine = new(B("#FF5A0A"), 5, lineJoin: PenLineJoin.Round);
 
-    /// <summary>Il punto dello stack sotto il mouse mentre «Ottimizza» è aperto: una linea da un bordo all'altro.</summary>
-    public (V2 p, V2 q)? HereLine { get => _hereLine; set { if (_hereLine != value) { _hereLine = value; InvalidateVisual(); } } }
-    (V2 p, V2 q)? _hereLine;
-    static readonly Pen HereHalo = new(Brushes.White, 6, lineCap: PenLineCap.Round), HerePen = new(B("#D500F9"), 3, lineCap: PenLineCap.Round);
+    /// <summary>Mentre «Ottimizza» è aperto: per ogni elemento, la linea su cui si misura la sua larghezza nel punto sotto il mouse.</summary>
+    public IReadOnlyList<(V2 p, V2 q)> HereLines { get => _hereLines; set { if (!_hereLines.SequenceEqual(value)) { _hereLines = value; InvalidateVisual(); } } }
+    IReadOnlyList<(V2 p, V2 q)> _hereLines = Array.Empty<(V2, V2)>();
+    static readonly Pen HereHalo = new(Brushes.White, 6, lineCap: PenLineCap.Round), HerePen = new(B("#D500F9"), 2.5, lineCap: PenLineCap.Round);
 
-    void DrawHere(DrawingContext ctx, V2 p, V2 q)
+    void DrawHere(DrawingContext ctx)
     {
-        // sporge un po' dai due bordi, per vederla bene
-        Point a = ToScreen(p), b = ToScreen(q); var d = b - a; double l = Math.Max(1, Math.Sqrt(d.X * d.X + d.Y * d.Y)); var o = d * (18 / l);
-        ctx.DrawLine(HereHalo, a - o, b + o); ctx.DrawLine(HerePen, a - o, b + o);
+        // come una quota: un trattino a ogni capo, per vedere dove finisce un elemento e comincia l'altro
+        var ls = _hereLines.Select(h => (a: ToScreen(h.p), b: ToScreen(h.q))).ToList();
+        foreach (var pen in new[] { HereHalo, HerePen })
+            foreach (var (a, b) in ls)
+            {
+                var d = b - a; double l = Math.Sqrt(d.X * d.X + d.Y * d.Y); if (l < 1) continue;
+                var n = new Vector(-d.Y, d.X) * (6 / l);
+                ctx.DrawLine(pen, a, b); ctx.DrawLine(pen, a - n, a + n); ctx.DrawLine(pen, b - n, b + n);
+            }
     }
 
     int? HitStackBtn(Point sp)
