@@ -125,7 +125,7 @@ public partial class Editor
         if (regular) JoinRegular(keep, first, second, near ? s0 + ramp : 0, near, ref note);
         else JoinIrregular(keep, first, second, ramp, near);
 
-        // intersezioni: la testata libera dell'elemento che sparisce ora è un capo di quello che resta
+        // giunzioni: la testata libera dell'elemento che sparisce ora è un capo di quello che resta
         foreach (var l in Project.Elements.Where(x => x.IsJunction).SelectMany(x => x.Legs).Where(l => ids.Contains(l.El)))
         {
             bool isFirst = l.El == first.Id;

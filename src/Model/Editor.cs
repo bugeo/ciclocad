@@ -274,7 +274,7 @@ public partial class Editor
     {
         if (Data?.InsideBuilding(q) == true) return true;
         foreach (var e in Project.Shown)
-            if (e.Type is not (ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione) && !e.IsContainer && !e.IsTree && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, q)) return true;
+            if (e.Type is not (ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Giunzione) && !e.IsContainer && !e.IsTree && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, q)) return true;
         return false;
     }
 

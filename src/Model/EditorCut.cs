@@ -52,7 +52,7 @@ public partial class Editor
         if (other == null) return null;
         Project.Regenerate();
         if (deps.Count > 0) { FixDependents(e, other, deps, _cutGuideStation); Project.Regenerate(); }
-        // intersezioni agganciate: la testata finale ora è del nuovo pezzo; per i poligoni vale il pezzo più vicino alla testata
+        // giunzioni agganciate: la testata finale ora è del nuovo pezzo; per i poligoni vale il pezzo più vicino alla testata
         foreach (var j in Project.Elements.Where(x => x.IsJunction))
             foreach (var l in j.Legs.Where(l => l.El == e.Id))
             {

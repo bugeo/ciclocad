@@ -12,7 +12,7 @@ public partial class Editor
     public RoadEdge? EditableLine()
     {
         if (Selected is { InStack: true }) return null;   // i bordi li calcola lo stack: si modifica la sua linea
-        if (Mode == Mode.Idle && Selected is { IsPoint: true } or { IsJunction: true }) return null;   // albero e rotatoria si spostano con le maniglie, l'intersezione cambia le testate
+        if (Mode == Mode.Idle && Selected is { IsPoint: true } or { IsJunction: true }) return null;   // albero e rotatoria si spostano con le maniglie, la giunzione cambia le testate
         if (Mode == Mode.SetWidth && DraftBase is { Kind: EdgeKind.Road } db && Project.FindEdge(db.Id) is { Owner: -2 } d) return d;
         if (Mode == Mode.Idle && EditOtherLine && Selected is { TwoLines: true, Other: { Kind: EdgeKind.Road } o2 } s2 && Project.FindEdge(o2.Id) is { } e2 && e2.Owner == s2.Id) return e2;
         if (Mode == Mode.Idle && Selected is { } s && s.Base.Kind == EdgeKind.Road && Project.FindEdge(s.Base.Id) is { } e && e.Owner == s.Id) return e;

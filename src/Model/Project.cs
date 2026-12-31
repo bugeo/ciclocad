@@ -4,7 +4,7 @@ using NetTopologySuite.Geometries;
 namespace CicloCAD.Model;
 
 /// <summary>Indefinito: poligono appena disegnato, il tipo si sceglie dopo (sempre ultimo nell'elenco).</summary>
-public enum ElementType { Marciapiede, Ciclabile, Carreggiata, Corsia, Parcheggio, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Intersezione, Arbusto, CiclabileMono, Strada, Stack, Indefinito }
+public enum ElementType { Marciapiede, Ciclabile, Carreggiata, Corsia, Parcheggio, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Giunzione, Arbusto, CiclabileMono, Strada, Stack, Indefinito }
 
 /// <summary>Offset = larghezza impostata; Fill = riempie lo spazio fino a un secondo bordo.</summary>
 /// <summary>Offset/Fill = elementi «a tracciato» (bordo o interasse / riempimento); Polygon = poligono chiuso disegnato a mano.</summary>
@@ -75,7 +75,7 @@ public class EdgeAnchor
 }
 
 /// <summary>
-/// Testata di una corsia collegata a un'intersezione: l'elemento, quale capo (0 inizio, 1 fine della sua linea;
+/// Testata di una corsia collegata a una giunzione: l'elemento, quale capo (0 inizio, 1 fine della sua linea;
 /// −1 = lato di un poligono, quello più vicino al punto X, Y) e il punto cliccato (coordinate del progetto).
 /// </summary>
 public class JunctionLeg
@@ -325,8 +325,8 @@ public partial class Element
     /// <summary>Strada: contiene gli altri elementi e ne porta le regole (tipo, velocità, bus, ZTL); sta sotto a tutto,
     /// non è una superficie da costruire (niente 3D, niente totali).</summary>
     public bool IsRoad => Type == ElementType.Strada;
-    /// <summary>Ordine sulla mappa dal basso: 0 la strada, 1 carreggiata/rotatoria/intersezione, 2 gli altri.</summary>
-    public int Under => Type switch { ElementType.Strada or ElementType.Stack => 0, ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione => 1, _ => 2 };
+    /// <summary>Ordine sulla mappa dal basso: 0 la strada, 1 carreggiata/rotatoria/giunzione, 2 gli altri.</summary>
+    public int Under => Type switch { ElementType.Strada or ElementType.Stack => 0, ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Giunzione => 1, _ => 2 };
 
     // regole della strada (solo per la strada): usate dalle verifiche delle sezioni
     public RoadCategory RoadCategory { get; set; } = RoadCategory.F;
@@ -338,7 +338,7 @@ public partial class Element
     public bool IsTree => Type is ElementType.Albero or ElementType.Arbusto or ElementType.FilareAlberi;
     /// <summary>Altezza massima di un arbusto (m).</summary>
     public const double ShrubMaxHeight = 1.2;
-    /// <summary>Intersezione: le testate delle corsie che unisce (il contorno si ricalcola da loro).</summary>
+    /// <summary>Giunzione: le testate delle corsie che unisce (il contorno si ricalcola da loro).</summary>
     public List<JunctionLeg> Legs { get; set; } = new();
     public bool IsJunction => Legs.Count > 0;
 
@@ -692,7 +692,7 @@ public partial class Element
         ElementType.Arbusto => "Arbusto",
         ElementType.FilareAlberi => "Filare di alberi",
         ElementType.Rotatoria => "Rotatoria",
-        ElementType.Intersezione => "Intersezione",
+        ElementType.Giunzione => "Giunzione",
         ElementType.Strada => "Strada",
         ElementType.Stack => "Stack",
         ElementType.Indefinito => "Indefinito",
@@ -866,7 +866,7 @@ public partial class Project
         // i bordi agganciati agli elementi seguono le loro modifiche, e gli elementi agganciati a quei bordi si ricalcolano
         for (int pass = 0; pass < 4; pass++)
         {
-            // le intersezioni dopo gli altri: leggono le testate delle corsie già ricalcolate
+            // le giunzioni dopo gli altri: leggono le testate delle corsie già ricalcolate
             // gli elementi di uno stack si costruiscono con lui
             foreach (var e in Elements)
             {
@@ -886,7 +886,7 @@ public partial class Project
     }
 
     /// <summary>Parti in cui un elemento sconfina dentro un altro (in rosso sulla mappa). Non contano la carreggiata, la rotatoria,
-    /// l'intersezione (contengono corsie e parcheggi) e gli alberi; i bordi che si toccano appena non sono sconfinamenti.</summary>
+    /// la giunzione (contengono corsie e parcheggi) e gli alberi; i bordi che si toccano appena non sono sconfinamenti.</summary>
     public List<List<V2>> Overlaps { get; } = new();
     /// <summary>Le coppie di elementi che si sovrappongono (per l'elenco e i test).</summary>
     public List<(Element A, Element B, double Area)> OverlapPairs { get; } = new();
@@ -899,7 +899,7 @@ public partial class Project
         foreach (var e in Pieces)
         {
             if (e.Error != null || e.Polygon.Count < 3 || e.IsTree || !IsShown(e)
-                || e.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione || e.IsContainer) continue;
+                || e.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Giunzione || e.IsContainer) continue;
             try
             {
                 var cs = e.Polygon.Select(v => new Coordinate(v.X, v.Y)).ToList();
@@ -915,7 +915,7 @@ public partial class Project
             for (int j = i + 1; j < items.Count; j++)
             {
                 var (a, b) = (items[i].g, items[j].g);
-                // un'intersezione e gli elementi che unisce stanno insieme
+                // una giunzione e gli elementi che unisce stanno insieme
                 var (ea, eb) = (items[i].e, items[j].e);
                 if (ea.IsJunction && ea.Legs.Any(l => l.El == (eb.Whole ?? eb).Id) || eb.IsJunction && eb.Legs.Any(l => l.El == (ea.Whole ?? ea).Id)) continue;
                 if (!a.EnvelopeInternal.Intersects(b.EnvelopeInternal)) continue;
@@ -1073,7 +1073,7 @@ public partial class Project
 
     /// <summary>
     /// Tratto curvo dolce dal punto i−1 al punto i: parte nella direzione del tratto precedente e arriva in quella del
-    /// tratto successivo (così la giunzione delle due vertebre non ha spigoli); i tratti prima e dopo restano come sono.
+    /// tratto successivo (così il punto tra le due vertebre non ha spigoli); i tratti prima e dopo restano come sono.
     /// Senza punti punti prima o dopo, da quella parte la direzione è quella della corda.
     /// </summary>
     static IEnumerable<V2> SmoothSeg(List<EdgeAnchor> an, int i, V2 p0, V2 p3)
@@ -1249,7 +1249,7 @@ public partial class Project
         e.Error = null; e.Inner = new(); e.Guide = new(); e.Outer = new(); e.Polygon = new(); e.Metrics = new();
         if (e.IsJunction)
         {
-            // intersezione: le testate delle corsie unite da raccordi curvi
+            // giunzione: le testate delle corsie unite da raccordi curvi
             // il tipo segue quello degli elementi uniti
             if (Junction.CommonType(this, e.Legs) is { } jt) e.Type = Junction.AreaType(jt);
             var jr = Junction.Ring(this, e, out var jerr);

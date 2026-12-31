@@ -145,7 +145,7 @@ e gli strumenti penna e testo.
    anche riaprendo lo stesso GeoPackage) e si annullano con Ctrl+Z.
 3. **+ Elemento** – il pulsante in alto sulla mappa (il riquadro si apre con il titolo *Seleziona il tipo di elemento*) (o **+ Nuovo** nel riquadro *Elementi*, verde
    con il riquadro incorniciato finché non c'è ancora nessun elemento) apre al centro della mappa il riquadro con tutto ciò
-   che si può aggiungere, in gruppi (in ordine alfabetico per colonna): **Stradale** (strada, carreggiata, corsia, intersezione, rotatoria),
+   che si può aggiungere, in gruppi (in ordine alfabetico per colonna): **Stradale** (strada, carreggiata, corsia, giunzione, rotatoria),
    **Mobilità debole** (pista ciclabile, ciclopedonale, corsia ciclabile, marciapiede), **Sosta** (parcheggio filare, a pettine,
    a lisca), **Verde** (aiuola, albero, filare di
    alberi), **Segnaletica** (striscia gialla, stop, frecce, strisce pedonali), **Ingombri** (passo carraio a senso unico o a
@@ -212,7 +212,7 @@ e gli strumenti penna e testo.
        **Doppio clic** sulla linea di mezzo o su uno dei due bordi: aggiunge lì un punto, cioè una nuova vertebra.
        **Pulsante S / I**: in *Modifica linea*, a metà di ogni tratto della linea di mezzo c'è un tondino con una «S»: un clic
        rende quel tratto una **curva dolce** che parte nella direzione del tratto prima e arriva in quella del tratto dopo
-       (la giunzione non ha più spigoli, i tratti prima e dopo restano dritti) e il tondino diventa una «I»; un clic sulla
+       (in quel punto non ci sono più spigoli, i tratti prima e dopo restano dritti) e il tondino diventa una «I»; un clic sulla
        «I» lo rifà dritto. Sui tratti che seguono un bordo (calamita) il pulsante non c'è.
 
    - **Disegna tracciato irregolare** (`| ▢ |`): l'elemento sta tra due linee che disegni tu: prima il **bordo destro**, poi
@@ -321,21 +321,21 @@ e gli strumenti penna e testo.
      sezione, cambiano per tutta la strada). Non è una superficie da costruire: non compare nelle sezioni, nel 3D, nei
      fotoinserimenti, nei totali e negli sconfinamenti; nel DXF va sul layer `CD_STRADA`. Un clic dentro la strada dove
      non c'è altro la seleziona; il doppio clic invece sceglie l'area della mappa sotto il punto, come fuori dalle strade.
-   - *Intersezione* (gruppo *Stradale*): l'area che **unisce più elementi dello stesso tipo**: due o più corsie in un incrocio, due piste
+   - *Giunzione* (gruppo *Stradale*): l'area che **unisce più elementi dello stesso tipo**: due o più corsie in un incrocio, due piste
      bidirezionali, due marciapiedi, due file di parcheggi… Tipi diversi non si uniscono. Disegnati prima gli
      elementi, scelto il tipo si fa **clic sulla testata di ognuno**, cioè sul bordo dove finisce. Si scelgono **solo le testate**, mai i lati lunghi: per una corsia a tracciato
      sono i suoi due capi, per un poligono i lati corti (lunghi al più circa quanto è larga la striscia). Portando il
      puntatore su una testata **si illumina** (alone giallo) prima del clic; quella scelta resta arancione e un altro clic
      la toglie. Se più testate sono vicine vale quella più vicina al puntatore.
      Mentre si scelgono si vede l'area in anteprima: le testate, prese in giro attorno all'incrocio, sono collegate da
-     **raccordi curvi tangenti ai bordi delle corsie** (tratteggio verde). **Invio**, doppio clic o **Crea intersezione** la
-     creano (servono almeno due testate). L'intersezione **segue le corsie**: se una si allunga, si accorcia o si sposta,
-     l'area si ricalcola; con *Inverti inizio e fine* di una corsia collegata l'intersezione resta agganciata alla stessa
+     **raccordi curvi tangenti ai bordi delle corsie** (tratteggio verde). **Invio**, doppio clic o **Crea giunzione** la
+     creano (servono almeno due testate). La giunzione **segue le corsie**: se una si allunga, si accorcia o si sposta,
+     l'area si ricalcola; con *Inverti inizio e fine* di una corsia collegata la giunzione resta agganciata alla stessa
      testata, e tagliando la corsia (cutter) la testata passa al pezzo su cui sta. Selezionata, **Cambia le testate** riapre la scelta.
      L'area è dello **stesso tipo** degli elementi che unisce (un marciapiede tra due marciapiedi, con la stessa altezza) e conta nei loro totali; tra due
      file di parcheggi non ha stalli. Tra corsie o carreggiate è asfalto come la carreggiata (sulla mappa,
-     nel 3D, nei fotoinserimenti), sta sotto agli altri elementi e nel DXF va sul layer `CD_INTERSEZIONE`; se una corsia
-     collegata viene eliminata l'intersezione lo segnala.
+     nel 3D, nei fotoinserimenti), sta sotto agli altri elementi e nel DXF va sul layer `CD_GIUNZIONE`; se una corsia
+     collegata viene eliminata la giunzione lo segnala.
    Alberi e filari non sono fasce della strada: non compaiono nelle sezioni e non contano per scegliere il lato quando
    si disegna. Nel 3D, nei fotoinserimenti e nella vista VR sono alberi con la chioma e l'altezza scelte, alla quota della
    superficie su cui stanno; nel DXF un cerchio (la chioma) e una crocetta (il tronco) per albero sul layer `CD_ALBERI`.
@@ -359,8 +359,8 @@ numero) e **Info** (estensione, superficie e larghezze).
 - **Tipo**: il pulsante subito sotto al nome (colore e nome del tipo) apre al centro la scelta del tipo, con i
   gruppi di *+ Elemento* (Stradale, Mobilità debole, Sosta, Verde, Segnaletica); il tipo attuale è evidenziato, ✕, Esc o un
   clic fuori chiudono senza cambiare. Ci sono solo i tipi possibili: un albero diventa solo arbusto e viceversa, un
-  tracciato o un poligono non diventa albero, arbusto, rotatoria o intersezione, e il filare di alberi si sceglie solo da
-  un tracciato; rotatorie e intersezioni non cambiano tipo. Cambiando tipo (es. da marciapiede a pista
+  tracciato o un poligono non diventa albero, arbusto, rotatoria o giunzione, e il filare di alberi si sceglie solo da
+  un tracciato; rotatorie e giunzioni non cambiano tipo. Cambiando tipo (es. da marciapiede a pista
   ciclabile) forma e larghezza restano, cambiano colore, layer DXF, materiali 3D e segnaletica. Se il
   nome era quello automatico («Marciapiede 2») diventa quello del nuovo tipo.
 - **Opzioni → Strisce di mezzeria** (carreggiata, corsia, pista e corsia ciclabile): numero di
@@ -447,9 +447,9 @@ numero) e **Info** (estensione, superficie e larghezze).
   di sparire si stringe fin lì.
 - **Proseguire uno stack**: con lo stack selezionato, oltre l'inizio e oltre la fine c'è una **freccia**. Un clic avvia il normale disegno di uno
   stack (bordo destro, poi sinistro; Esc annulla). Alla fine il nuovo stack ha gli stessi elementi di quello di partenza, con le stesse larghezze,
-  Min, Max e opzioni, e un'**intersezione** unisce ogni elemento al suo gemello. Conta il capo del nuovo stack più vicino, in qualunque verso lo
-  disegni. Dopo, i due stack si modificano ognuno per conto suo e le intersezioni li seguono. Non si crea l'intersezione dove i due elementi già
-  si toccano e dove un opzionale non ha spazio. Se elimini un elemento o uno stack spariscono anche le intersezioni che restano con una testata sola.
+  Min, Max e opzioni, e una **giunzione** unisce ogni elemento al suo gemello. Conta il capo del nuovo stack più vicino, in qualunque verso lo
+  disegni. Dopo, i due stack si modificano ognuno per conto suo e le giunzioni li seguono. Non si crea la giunzione dove i due elementi già
+  si toccano e dove un opzionale non ha spazio. Se elimini un elemento o uno stack spariscono anche le giunzioni che restano con una testata sola.
 - **Scomponi** (pulsante nel riquadro dello stack): elimina il contenitore e lascia i suoi elementi dove sono, con il loro tipo e
   il loro nome. Diventano elementi normali e **indipendenti**: modificarne uno non sposta i vicini. Restano tracciati regolari, con la larghezza e
   i variatori scritti nella scheda, ora modificabili. Un opzionale interrotto diventa un elemento per ogni tratto, con i raccordi alle estremità fatti di variatori (in un parcheggio ora si contano i posti anche nei raccordi); quelli che non
@@ -543,7 +543,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   li attraversano. Un **tracciato irregolare** diventa due tracciati irregolari, ognuno con il suo tratto delle due linee: il taglio
   deve attraversare tutti e due i bordi. Un **poligono** diventa due poligoni. Se la
   linea non attraversa l'elemento, il messaggio di stato lo dice e si rifanno i due punti. Esc, o di nuovo il pulsante,
-  annulla; Ctrl+Z annulla il taglio. Alberi, rotatorie e intersezioni non si tagliano.
+  annulla; Ctrl+Z annulla il taglio. Alberi, rotatorie e giunzioni non si tagliano.
 - *Elimina elemento* (o tasto Canc): con l'elemento se ne va anche la sua linea. Un elemento usato
   per riempire tra due elementi non si elimina finché non elimini prima quello; le linee che lo
   seguivano restano dov'erano.
@@ -659,7 +659,7 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
     irregolare, senza variatore. Se uno è regolare e l'altro irregolare (o poligono) un messaggio spiega perché non si può e come
     rimediare. Il pulsante non compare se almeno uno dei due fa parte di uno **stack** (prima si preme *Scomponi*). Gli elementi agganciati ai due regolari restano agganciati. Esc annulla.
   - **Congiungi**, con **due o più tracciati dello stesso tipo** scelti: il programma trova da solo le testate più vicine tra
-    loro, una per tracciato, e mostra l'intersezione in anteprima. Invio o *Conferma intersezione* la creano; un clic su una
+    loro, una per tracciato, e mostra la giunzione in anteprima. Invio o *Conferma giunzione* la creano; un clic su una
     testata la toglie o la aggiunge, Esc annulla. I tracciati restano separati e l'area che li
     unisce li segue.
   - **Unisci** con due o più **poligoni** che si toccano, anche con fessure fino a 5 cm: diventano
@@ -1037,7 +1037,7 @@ si vede; l'occhio aperto o chiuso dice se è acceso: **Gruppi** (i bordi colorat
 gruppo), **Etichette** (i nomi degli elementi e dei fotoinserimenti; all'avvio sono nascoste, e il PDF le riporta solo se sono accese), **Sezioni** (le linee delle sezioni: quella aperta
 resta visibile; spente, non si selezionano dalla mappa ma dall'elenco) e **Foto ins.** (le icone dei fotoinserimenti).
 **Sconfinamenti**: quando un elemento entra dentro un altro, sulla mappa la parte sovrapposta è rossa e l'elemento che
-sconfina (il più piccolo dei due) ha il bordo rosso. Non contano la carreggiata, la rotatoria e l'intersezione (contengono
+sconfina (il più piccolo dei due) ha il bordo rosso. Non contano la carreggiata, la rotatoria e la giunzione (contengono
 corsie e parcheggi) e gli alberi; i bordi che si toccano o si sovrappongono di pochi centimetri (meno di 20 cm) non sono
 segnalati. Il rosso non compare nelle stampe e nelle esportazioni.
 **Filtra elementi** (icona del filtro) apre l'elenco dei tipi di elemento usati nel progetto, tutti accesi: si spegne
@@ -1423,7 +1423,7 @@ Nel repository il codice sta nella cartella `src` e il sito web nella cartella `
 | `IO/PhotoReal.cs`, `PhotoRealWindow.axaml` | immagine fotorealistica della vista 3D (BVH, path tracing, filtro à-trous) |
 | `Model/EditorHide.cs` | oggetti dei livelli nascosti uno a uno |
 | `Model/EditorPoints.cs` | albero e rotatoria: posa con un clic, maniglie del centro e dei raggi |
-| `Model/Junction.cs`, `Model/EditorJunction.cs` | intersezione: testate delle corsie, raccordi curvi, scelta con i clic |
+| `Model/Junction.cs`, `Model/EditorJunction.cs` | giunzione: testate delle corsie, raccordi curvi, scelta con i clic |
 | `Model/EditorCut.cs` | cutter: taglio di un elemento in due con una linea |
 | `IO/VrScene.cs`, `IO/VrServer.cs`, `VrWindow.axaml`, `Assets/vr.html` | visore VR: scena per materiale, server https sulla rete locale, finestra, pagina WebXR (WebGL2, senza librerie) |
 | `IO/McpServer.cs`, `McpHost.cs`, `IO/McpBridge.cs`, `MainWindowMcp.cs`, `IO/ClaudeDesktopConfig.cs` | server MCP per gli assistenti AI |

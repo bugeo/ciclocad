@@ -47,7 +47,7 @@ public partial class Editor
                 }
                 pieces.Add(l);
             }
-            // le intersezioni alla fine dello stack univano l'ultimo tratto: ora è un elemento a sé
+            // le giunzioni alla fine dello stack univano l'ultimo tratto: ora è un elemento a sé
             if (made.Count > 1)
                 foreach (var leg in Project.Elements.SelectMany(x => x.Legs).Where(x => x.El == k.Id && x.End == (k.Reverse ? 0 : 1))) leg.El = made[^1].E.Id;
         }

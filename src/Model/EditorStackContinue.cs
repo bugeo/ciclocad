@@ -4,7 +4,7 @@ namespace CicloCAD.Model;
 
 /// <summary>
 /// Frecce ai capi dello stack: si disegnano i due bordi di un nuovo stack, che nasce con la stessa composizione di quello di partenza;
-/// ogni elemento è unito al suo gemello da un'intersezione.
+/// ogni elemento è unito al suo gemello da una giunzione.
 /// </summary>
 public partial class Editor
 {
@@ -58,14 +58,14 @@ public partial class Editor
             if (Junction.Ring(Project, legs, out _) == null) { touching.Add(c.Name); continue; }
             Project.Elements.Insert(pos++, new Element
             {
-                Id = Project.NextId++, Type = Junction.AreaType(k.Type), Name = Project.NewName(ElementType.Intersezione), Width = 0,
+                Id = Project.NextId++, Type = Junction.AreaType(k.Type), Name = Project.NewName(ElementType.Giunzione), Width = 0,
                 Mode = ElementMode.Polygon, Base = new EdgeRef(EdgeKind.Road, -1), ToEnd = true,
                 Height = k.Height, KeepTrees = k.KeepTrees, Group = ns.Group, Legs = legs
             });
             made++;
         }
         Project.Regenerate();
-        return $"{ns.Name} prosegue {src.Name}: {pairs.Count} element{(pairs.Count == 1 ? "o" : "i")}, {made} intersezion{(made == 1 ? "e" : "i")}."
+        return $"{ns.Name} prosegue {src.Name}: {pairs.Count} element{(pairs.Count == 1 ? "o" : "i")}, {made} giunzion{(made == 1 ? "e" : "i")}."
             + (touching.Count > 0 ? $" Già a contatto, senza un'area da unire: {string.Join(", ", touching)}." : "")
             + (apart.Count > 0 ? $" Non uniti perché lì non c'è spazio per loro: {string.Join(", ", apart)}." : "")
             + (StackProblem(ns) is { } why ? " " + why : "");
@@ -74,7 +74,7 @@ public partial class Editor
     /// <summary>Testata di un elemento dello stack al capo indicato dello stack (l'elemento può percorrerlo al contrario).</summary>
     static JunctionLeg StackLeg(Element e, int stackEnd) => new() { El = e.Id, End = e.Reverse ? 1 - stackEnd : stackEnd };
 
-    /// <summary>Elementi eliminati: le intersezioni che li univano perdono quella testata, e se ne resta una sola spariscono.</summary>
+    /// <summary>Elementi eliminati: le giunzioni che li univano perdono quella testata, e se ne resta una sola spariscono.</summary>
     void DropLegsTo(IEnumerable<int> gone)
     {
         var ids = gone.ToHashSet();

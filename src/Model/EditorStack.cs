@@ -9,7 +9,7 @@ public partial class Editor
     public Element? CurrentStack => Selected is { IsStack: true } s ? s : Selected is { InStack: true } c ? Project.Find(c.StackId) : null;
 
     /// <summary>Tipi che si possono mettere in uno stack: quelli a tracciato con una larghezza (non un altro contenitore né un filare).</summary>
-    public static bool StackTypeOk(ElementType t) => t is not (ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione
+    public static bool StackTypeOk(ElementType t) => t is not (ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Giunzione
         or ElementType.Indefinito or ElementType.Strada or ElementType.Stack or ElementType.FilareAlberi or ElementType.CorsiaDoppia);
 
     /// <summary>

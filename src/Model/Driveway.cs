@@ -78,7 +78,7 @@ public static class DrivewayCalc
 
     static bool IsRoad(Element e) => e.Type is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia
         && e.Error == null && e.Mode != ElementMode.Polygon && e.Guide.Count >= 2 && e.Polygon.Count >= 3;
-    static bool IsRoadPoly(Element e) => e.Type is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia or ElementType.Rotatoria or ElementType.Intersezione
+    static bool IsRoadPoly(Element e) => e.Type is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia or ElementType.Rotatoria or ElementType.Giunzione
         && e.Error == null && e.Mode == ElementMode.Polygon && e.Polygon.Count >= 3;
 
     /// <summary>

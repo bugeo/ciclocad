@@ -49,7 +49,7 @@ public class SectionView : Control
         ElementType.Ciclopedonale => User.Both,
         ElementType.Aiuola => User.Green,
         ElementType.SostaBus => User.Bus,
-        ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia or ElementType.Parcheggio or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca or ElementType.Rotatoria or ElementType.Intersezione => User.Car,
+        ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia or ElementType.Parcheggio or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca or ElementType.Rotatoria or ElementType.Giunzione => User.Car,
         _ => User.None
     };
 

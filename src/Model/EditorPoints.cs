@@ -31,7 +31,7 @@ public partial class Editor
 
     public void PointClick(V2 w)
     {
-        if (Mode != Mode.PlacePoint || PointType == ElementType.Intersezione) return;
+        if (Mode != Mode.PlacePoint || PointType == ElementType.Giunzione) return;
         if (PointType is ElementType.Albero or ElementType.Arbusto)
         {
             var e = CreatePoint(PointType, w, Element.DefaultWidth(PointType));

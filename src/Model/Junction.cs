@@ -3,7 +3,7 @@ using CicloCAD.Geometry;
 namespace CicloCAD.Model;
 
 /// <summary>
-/// Intersezione: un'area che unisce le testate di più elementi dello stesso tipo (corsie, piste, marciapiedi, parcheggi…). Il contorno passa per le testate scelte
+/// Giunzione: un'area che unisce le testate di più elementi dello stesso tipo (corsie, piste, marciapiedi, parcheggi…). Il contorno passa per le testate scelte
 /// (ognuna da un capo all'altro) e le collega, girando attorno all'incrocio, con raccordi curvi tangenti ai bordi delle
 /// elementi. Si ricalcola quando gli elementi cambiano.
 /// </summary>
@@ -16,11 +16,11 @@ public static class Junction
     }
 
     /// <summary>
-    /// Tipo dell'area che unisce elementi di questo tipo: per la strada è «Intersezione» (asfalto), per gli altri è il loro
+    /// Tipo dell'area che unisce elementi di questo tipo: per la strada è «Giunzione» (asfalto), per gli altri è il loro
     /// stesso tipo (due marciapiedi si uniscono con altro marciapiede).
     /// </summary>
     public static ElementType AreaType(ElementType t) => t is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia
-        or ElementType.Strada or ElementType.Stack ? ElementType.Intersezione : t;
+        or ElementType.Strada or ElementType.Stack ? ElementType.Giunzione : t;
 
     /// <summary>Il tipo comune agli elementi collegati, o null se sono di tipi diversi.</summary>
     public static ElementType? CommonType(Project p, IEnumerable<JunctionLeg> legs)
@@ -159,7 +159,7 @@ public static class Junction
         return new JunctionLeg { El = e.Id, End = -1, X = pc.Mid.X, Y = pc.Mid.Y };
     }
 
-    /// <summary>Contorno dell'intersezione (senza ripetere il primo punto), o null con il motivo.</summary>
+    /// <summary>Contorno della giunzione (senza ripetere il primo punto), o null con il motivo.</summary>
     public static List<V2>? Ring(Project p, Element e, out string? error) => Ring(p, e.Legs, out error);
 
     public static List<V2>? Ring(Project p, IReadOnlyList<JunctionLeg> legs, out string? error)

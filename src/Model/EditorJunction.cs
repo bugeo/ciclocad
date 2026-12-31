@@ -3,20 +3,20 @@ using CicloCAD.Geometry;
 namespace CicloCAD.Model;
 
 /// <summary>
-/// Intersezione: si sceglie il tipo, poi un clic sulla testata di ogni elemento da unire, tutti dello stesso tipo (un altro clic la toglie);
-/// Invio, doppio clic o «Crea intersezione» la creano. Selezionata, «Cambia le testate» riapre la scelta.
+/// Giunzione: si sceglie il tipo, poi un clic sulla testata di ogni elemento da unire, tutti dello stesso tipo (un altro clic la toglie);
+/// Invio, doppio clic o «Crea giunzione» la creano. Selezionata, «Cambia le testate» riapre la scelta.
 /// «Congiungi» (più tracciati dello stesso tipo scelti con Maiusc+clic) propone già le testate più vicine tra loro: basta confermare.
 /// </summary>
 public partial class Editor
 {
     /// <summary>Testate scelte finora.</summary>
     public List<JunctionLeg> JunctionLegs = new();
-    /// <summary>Intersezione di cui si stanno cambiando le testate (null = nuova).</summary>
+    /// <summary>Giunzione di cui si stanno cambiando le testate (null = nuova).</summary>
     public Element? JunctionTarget;
     /// <summary>Testata sotto il puntatore (anteprima).</summary>
     public JunctionLeg? JunctionHover;
 
-    /// <summary>«Congiungi»: i tracciati scelti, con le testate evidenziate (vuoto = intersezione dal riquadro Aggiungi).</summary>
+    /// <summary>«Congiungi»: i tracciati scelti, con le testate evidenziate (vuoto = giunzione dal riquadro Aggiungi).</summary>
     public List<Element> JunctionFrom = new();
     /// <summary>Tipo degli elementi da unire: quello dei tracciati scelti o della prima testata (null = ancora libero).</summary>
     public ElementType? JunctionLegType => JunctionFrom.Count > 0 ? JunctionFrom[0].Type : JunctionLegs.Count > 0 ? Project.Find(JunctionLegs[0].El)?.Type : null;
@@ -33,14 +33,14 @@ public partial class Editor
         JunctionMessage(); NotifyAll();
     }
 
-    public bool PickingJunction => Mode == Mode.PlacePoint && PointType == ElementType.Intersezione;
+    public bool PickingJunction => Mode == Mode.PlacePoint && PointType == ElementType.Giunzione;
 
     public void StartJunction(Element? existing = null)
     {
         if (Data == null) return;
         if (Mode != Mode.Idle) CancelDraft(false);
         Selected = null; SelectedSection = null; SelectedMarking = null; SelectedDriveway = null; SelectedManeuver = null; ClearPick();
-        Mode = Mode.PlacePoint; PointType = ElementType.Intersezione; PointCenter = null;
+        Mode = Mode.PlacePoint; PointType = ElementType.Giunzione; PointCenter = null;
         JunctionTarget = existing; JunctionFrom = new();
         JunctionLegs = existing?.Legs.Select(l => new JunctionLeg { El = l.El, End = l.End, X = l.X, Y = l.Y }).ToList() ?? new();
         JunctionHover = null;
@@ -51,15 +51,15 @@ public partial class Editor
     void JunctionMessage()
     {
         int n = JunctionLegs.Count;
-        Message = n == 0 ? "Intersezione: clic sulla testata di ogni elemento da unire, tutti dello stesso tipo (un altro clic la toglie). Esc annulla."
-            : MixedLegs ? "Intersezione: " + MixedText
-            : n == 1 ? $"Intersezione: 1 testata scelta. Clic sulle testate degli altri elementi di tipo «{Element.TypeLabel(JunctionLegType!.Value)}»."
-            : Junction.Ring(Project, JunctionLegs, out var err) == null ? $"Intersezione: {n} testate scelte. {err}."
-            : JunctionFrom.Count > 0 ? $"Intersezione proposta tra le {n} testate più vicine: Invio o «Conferma intersezione» per crearla. Clic su una testata per toglierla o aggiungerla, Esc annulla."
-            : $"Intersezione: {n} testate scelte. Invio, doppio clic o «Crea intersezione» per crearla; clic su altre testate per aggiungerle.";
+        Message = n == 0 ? "Giunzione: clic sulla testata di ogni elemento da unire, tutti dello stesso tipo (un altro clic la toglie). Esc annulla."
+            : MixedLegs ? "Giunzione: " + MixedText
+            : n == 1 ? $"Giunzione: 1 testata scelta. Clic sulle testate degli altri elementi di tipo «{Element.TypeLabel(JunctionLegType!.Value)}»."
+            : Junction.Ring(Project, JunctionLegs, out var err) == null ? $"Giunzione: {n} testate scelte. {err}."
+            : JunctionFrom.Count > 0 ? $"Giunzione proposta tra le {n} testate più vicine: Invio o «Conferma giunzione» per crearla. Clic su una testata per toglierla o aggiungerla, Esc annulla."
+            : $"Giunzione: {n} testate scelte. Invio, doppio clic o «Crea giunzione» per crearla; clic su altre testate per aggiungerle.";
     }
 
-    /// <summary>Testate di tipi diversi (un'intersezione di prima, o un tipo cambiato dopo).</summary>
+    /// <summary>Testate di tipi diversi (una giunzione di prima, o un tipo cambiato dopo).</summary>
     bool MixedLegs => JunctionLegs.Count > 1 && Junction.CommonType(Project, JunctionLegs) == null;
     const string MixedText = "le testate sono di elementi di tipo diverso. Si uniscono solo elementi dello stesso tipo: togli le altre con un clic.";
 
@@ -114,14 +114,14 @@ public partial class Editor
     public void FinishJunction()
     {
         if (!PickingJunction) return;
-        if (JunctionLegs.Count < 2) { Message = "Intersezione: servono almeno due testate."; NotifyAll(); return; }
-        if (Junction.CommonType(Project, JunctionLegs) is not { } legType) { Message = "Intersezione: " + MixedText; NotifyAll(); return; }
-        if (Junction.Ring(Project, JunctionLegs, out var err) == null) { Message = "Intersezione: " + err + "."; NotifyAll(); return; }
+        if (JunctionLegs.Count < 2) { Message = "Giunzione: servono almeno due testate."; NotifyAll(); return; }
+        if (Junction.CommonType(Project, JunctionLegs) is not { } legType) { Message = "Giunzione: " + MixedText; NotifyAll(); return; }
+        if (Junction.Ring(Project, JunctionLegs, out var err) == null) { Message = "Giunzione: " + err + "."; NotifyAll(); return; }
         var e = JunctionTarget;
         if (e != null && Project.Elements.Contains(e)) e.Legs = JunctionLegs;
         else
         {
-            e = new Element { Id = Project.NextId++, Type = Junction.AreaType(legType), Name = Project.NewName(ElementType.Intersezione), Width = 0 };
+            e = new Element { Id = Project.NextId++, Type = Junction.AreaType(legType), Name = Project.NewName(ElementType.Giunzione), Width = 0 };
             // altezza e opzioni come il primo elemento collegato
             if (Project.Find(JunctionLegs[0].El) is { } l0) { e.Height = l0.Height; e.KeepTrees = l0.KeepTrees; }
             Adopt(e);
@@ -133,7 +133,7 @@ public partial class Editor
         Project.Regenerate();
         Mode = Mode.Idle; JunctionLegs = new(); JunctionFrom = new(); JunctionTarget = null; JunctionHover = null;
         Selected = e; LastCreated = e;
-        Message = e.Error == null ? $"{e.Name}: unisce {e.Legs.Count} testate di tipo «{Element.TypeLabel(legType)}», {e.Metrics.Area:0.0} m². Se gli elementi cambiano, l'intersezione li segue." : $"{e.Name}: {e.Error}";
+        Message = e.Error == null ? $"{e.Name}: unisce {e.Legs.Count} testate di tipo «{Element.TypeLabel(legType)}», {e.Metrics.Area:0.0} m². Se gli elementi cambiano, la giunzione li segue." : $"{e.Name}: {e.Error}";
         NotifyAll();
     }
 

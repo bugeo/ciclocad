@@ -342,7 +342,7 @@ public partial class Editor
             if (swapSides && o.Other is { } ot && ot.Kind != EdgeKind.Road && ot.Id == e.Id)
                 o.Other = new EdgeRef(ot.Kind == EdgeKind.Inner ? EdgeKind.Outer : EdgeKind.Inner, e.Id);
         }
-        // intersezioni agganciate alle sue testate: l'inizio ora è la fine e viceversa
+        // giunzioni agganciate alle sue testate: l'inizio ora è la fine e viceversa
         foreach (var j in Project.Elements.Where(x => x.IsJunction))
             foreach (var l in j.Legs.Where(l => l.El == e.Id && l.End >= 0)) l.End = 1 - l.End;
         Project.Regenerate();

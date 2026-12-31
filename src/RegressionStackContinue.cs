@@ -56,10 +56,10 @@ public static partial class Regression
                                 var cx = Junction.CapOf(p, j.Legs[0])!.Value.Mid; var cy = Junction.CapOf(p, j.Legs[1])!.Value.Mid;
                                 same &= Math.Abs(cx.X - (end == 1 ? 40 : 0)) < 0.01 && V2.Dist(cx, cy) < 30 && j.Legs[0].End != j.Legs[1].End;
                             }
-                            // il gemello è quello di fronte: lo stesso ordine da un bordo all'altro, quindi le intersezioni non si incrociano
+                            // il gemello è quello di fronte: lo stesso ordine da un bordo all'altro, quindi le giunzioni non si incrociano
                             double sum = 0; NetTopologySuite.Geometries.Geometry? un = null;
                             foreach (var j in js) { var g = Project.ToNts(j.Polygon)!; sum += g.Area; un = un == null ? g : un.Union(g); }
-                            Ok(same && p.Overlaps.Count == 0 && un != null && sum - un.Area < 0.3, $"{what}: 5 elementi, 5 intersezioni, sovrapposte {sum - (un?.Area ?? 0):0.000}, sconfinamenti {p.Overlaps.Count}");
+                            Ok(same && p.Overlaps.Count == 0 && un != null && sum - un.Area < 0.3, $"{what}: 5 elementi, 5 giunzioni, sovrapposte {sum - (un?.Area ?? 0):0.000}, sconfinamenti {p.Overlaps.Count}");
                             string js1 = ProjectFile.ToJson("x.ciclo", p, ed.Data!); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js1), new V2(0, 0)); p2.Regenerate();
                             if (ProjectFile.ToJson("x.ciclo", p2, ed.Data!) != js1 || p2.Elements.Any(e => e.Error != null)) Ok(false, what + ": riaperto diverso");
                         }
@@ -71,15 +71,15 @@ public static partial class Regression
                 Ok(ed.Project.Elements.Count == n0 + 1, "dopo, uno stack normale resta vuoto"); ed.DeleteSelected();
                 var n = Go(ed, s, 1, new V2[] { new(46, 0), new(80, 0) }, new V2[] { new(46, 12), new(80, 12) }, false);
                 double w = Js(ed)[0].Metrics.Area; var k = StackCalc.Items(ed.Project, n)[0]; ed.Selected = k; ed.SetSelectedWidth(3);
-                Ok(Js(ed).All(j => j.Error == null) && Math.Abs(Js(ed)[0].Metrics.Area - w) > 0.5 && StackCalc.Items(ed.Project, s)[0].Width == 2, "cambiato un elemento: l'intersezione segue, l'altro stack no");
-                ed.Selected = k; ed.DeleteSelected(); Ok(Js(ed).Count == 4 && Js(ed).All(j => j.Error == null), "tolto un elemento: via la sua intersezione");
-                ed.Selected = n; ed.SplitStack(n); Ok(Js(ed).Count == 4 && Js(ed).All(j => j.Error == null), "scomposto: le intersezioni restano");
-                ed.Selected = s; ed.DeleteSelected(); Ok(Js(ed).Count == 0 && ed.Project.Elements.All(e => e.Error == null), "eliminato lo stack di partenza: via le intersezioni");
+                Ok(Js(ed).All(j => j.Error == null) && Math.Abs(Js(ed)[0].Metrics.Area - w) > 0.5 && StackCalc.Items(ed.Project, s)[0].Width == 2, "cambiato un elemento: la giunzione segue, l'altro stack no");
+                ed.Selected = k; ed.DeleteSelected(); Ok(Js(ed).Count == 4 && Js(ed).All(j => j.Error == null), "tolto un elemento: via la sua giunzione");
+                ed.Selected = n; ed.SplitStack(n); Ok(Js(ed).Count == 4 && Js(ed).All(j => j.Error == null), "scomposto: le giunzioni restano");
+                ed.Selected = s; ed.DeleteSelected(); Ok(Js(ed).Count == 0 && ed.Project.Elements.All(e => e.Error == null), "eliminato lo stack di partenza: via le giunzioni");
             }
             {
                 var ed = New(out var s); Fill(ed, s);
                 Go(ed, s, 1, new V2[] { new(40, 0), new(80, 0) }, new V2[] { new(40, 12), new(80, 12) }, false);
-                Ok(Js(ed).Count == 0 && ed.Message.Contains("a contatto") && ed.Project.Elements.Count(e => e.InStack) == 10, "stack a contatto: composizione ripetuta, nessuna intersezione vuota");
+                Ok(Js(ed).Count == 0 && ed.Message.Contains("a contatto") && ed.Project.Elements.Count(e => e.InStack) == 10, "stack a contatto: composizione ripetuta, nessuna giunzione vuota");
                 ed = New(out s); Go(ed, s, 1, new V2[] { new(46, 0), new(80, 0) }, new V2[] { new(46, 12), new(80, 12) }, false);
                 Ok(ed.Project.Elements.Count == 2 && ed.Message.Contains("vuoto"), "stack vuoto: solo il nuovo stack");
             }
@@ -93,7 +93,7 @@ public static partial class Regression
                 Go(ed, s, 1, new V2[] { new(106, 0), new(140, 0) }, new V2[] { new(106, 9), new(140, 9) }, false);
                 var pj = Js(ed).FirstOrDefault(j => j.Legs[0].El == park.Id);
                 Ok(park.Parts?.Count == 1 && Js(ed).Count == 3 && pj is { Error: null } && pj.Polygon.Min(v => v.X) > 99.9, "opzionale interrotto: unito all'ultimo tratto");
-                ed.Selected = s; ed.SplitStack(s); Ok(Js(ed).Count == 3 && Js(ed).All(j => j.Error == null && j.Polygon.Min(v => v.X) > 99), "scomposto: l'intersezione resta sull'ultimo tratto");
+                ed.Selected = s; ed.SplitStack(s); Ok(Js(ed).Count == 3 && Js(ed).All(j => j.Error == null && j.Polygon.Min(v => v.X) > 99), "scomposto: la giunzione resta sull'ultimo tratto");
             }
             {
                 var ed = New(out var s, true); ed.ApplyStackRows(s, new[] { Row(ElementType.Marciapiede, 2, 0), Row(ElementType.Parcheggio, 2, 0, 0, true), Row(ElementType.Carreggiata, 7, 0) }, true);

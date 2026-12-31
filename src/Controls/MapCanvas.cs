@@ -108,7 +108,7 @@ public partial class MapCanvas : Control
         ElementType.Albero or ElementType.FilareAlberi => (B("#4E8A3A", alpha), B("#2F5A22")),
         ElementType.Arbusto => (B("#8DBF5A", alpha), B("#4E7A2C")),
         ElementType.Rotatoria => (B("#6B7280", alpha), B("#3F4550")),
-        ElementType.Intersezione => (B("#93A3B8", alpha), B("#56667A")),   // come la corsia
+        ElementType.Giunzione => (B("#93A3B8", alpha), B("#56667A")),   // come la corsia
         ElementType.CorsiaCiclabile => (B("#E8906F", alpha), B("#B0553A")),
         ElementType.CorsiaDoppia => (B("#7D8696", alpha), B("#4A5260")),
         ElementType.Indefinito => (B("#C9C2D6", alpha), B("#7A6F8C")),
@@ -122,7 +122,7 @@ public partial class MapCanvas : Control
         ElementType.Marciapiede => "#BBA781", ElementType.Ciclabile or ElementType.CiclabileMono => "#D6603F", ElementType.Carreggiata => "#6B7280",
         ElementType.Corsia => "#93A3B8", ElementType.Parcheggio => "#6E9BC9", ElementType.ParcheggioPettine => "#5A86BF", ElementType.ParcheggioLisca => "#86AED8", ElementType.Aiuola => "#86B068",
         ElementType.Separatore => "#F2C318", ElementType.CorsiaCiclabile => "#E8906F", ElementType.CorsiaDoppia => "#7D8696", ElementType.Indefinito => "#C9C2D6", ElementType.Ciclopedonale => "#C99A7C", ElementType.SostaBus => "#8C7BB8",
-        ElementType.Albero or ElementType.FilareAlberi => "#4E8A3A", ElementType.Arbusto => "#8DBF5A", ElementType.Rotatoria => "#6B7280", ElementType.Intersezione => "#93A3B8", ElementType.Strada => "#B8C4D6", ElementType.Stack => "#C8B8E0", _ => "#999999"
+        ElementType.Albero or ElementType.FilareAlberi => "#4E8A3A", ElementType.Arbusto => "#8DBF5A", ElementType.Rotatoria => "#6B7280", ElementType.Giunzione => "#93A3B8", ElementType.Strada => "#B8C4D6", ElementType.Stack => "#C8B8E0", _ => "#999999"
     };
 
     StreamGeometry? _gBuild, _gSide, _gOther;
@@ -390,7 +390,7 @@ public partial class MapCanvas : Control
             if (ed.JoinHover is { } jh) Face(jh, B("#FF5A0A"), 5);
             if (ed.JoinFirst is { } jf) Face(jf, B("#FF5A0A"), 5);
         }
-        // intersezione: testate scelte (arancio), quella sotto il puntatore, contorno in anteprima (tratteggiato verde)
+        // giunzione: testate scelte (arancio), quella sotto il puntatore, contorno in anteprima (tratteggiato verde)
         if (!Print && ed.PickingJunction)
         {
             var orange = B("#FF5A0A");

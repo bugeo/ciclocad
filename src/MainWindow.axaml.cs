@@ -87,8 +87,8 @@ public partial class MainWindow : Window
         SaveGroupBtn.Click += (_, _) => { if (_ed.FindGroup(_ed.AssignGroup) is { } sg) _ed.ToggleAssign(sg); Map.Focus(); };
         NewGroupFromSelBtn.Click += (_, _) => { _leftTab = 0; _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; OpenLeftColumn(); };
         MergeBtn.Click += async (_, _) => { if (_ed.JoinBlocker() is { } why) await ShowAlert("Non si possono unire", why); else _ed.StartJoin(); Map.Focus(); };
-        // «Congiungi»: come Aggiungi › Intersezione, con le testate più vicine già proposte
-        ConnectBtn.Click += (_, _) => { _chosenType = ElementType.Intersezione; _typeChosen = true; _kind = 4; _drawStarted = true; _ed.StartConnect(); OpenAddPanelForJunction(); Map.Focus(); };
+        // «Congiungi»: come Aggiungi › Giunzione, con le testate più vicine già proposte
+        ConnectBtn.Click += (_, _) => { _chosenType = ElementType.Giunzione; _typeChosen = true; _kind = 4; _drawStarted = true; _ed.StartConnect(); OpenAddPanelForJunction(); Map.Focus(); };
         AddToGroupBtn.Click += (_, _) =>
         {
             var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
@@ -286,7 +286,7 @@ public partial class MainWindow : Window
 
         EditSelLineBtn.Click += (_, _) =>
         {
-            if (_ed.Selected is { IsJunction: true } sj) { _chosenType = ElementType.Intersezione; _typeChosen = true; _kind = 4; _drawStarted = true; _ed.StartJunction(sj); OpenAddPanelForJunction(); Map.Focus(); return; }
+            if (_ed.Selected is { IsJunction: true } sj) { _chosenType = ElementType.Giunzione; _typeChosen = true; _kind = 4; _drawStarted = true; _ed.StartJunction(sj); OpenAddPanelForJunction(); Map.Focus(); return; }
             _ed.EditOtherLine = false; _ed.StartEditLine(); Map.Focus();
         };
         JunctionCreateBtn.Click += (_, _) => { _ed.FinishJunction(); Map.Focus(); UpdatePanels(); };
@@ -616,7 +616,7 @@ public partial class MainWindow : Window
     /// <summary>I tipi di elemento per gruppo, come nel riquadro «Aggiungi» (anche per «Aggiungi a sinistra/destra» e «Cambia tipo»).</summary>
     static readonly (string title, ElementType[] types)[] ElementGroups =
     {
-        ("STRADALE", new[] { ElementType.Strada, ElementType.Stack, ElementType.Carreggiata, ElementType.Corsia, ElementType.Intersezione, ElementType.Rotatoria }),
+        ("STRADALE", new[] { ElementType.Strada, ElementType.Stack, ElementType.Carreggiata, ElementType.Corsia, ElementType.Giunzione, ElementType.Rotatoria }),
         ("MOBILITÀ DEBOLE", new[] { ElementType.Ciclabile, ElementType.CiclabileMono, ElementType.Ciclopedonale, ElementType.CorsiaCiclabile, ElementType.Marciapiede }),
         ("SOSTA", new[] { ElementType.Parcheggio, ElementType.ParcheggioPettine, ElementType.ParcheggioLisca, ElementType.SostaBus }),
         ("VERDE", new[] { ElementType.Aiuola, ElementType.Albero, ElementType.FilareAlberi, ElementType.Arbusto }),
@@ -680,10 +680,10 @@ public partial class MainWindow : Window
     void CloseTypePicker() { TypePickVeil.IsVisible = TypePickCard.IsVisible = false; Map.Focus(); }
 
     /// <summary>Tipi che possono essere un poligono (aree scelte sulla mappa): non quelli che si mettono con un clic, né il filare.</summary>
-    static bool PolygonOk(ElementType t) => t is not (ElementType.Stack or ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione or ElementType.FilareAlberi or ElementType.Indefinito);
+    static bool PolygonOk(ElementType t) => t is not (ElementType.Stack or ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Giunzione or ElementType.FilareAlberi or ElementType.Indefinito);
 
     /// <summary>Tipi che si possono affiancare a un tracciato: quelli che si sviluppano lungo una linea.</summary>
-    static bool AlongsideOk(ElementType t) => t is not (ElementType.Stack or ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione or ElementType.Indefinito);
+    static bool AlongsideOk(ElementType t) => t is not (ElementType.Stack or ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Giunzione or ElementType.Indefinito);
 
     /// <summary>In che tipo si può trasformare un elemento: alberi e arbusti tra loro; tracciati e poligoni in ogni tipo
     /// che non si mette con un clic (il filare solo da un tracciato: gli alberi stanno lungo la linea).</summary>
@@ -693,7 +693,7 @@ public partial class MainWindow : Window
         if (e.InStack) return Editor.StackTypeOk(t);
         if (e.IsJunction || e.Type is ElementType.Rotatoria) return false;
         if (e.Type is ElementType.Albero or ElementType.Arbusto) return t is ElementType.Albero or ElementType.Arbusto;
-        if (t is ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Intersezione) return false;
+        if (t is ElementType.Albero or ElementType.Arbusto or ElementType.Rotatoria or ElementType.Giunzione) return false;
         if (t == ElementType.FilareAlberi) return e.Mode == ElementMode.Offset;
         return true;
     }
@@ -709,9 +709,9 @@ public partial class MainWindow : Window
             _kind = 4; _drawStarted = true; _lastRecipe = new Recipe(t, 4, 0);
             _ed.StartPlacePoint(t); Map.Focus(); UpdatePanels(); return;
         }
-        if (t == ElementType.Intersezione)
+        if (t == ElementType.Giunzione)
         {
-            // intersezione: clic sulle testate degli elementi da unire
+            // giunzione: clic sulle testate degli elementi da unire
             _kind = 4; _drawStarted = true; _lastRecipe = new Recipe(t, 4, 0);
             _ed.StartJunction(); Map.Focus(); UpdatePanels(); return;
         }
@@ -882,7 +882,7 @@ public partial class MainWindow : Window
                 if (p.Elements[^1].Mode == ElementMode.Polygon && p.Elements[^1].Type != ElementType.Indefinito) _lastPolyType = p.Elements[^1].Type;
             }
             _lastElemCount = p.Elements.Count;
-            // finita (o annullata) la modifica delle testate di un'intersezione, il riquadro si chiude
+            // finita (o annullata) la modifica delle testate di una giunzione, il riquadro si chiude
             if (_junctionEdit && !_ed.PickingJunction) { _junctionEdit = false; _addOpen = false; _kind = 0; _typeChosen = false; _drawStarted = false; }
             // il riquadro resta aperto mentre si disegna; si apre con il pulsante sulla mappa
             if (draftingNow || _ed.Mode == Mode.Trace && _ed.DrawingElement) _addOpen = true;
@@ -994,7 +994,7 @@ public partial class MainWindow : Window
                 bool ok = nl >= 2 && Junction.Ring(_ed.Project, _ed.JunctionLegs, out jerr) != null;
                 JunctionInfo.Text = nl == 0 ? "Nessuna testata scelta." : $"{nl} testat{(nl == 1 ? "a" : "e")} scelt{(nl == 1 ? "a" : "e")}" + (nl >= 2 && !ok ? " · " + jerr : "");
                 JunctionCreateBtn.IsEnabled = ConfirmJunctionBtn.IsEnabled = ok;
-                JunctionCreateText.Text = _ed.JunctionTarget != null ? "Aggiorna l'intersezione" : _ed.JunctionFrom.Count > 0 ? "Conferma intersezione" : "Crea intersezione";
+                JunctionCreateText.Text = _ed.JunctionTarget != null ? "Aggiorna la giunzione" : _ed.JunctionFrom.Count > 0 ? "Conferma giunzione" : "Crea giunzione";
             }
             if (PickOptions.IsVisible)
                 PickInfo.Text = !_ed.HasPick ? "Niente di scelto." : $"Scelti: {_ed.AreaParts.Count} poligon{(_ed.AreaParts.Count == 1 ? "o" : "i")} della mappa, {_ed.MultiSel.Count} element{(_ed.MultiSel.Count == 1 ? "o" : "i")}" + (_ed.PickBlocker() is { } why && why != "Niente di scelto." ? " · " + why : "");
@@ -1003,7 +1003,7 @@ public partial class MainWindow : Window
             if (_typeChosen) AddCrumbTypeBtn.Content = Element.TypeLabel(addBusy && _ed.Mode != Mode.PlacePoint ? _ed.DraftType : _chosenType);
             AddTitle.Text = _typeChosen ? "Elemento" : "Seleziona il tipo di elemento";   // poi il percorso: Elemento › tipo › …
             AddSep1.IsVisible = AddCrumbKindBtn.IsVisible = _kind != 0;
-            AddCrumbKindBtn.Content = _kind == 4 && _chosenType == ElementType.Intersezione ? "Testate" : _kind == 4 ? "Clic sulla mappa" : _kind == 3 ? "Poligoni esistenti" : _kind == 2 ? "Poligono" : SubLabel(_sub);
+            AddCrumbKindBtn.Content = _kind == 4 && _chosenType == ElementType.Giunzione ? "Testate" : _kind == 4 ? "Clic sulla mappa" : _kind == 3 ? "Poligoni esistenti" : _kind == 2 ? "Poligono" : SubLabel(_sub);
 
             // Livelli
             if (_ed.Data is { } d)
@@ -1146,7 +1146,7 @@ public partial class MainWindow : Window
                 SelTypeBtn.IsEnabled = Element.Choosable.Any(t => t != s.Type && TypeChangeOk(s, t));
                 // titolo: come è disegnato l'elemento
                 // titolo: come è disegnato l'elemento, con un'icona davanti a ogni voce
-                var (t1, i1, t2, i2) = s.IsJunction ? ("Intersezione", GroupIcons["STRADALE"], "Testate", "IconPick")
+                var (t1, i1, t2, i2) = s.IsJunction ? ("Giunzione", GroupIcons["STRADALE"], "Testate", "IconPick")
                     : s.IsPoint ? (s.Type == ElementType.Rotatoria ? ("Rotatoria", GroupIcons["STRADALE"], "Centro e raggi", "IconPick")
                         : (s.Type == ElementType.Arbusto ? "Arbusto" : "Albero", GroupIcons["VERDE"], "Punto", "IconPick"))
                     : s.Mode switch
@@ -1226,7 +1226,7 @@ public partial class MainWindow : Window
                 }
                 var own = s.Base.Kind == EdgeKind.Road && p.FindEdge(s.Base.Id) is { } be && be.Owner == s.Id ? be : null;
                 var follows = own?.Anchors?.Where(x => x.El >= 0).Select(x => p.Find(x.El)?.Name).Where(n => n != null).Distinct().ToList();
-                AttachText.Text = s.IsJunction ? $"Intersezione · unisce {s.Legs.Count} testate: " + string.Join(", ", s.Legs.Select(l => p.Find(l.El)?.Name ?? "?").Distinct()) + " · li segue quando cambiano"
+                AttachText.Text = s.IsJunction ? $"Giunzione · unisce {s.Legs.Count} testate: " + string.Join(", ", s.Legs.Select(l => p.Find(l.El)?.Name ?? "?").Distinct()) + " · li segue quando cambiano"
                     : s.IsPoint ? $"{Element.TypeLabel(s.Type)} · centro in E {s.Center.X + (_ed.Data?.Origin.X ?? 0):0.00}  N {s.Center.Y + (_ed.Data?.Origin.Y ?? 0):0.00} · trascina il centro sulla mappa per spostarlo"
                     : s.Mode == ElementMode.Polygon
                     ? $"{Element.TypeLabel(s.Type)} · poligono di {s.Polygon.Count} vertici" + (follows is { Count: > 0 } ? " · segue " + string.Join(", ", follows) : "")
@@ -1535,7 +1535,7 @@ public partial class MainWindow : Window
 
     bool _junctionEdit;
 
-    /// <summary>«Cambia le testate» di un'intersezione: il riquadro Aggiungi mostra la scelta delle testate.</summary>
+    /// <summary>«Cambia le testate» di una giunzione: il riquadro Aggiungi mostra la scelta delle testate.</summary>
     void OpenAddPanelForJunction()
     {
         if (Map3D.IsVisible) Toggle3D();

@@ -170,7 +170,7 @@ public static class ProjectFile
         public bool? KeepTrees { get; set; }
         public double? TreeSpacing { get; set; }
         public double? InnerRadius { get; set; }
-        /// <summary>Intersezione: testate unite [elemento, capo (0 inizio, 1 fine, −1 lato di poligono), E, N].</summary>
+        /// <summary>Giunzione: testate unite [elemento, capo (0 inizio, 1 fine, −1 lato di poligono), E, N].</summary>
         public List<double[]>? Legs { get; set; }
         public double? Height { get; set; }
         public bool? Separated { get; set; }

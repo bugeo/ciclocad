@@ -425,7 +425,7 @@ public static class Export3D
         var proj = new Node { Name = "Progetto" };
         var projectArea = new List<NtsGeometry>();
         var treeBlockers = new List<NtsGeometry>();
-        foreach (var e in project.Built.OrderBy(x => x.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Intersezione ? 0 : 1))   // carreggiata per prima: sotto a tutto
+        foreach (var e in project.Built.OrderBy(x => x.Type is ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Giunzione ? 0 : 1))   // carreggiata per prima: sotto a tutto
         {
             if (e.Error != null || e.Polygon.Count < 3) continue;
             if (e.IsTree)
@@ -840,7 +840,7 @@ public static class Export3D
         };
         // la carreggiata sta sempre sotto agli altri elementi a quota strada (anche se disegnata per ultima)
         double h = raised ? hc : e.Type == ElementType.Separatore ? 0.015 : e.Type == ElementType.Carreggiata ? 0.002
-            : e.Type == ElementType.Intersezione ? 0.0035 : 0.005;   // l'intersezione appena sopra la carreggiata: due superfici alla stessa quota nei render (Blender) vengono nere
+            : e.Type == ElementType.Giunzione ? 0.0035 : 0.005;   // la giunzione appena sopra la carreggiata: due superfici alla stessa quota nei render (Blender) vengono nere
         double hm = h + 0.012; // quota della segnaletica / del cordolo
         double ang = Angle(e.Inner);
 
