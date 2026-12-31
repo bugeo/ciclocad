@@ -85,7 +85,7 @@ casi (anche quando il programma non riesce a sapere la misura dello schermo); po
 aggiungere o modificare un elemento compaiono a destra, sopra la mappa, solo quando servono: la mappa
 resta sempre a tutta larghezza. La scelta del tipo e della modalità di *+ Elemento* si apre al centro; quando si
 comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra dei menu, il badge colorato dice lo **stato** della
-finestra (*navigazione*, *aggiunta elemento*, *modifica elemento*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
+finestra (*navigazione*, *aggiunta elemento*, *modifica elemento*, *ottimizza stack*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
 lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Passando
 con il mouse sul badge si legge il **messaggio di stato** (l'esito dell'ultima azione o le istruzioni del comando in corso); se qualcosa non riesce, per esempio un salvataggio, compare una finestra. Le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Nell'elenco
 dei livelli i riquadri dei livelli con un ruolo attivo (muri, marciapiedi, edifici 3D) sono più chiari di quelli di sfondo. Sulla mappa: **+ Elemento** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
@@ -421,7 +421,9 @@ numero) e **Info** (estensione, superficie e larghezze).
 - **Anteprima di *Ottimizza***: mentre cambi i dati nel riquadro lo stack sulla mappa si aggiorna subito. **Conferma** tiene i cambiamenti (un solo
   passo per Ctrl+Z); chiudendo con *Annulla* o Esc tornano i valori di prima. Il riquadro occupa la parte bassa della finestra e non blocca la mappa, che si può
   spostare (anche trascinando con il tasto sinistro) e ingrandire; se lo stack resterebbe coperto la mappa lo inquadra sopra al riquadro. Mentre è aperto il riquadro
-  dello stack, la colonna di sinistra e i pulsanti si nascondono, e tornano alla chiusura; il resto del progetto si modifica, si salva e si esporta dopo aver confermato o chiuso.
+  dello stack, la colonna di sinistra e i pulsanti si nascondono, e tornano alla chiusura; lo stato in alto a destra è *ottimizza stack*.
+  I menu restano attivi: se un comando usa il progetto (salva, apri, esporta…) e ci sono modifiche non confermate, il programma chiede se confermarle, scartarle
+  o tornare indietro, poi esegue il comando. *Annulla* (Ctrl+Z) scarta le modifiche del riquadro.
   Accanto alla larghezza, **−** e **+** la cambiano di 10 cm (tenendoli premuti continua), fermandosi a *Min* e *Max*. Con il mouse su una riga, il suo
   elemento è evidenziato in arancione sulla mappa. Con il mouse su un «+» (anche su quelli della mappa) si
   evidenziano i due bordi tra cui entrerà il nuovo elemento. Muovendo il mouse sulla mappa lungo lo stack, su ogni elemento

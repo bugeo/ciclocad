@@ -144,11 +144,27 @@ public partial class MainWindow
     /// <summary>I tasti che «Ottimizza» usa per sé (Esc durante un trascinamento o nelle pagine interne).</summary>
     Func<KeyEventArgs, bool>? _optimizeKey;
 
-    /// <summary>Con «Ottimizza» aperto non si apre altro: prima va confermato o chiuso.</summary>
-    bool OptimizeBusy()
+    /// <summary>Lo stack che si vede è diverso da com'era prima di aprire «Ottimizza».</summary>
+    Func<bool>? _optimizeChanged;
+    /// <summary>Conferma «Ottimizza»; false se un valore non è valido.</summary>
+    Func<bool>? _confirmOptimize;
+    /// <summary>I valori scritti in «Ottimizza» si possono confermare.</summary>
+    Func<bool>? _optimizeValid;
+
+    /// <summary>
+    /// Prima di un comando che usa il progetto (salva, apri, esporta…) chiude «Ottimizza»: senza modifiche subito, altrimenti chiede se
+    /// confermarle o scartarle. Con discard si possono solo scartare. false = si torna al riquadro e il comando non parte.
+    /// </summary>
+    async Task<bool> LeaveOptimize(bool discard = false)
     {
-        if (!_ed.Previewing) return false;
-        _ed.Message = "Prima conferma o chiudi «Ottimizza»."; UpdatePanels(); return true;
+        if (!_ed.Previewing || _closeOptimize == null) return true;
+        if (_optimizeChanged?.Invoke() != true) { _closeOptimize(); return true; }
+        bool can = !discard && _optimizeValid?.Invoke() == true;
+        int c = can ? await AskChoiceOr("Torna indietro", "Confermi le modifiche allo stack?", "In «Ottimizza stack» ci sono modifiche non ancora confermate.", "Conferma", "Scarta")
+            : await AskChoiceOr("Torna indietro", "Scarti le modifiche allo stack?", discard ? "Lo stack torna com'era prima di aprire «Ottimizza stack»." : "In «Ottimizza stack» c'è un valore non valido: scarta le modifiche, oppure torna indietro e correggilo.", "Scarta");
+        if (c < 0) return false;
+        if (can && c == 0) return _confirmOptimize?.Invoke() == true;
+        _closeOptimize?.Invoke(); return true;
     }
 
     /// <summary>Tastiera con «Ottimizza» aperto: niente comandi sul disegno, che si perderebbero alla chiusura. Invio conferma ed Esc chiude (pulsanti predefiniti).</summary>
@@ -156,7 +172,15 @@ public partial class MainWindow
     {
         if (_optimizeKey?.Invoke(e) == true) { e.Handled = true; return; }
         bool cmd = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-        if (cmd && (e.Key is Key.O or Key.N or Key.S || e.Key is Key.Z or Key.Y && FocusManager?.GetFocusedElement() is not TextBox)) { OptimizeBusy(); e.Handled = true; }
+        if (!cmd) return;
+        if (e.Key is Key.O or Key.N or Key.S) { e.Handled = true; _ = Go(e.Key); }
+        else if (e.Key is Key.Z or Key.Y && FocusManager?.GetFocusedElement() is not TextBox) { e.Handled = true; _ = UndoRedo(e.Key == Key.Y || e.KeyModifiers.HasFlag(KeyModifiers.Shift)); }
+
+        async Task Go(Key k)
+        {
+            if (!await LeaveOptimize()) return;
+            if (k == Key.O) await OpenProject(); else if (k == Key.N) await NewProjectFromMenu(); else await SaveProject(direct: true);
+        }
     }
 
     void ShowOptimize()
@@ -626,14 +650,16 @@ public partial class MainWindow
         void Done(List<Editor.StackRow>? v, bool optimize)
         {
             if (_closeOptimize == null) return;
-            _closeOptimize = null; _optimizeKey = null; Map.HighlightId = 0; Map.HighlightGap = null; Map.HereLines = new List<(V2, V2, string)>();
+            _closeOptimize = null; _optimizeKey = null; _optimizeChanged = null; _confirmOptimize = null; _optimizeValid = null; Map.HighlightId = 0; Map.HighlightGap = null; Map.HereLines = new List<(V2, V2, string)>();
             Map.PointerWorldMoved -= Moved; OptimizeHost.SizeChanged -= Sized; OptimizeHost.IsVisible = false; OptimizeHost.Child = null;
-            foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = true;
             preview.End(v, optimize, v == null ? null : mins, v == null ? null : dist);
             UpdatePanels(); Map.Focus();
         }
         void Sized(object? _, SizeChangedEventArgs e) => Map.Covered = new Thickness(LeftSpace, 56, 0, e.NewSize.Height + 12);
         _closeOptimize = () => Done(null, false);
+        _optimizeValid = () => go.IsEnabled && Read() != null;
+        _optimizeChanged = () => Read() == null || preview.Changed();
+        _confirmOptimize = () => { if (Read() is not { } v) return false; Done(v, true); return true; };
 
         putBack.Click += (_, _) => { if (removed is { } r) { removed = null; rows.Insert(Math.Min(r.at, rows.Count), r.row); Rebuild(); } };
         go.Click += (_, _) => { if (Read() is { } v) Done(v, true); };
@@ -654,8 +680,6 @@ public partial class MainWindow
         foreach (var e in kids) rows.Add(NewRow(e, e.Type));
         Rebuild();
         Map.PointerWorldMoved += Moved; OptimizeHost.SizeChanged += Sized; OptimizeHost.Child = card; OptimizeHost.IsVisible = true;
-        // si salva, si annulla e si esporta dopo aver confermato o chiuso
-        foreach (var m in MainMenu.Items.OfType<MenuItem>()) m.IsEnabled = ReferenceEquals(m, ViewMenu);
         UpdatePanels();
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {

@@ -17,9 +17,9 @@ public partial class MainWindow
         DragDrop.AddDropHandler(this, async (_, e) =>
         {
             var items = e.DataTransfer.TryGetFiles();
-            if (items == null || OptimizeBusy()) return;
+            if (items == null) return;
             var paths = items.Select(i => i.TryGetLocalPath()).Where(p => p != null).Cast<string>().ToList();
-            if (paths.Count > 0) await OpenData(paths);
+            if (paths.Count > 0 && await LeaveOptimize()) await OpenData(paths);
         });
     }
 
@@ -262,12 +262,14 @@ public partial class MainWindow
     }
 
     /// <summary>Dialogo con più scelte: restituisce l'indice del pulsante premuto (il primo è quello consigliato), −1 se annullato.</summary>
-    async Task<int> AskChoice(string title, string text, params string[] choices)
+    Task<int> AskChoice(string title, string text, params string[] choices) => AskChoiceOr("Annulla", title, text, choices);
+
+    async Task<int> AskChoiceOr(string cancelText, string title, string text, params string[] choices)
     {
         int res = -1;
         var dlg = new Window { Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
         var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Margin = new Avalonia.Thickness(0, 6, 0, 0) };
-        var cancel = new Button { Content = "Annulla", MinWidth = 96, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, IsCancel = true };
+        var cancel = new Button { Content = cancelText, MinWidth = 96, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, IsCancel = true };
         cancel.Click += (_, _) => dlg.Close();
         row.Children.Add(cancel);
         for (int i = choices.Length - 1; i >= 0; i--)

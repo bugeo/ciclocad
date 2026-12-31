@@ -160,10 +160,10 @@ public partial class MainWindow : Window
         DivAutoBtn.Click += (_, _) => { if (_ed.Selected is { } se) _ed.SetSelectedDividers(-1, se.DividerStyle); };
         ElementsList.ItemsSource = _rows;
 
-        NewProjMenu.Click += async (_, _) => await NewProjectFromMenu();
-        ResetMenu.Click += async (_, _) => await ResetProgram();
+        NewProjMenu.Click += async (_, _) => { if (await LeaveOptimize()) await NewProjectFromMenu(); };
+        ResetMenu.Click += async (_, _) => { if (await LeaveOptimize()) await ResetProgram(); };
         StartVeil.PointerPressed += (_, e) => { CloseStartOverlay(); e.Handled = true; };
-        OpenProjMenu.Click += async (_, _) => await OpenProject();
+        OpenProjMenu.Click += async (_, _) => { if (await LeaveOptimize()) await OpenProject(); };
         FileMenu.SubmenuOpened += (_, e) => { if (e.Source == FileMenu) FillRecentMenu(); };
         FillRecentMenu();
         SetupDrop();
@@ -199,8 +199,8 @@ public partial class MainWindow : Window
             _ed.NotifyAll();
         };
         NewPhotoBtn.Click += async (_, _) => await NewPhoto();
-        UndoMenu.Click += (_, _) => Undo();
-        RedoMenu.Click += (_, _) => Redo();
+        UndoMenu.Click += async (_, _) => await UndoRedo(false);
+        RedoMenu.Click += async (_, _) => await UndoRedo(true);
         _ed.StructureChanged += ScheduleHistory;
         NewSectionBtn.Click += (_, _) => { _ed.StartSection(); Map.Focus(); };
         FlipSectionBtn.Click += (_, _) => _ed.FlipSection();
@@ -227,27 +227,30 @@ public partial class MainWindow : Window
         ShowAllFeaturesBtn.Click += (_, _) => { _ed.ShowAllFeatures(); Map.InvalidateBackground(); };
         ChangeLayersFileBtn.Click += async (_, _) => await ChangeLayersFile();
         VrBtn.Click += (_, _) => OpenVr();
-        Export3DMenu.Click += (_, _) =>
+        Export3DMenu.Click += async (_, _) =>
         {
+            if (!await LeaveOptimize()) return;
             if (_ed.Data == null) { Fail("Apri prima un GeoPackage."); return; }
-            new Export3DWindow(_ed.Project, _ed.Data).ShowDialog(this);
+            _ = new Export3DWindow(_ed.Project, _ed.Data).ShowDialog(this);
         };
         OpenProjBtn.Click += async (_, _) => await OpenProject();
         // schermata di avvio: «Crea nuovo progetto» porta agli ultimi ritagli aperti e alla scelta dei livelli, «Indietro» torna
         NewProjBtn.Click += (_, _) => ShowStartPage(true);
-        SaveProjMenu.Click += async (_, _) => await SaveProject(direct: true);
-        SaveAsProjMenu.Click += async (_, _) => await SaveProject();
-        ShareProjMenu.Click += (_, _) =>
+        SaveProjMenu.Click += async (_, _) => { if (await LeaveOptimize()) await SaveProject(direct: true); };
+        SaveAsProjMenu.Click += async (_, _) => { if (await LeaveOptimize()) await SaveProject(); };
+        ShareProjMenu.Click += async (_, _) =>
         {
+            if (!await LeaveOptimize()) return;
             if (_ed.Data == null) { Fail("Apri prima un progetto o un GeoPackage."); return; }
-            new SharePackageWindow(_ed.Project, _ed.Data, _projectPath != null ? Path.GetFileNameWithoutExtension(_projectPath) : BaseName).ShowDialog(this);
+            _ = new SharePackageWindow(_ed.Project, _ed.Data, _projectPath != null ? Path.GetFileNameWithoutExtension(_projectPath) : BaseName).ShowDialog(this);
         };
-        ExportDxfMenu.Click += async (_, _) => await ExportDxf();
-        ExportCsvMenu.Click += async (_, _) => await ExportCsv();
-        ExportPdfMenu.Click += (_, _) =>
+        ExportDxfMenu.Click += async (_, _) => { if (await LeaveOptimize()) await ExportDxf(); };
+        ExportCsvMenu.Click += async (_, _) => { if (await LeaveOptimize()) await ExportCsv(); };
+        ExportPdfMenu.Click += async (_, _) =>
         {
+            if (!await LeaveOptimize()) return;
             if (_ed.Data == null) { Fail("Apri prima un GeoPackage."); return; }
-            new ExportPdfWindow(this, _ed.Project, _projectPath != null ? Path.GetFileNameWithoutExtension(_projectPath) : BaseName).ShowDialog(this);
+            _ = new ExportPdfWindow(this, _ed.Project, _projectPath != null ? Path.GetFileNameWithoutExtension(_projectPath) : BaseName).ShowDialog(this);
         };
         ZoomBtn.Click += (_, _) => { if (Map3D.IsVisible) Map3D.Fit(); else FitView(); };
         View3DBtn.Click += (_, _) => Toggle3D();
@@ -1513,6 +1516,7 @@ public partial class MainWindow : Window
             : !_layersConfirmed ? ("modifica livelli", "#FFFFB547")
             : PhotoHost.IsVisible ? ("edit fotoinserimento", "#FFC792EA")
             : Map3D.IsVisible ? ("vista 3D", "#FF7D8593")
+            : _ed.Previewing ? ("ottimizza stack", "#FFA78BFA")
             : _ed.Mode == Mode.HideFeatures ? ("nascondi oggetti", "#FFFF6B6B")
             : _ed.Mode == Mode.Cut ? ("taglio elemento", "#FFE5484D")
             : _ed.Mode == Mode.Join ? ("unione tracciati", "#FFFF5A0A")
@@ -1677,6 +1681,7 @@ public partial class MainWindow : Window
             var it = new MenuItem { Header = txt };
             it.Click += async (_, _) =>
             {
+                if (!await LeaveOptimize()) return;
                 if (File.Exists(en.Path) && _ed.Data != null && HasUnsavedChanges)
                 {
                     var r = await AskUnsaved();

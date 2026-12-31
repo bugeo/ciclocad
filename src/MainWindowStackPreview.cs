@@ -52,6 +52,14 @@ public partial class MainWindow
             return StackCalc.Items(ed.Project, st).Select(e => e.Id).ToList();
         }
 
+        /// <summary>Lo stack sulla mappa, con gli ultimi valori scritti, è diverso da com'era.</summary>
+        public bool Changed()
+        {
+            if (_done || Lost) return false;
+            _timer.Stop(); var n = _next; _next = null; n?.Invoke();
+            return win.Snapshot() != _base;
+        }
+
         void Back() { win.Restore(_base); _project = win._ed.Project; }
 
         /// <summary>Porta lo stack nella parte di mappa che il riquadro non copre, se non si vede già tutto lì.</summary>

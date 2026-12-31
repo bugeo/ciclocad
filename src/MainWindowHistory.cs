@@ -78,6 +78,17 @@ public partial class MainWindow
         _ed.NotifyAll();
     }
 
+    /// <summary>Annulla e Ripeti dal menu o da tastiera. Con modifiche in «Ottimizza» Annulla scarta quelle, come interrompe un disegno in corso.</summary>
+    async Task UndoRedo(bool redo)
+    {
+        if (_ed.Previewing)
+        {
+            bool changed = _optimizeChanged?.Invoke() == true;
+            if (!await LeaveOptimize(discard: true) || changed && !redo) return;
+        }
+        if (redo) Redo(); else Undo();
+    }
+
     void CancelCurrent()
     {
         if (_ed.Mode == Mode.Trace) _ed.TraceCancel();
@@ -120,7 +131,7 @@ public partial class MainWindow
 
     void UpdateUndoMenu()
     {
-        UndoMenu.IsEnabled = _undo.Count > 0 || _ed.Mode != Mode.Idle;
+        UndoMenu.IsEnabled = _undo.Count > 0 || _ed.Previewing || _ed.Mode != Mode.Idle;
         RedoMenu.IsEnabled = _redo.Count > 0;
     }
 }
