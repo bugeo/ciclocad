@@ -940,16 +940,16 @@ public partial class MainWindow : Window
             OptimizeStackMenu.IsEnabled = hasData && _layersConfirmed && _ed.Mode == Mode.Idle && p.Elements.Any(x => x.InStack);
             // «Elimina ultimo punto»: pulsante di contesto mentre si disegna una linea, dal primo punto
             UndoPointBtn.IsVisible = _ed.Mode == Mode.Trace && _ed.TracePts.Count > 0 || _ed.CanDrawUndo;
-            MapAddBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && _ed.Mode == Mode.Idle && !groupSel && !editGroup && _ed.SelectedMarking == null && _ed.SelectedDriveway == null && _ed.SelectedManeuver == null && !_ed.HasPick;
+            MapAddBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && _ed.Mode == Mode.Idle && !groupSel && !editGroup && _ed.SelectedMarking == null && _ed.SelectedDriveway == null && _ed.SelectedManeuver == null && !_ed.HasPick
+                && (!SectionOpen || _ed.PinnedSection != null);   // con il riquadro della sezione no, salvo la puntina: serve a lavorare sugli elementi
             // in navigazione (niente selezionato): anche fotoinserimento e sezione
             MapAddPhotoBtn.IsVisible = MapAddSectionBtn.IsVisible = MapAddBtn.IsVisible && _ed.Selected == null && _ed.SelectedSection == null && !Map3D.IsVisible;
             MapDriveBtn.IsVisible = false;   // segnaletica e ingombri stanno nel riquadro «Aggiungi»
             // in basso a sinistra: che cosa mostrare (sempre, con i dati aperti e la mappa in 2D)
-            ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible && !_ed.Previewing;
+            ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible && !_ed.Previewing && !SectionOpen;
             foreach (var (ic, on) in new[] { (ShowGroupsIcon, Map.ShowGroups), (ShowLabelsIcon, Map.ShowLabels), (ShowSectionsIcon, Map.ShowSections), (ShowPhotosIcon, Map.ShowPhotoIcons) })
                 ic.Data = (Avalonia.Media.Geometry)this.FindResource(on ? "IconEye" : "IconEyeOff")!;
-            ViewToggles.Margin = new Avalonia.Thickness(14, 0, 0, SectionPanel.IsVisible ? 334 : 14);
-            Map.ScaleBarLift = ViewToggles.IsVisible && !SectionPanel.IsVisible ? 46 : 0;
+            Map.ScaleBarLift = ViewToggles.IsVisible ? 46 : 0;
             MapSignBtn.IsVisible = false;
             CreateAreaBtn.IsVisible = hasData && _layersConfirmed && _ed.Mode == Mode.Idle && _ed.HasPick && !groupSel && !editGroup;
             // «Seleziona poligoni esistenti»: dal primo poligono scelto si accende «Conferma (n) poligoni selezionati»
@@ -1114,7 +1114,7 @@ public partial class MainWindow : Window
             RightPanel.HorizontalAlignment = centerAdd ? Avalonia.Layout.HorizontalAlignment.Center : Avalonia.Layout.HorizontalAlignment.Right;
             RightPanel.VerticalAlignment = centerAdd ? Avalonia.Layout.VerticalAlignment.Center : Avalonia.Layout.VerticalAlignment.Stretch;
             RightPanel.Margin = centerAdd ? new Avalonia.Thickness(0, 12, 0, 64) : new Avalonia.Thickness(0, 12, 12, 86);   // sotto: pulsanti e coordinate
-            Map.Covered = new Avalonia.Thickness(LeftSpace, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, OptimizeHost.IsVisible ? OptimizeHost.Bounds.Height + 12 : 64);
+            Map.Covered = new Avalonia.Thickness(LeftSpace, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, OptimizeHost.IsVisible ? OptimizeHost.Bounds.Height + 12 : SectionOpen ? SectionSpace : 64);
             RightPanel.Width = centerAdd && TypeList.IsVisible ? 760 : 360;   // l'elenco di «Aggiungi» ha nomi lunghi
             UpdateState();
             NoteTools.IsVisible = hasData && !_ed.Previewing;

@@ -755,7 +755,8 @@ Il riquadro **Sezioni** (a sinistra) raccoglie le sezioni del progetto.
   ciclabile bidirezionale).
 - **Salva PNG**: salva la sezione come immagine su fondo bianco, con il nome, il disegno (figure e quote) e la
   legenda con numero, nome, tipo e larghezza di ogni elemento, il totale e la distanza tra gli edifici.
-- Il riquadro della sezione si apre sopra i pulsanti in basso a destra (vista, penna, testo).
+- Il riquadro della sezione occupa la parte bassa della finestra, al posto dei pulsanti che stanno lì; *+ Elemento* si nasconde (con la puntina resta). Se la
+  sezione finirebbe sotto il riquadro la mappa si sposta per farla vedere, e alla chiusura torna dov'era.
 - Il nome si cambia nella casella in alto; il cestino elimina la sezione; ✕ (o Esc) la chiude.
 - **Puntina** (in alto a destra, accanto a ✕): tiene aperto il riquadro della sezione anche mentre selezioni o modifichi gli
   elementi, così vedi subito come cambia la sezione (e la verifica delle larghezze). Aprendo un'altra sezione la puntina passa
@@ -1043,8 +1044,8 @@ segnalati. Il rosso non compare nelle stampe e nelle esportazioni.
 ogni tipo con il suo flag, oppure *Nascondi tutti* e poi si riaccendono solo quelli voluti (*Mostra tutti* li rimette).
 Il filtro vale finché il progetto resta aperto; con qualche tipo spento il pulsante diventa verde e dice quanti sono
 nascosti. Come per i gruppi nascosti, gli elementi filtrati non entrano nemmeno nelle esportazioni.
-Etichette e fotoinserimenti si accendono anche dal menu *Visualizza*. Quando si apre una sezione i pulsanti salgono sopra
-il suo riquadro.
+Etichette e fotoinserimenti si accendono anche dal menu *Visualizza*. Quando si apre una sezione il suo riquadro
+prende il posto di questi pulsanti.
 
 **Rotazione**: in basso a destra sulla mappa, accanto ad *Adatta vista*, il pulsante **Ruota** fa comparire al centro della
 mappa un perno fisso e un'asticella con la pallina **N** (il nord del disegno): trascinando la pallina il disegno gira

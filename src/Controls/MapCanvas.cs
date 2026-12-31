@@ -269,6 +269,9 @@ public partial class MapCanvas : Control
         return true;
     }
 
+    /// <summary>Sposta la vista di tanti pixel, con lo stesso ingrandimento.</summary>
+    public void PanBy(double dx, double dy) { var c = ToWorld(new Point(Bounds.Width / 2 + dx, Bounds.Height / 2 + dy)); View = (c.X, c.Y, _s); }
+
     public (double cx, double cy, double s) View { get => (_cx, _cy, _s); set { (_cx, _cy, _s) = value; InvalidateVisual(); ViewChanged?.Invoke(); } }
 
     public void ZoomTo(BBox b)

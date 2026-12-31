@@ -25,6 +25,40 @@ public partial class MainWindow
         { s.Name = SectionNameBox.Text.Trim(); _ed.NotifyAll(); }
     }
 
+    /// <summary>Il riquadro della sezione è aperto: come «Ottimizza» prende la parte bassa della mappa, al posto dei pulsanti.</summary>
+    bool SectionOpen => _ed.ShownSection != null && !PhotoHost.IsVisible && !_ed.Previewing;
+    /// <summary>Altezza della mappa coperta dal riquadro della sezione, con il suo margine.</summary>
+    double SectionSpace => SectionPanel.Height + 12;
+
+    CrossSection? _revealed;
+    (double, double, double)? _secView, _secMoved;   // la vista prima di aprire la sezione e quella scelta per farla vedere
+
+    /// <summary>All'apertura porta la sezione nella parte di mappa libera, se non si vede già tutta; alla chiusura la mappa torna dov'era, se nessuno l'ha spostata.</summary>
+    void RevealSection(CrossSection? sec)
+    {
+        if (ReferenceEquals(sec, _revealed)) return;
+        _revealed = sec;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (!ReferenceEquals(sec, _revealed)) return;
+            bool still = _secMoved is { } m && Map.View == m;
+            if (sec == null) { if (still && _secView is { } v) Map.View = v; _secView = _secMoved = null; return; }
+            if (!still) { _secView = Map.View; _secMoved = null; }
+            var free = new Avalonia.Thickness(LeftSpace + 40, 60, Map.Covered.Right + 40, SectionSpace + 40);
+            var room = new Avalonia.Rect(Map.Bounds.Size).Deflate(free);
+            Avalonia.Point a = Map.ToScreen(sec.A), b = Map.ToScreen(sec.B);
+            if (room.Width < 40 || room.Height < 40 || room.Contains(a) && room.Contains(b)) return;
+            var box = new Avalonia.Rect(a, b).Normalize();
+            if (box.Width > room.Width || box.Height > room.Height) Map.FitPoints(new[] { sec.A, sec.B }, free);
+            else
+            {
+                double dx = Math.Min(0, box.Left - room.Left) + Math.Max(0, box.Right - room.Right), dy = Math.Min(0, box.Top - room.Top) + Math.Max(0, box.Bottom - room.Bottom);
+                Map.PanBy(dx, dy);
+            }
+            _secMoved = Map.View;
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
     void UpdateSections()
     {
         var p = _ed.Project;
@@ -67,12 +101,11 @@ public partial class MainWindow
         // disegno in sezione
         var sec = _ed.ShownSection;
         if (PinSectionBtn.IsChecked != (_ed.PinnedSection != null)) { _secPinLock = true; PinSectionBtn.IsChecked = _ed.PinnedSection != null; _secPinLock = false; }
-        SectionPanel.IsVisible = sec != null && !PhotoHost.IsVisible && !_ed.Previewing;
+        SectionPanel.IsVisible = SectionOpen;
         SectionPanel.Margin = new Avalonia.Thickness(12, 0, RightPanel.IsVisible ? 384 : 12, 12);
-        ViewToggles.Margin = new Avalonia.Thickness(14, 0, 0, SectionPanel.IsVisible ? 334 : 14);
-        Map.ScaleBarLift = ViewToggles.IsVisible && !SectionPanel.IsVisible ? 46 : 0;
         // le coordinate restano visibili sopra il disegno della sezione, se arriva fin lì
         CoordBox.RenderTransform = SectionPanel.IsVisible && !RightPanel.IsVisible ? new Avalonia.Media.TranslateTransform(0, -274) : null;
+        RevealSection(SectionOpen ? sec : null);
         if (sec == null) return;
         if (!SectionNameBox.IsFocused && SectionNameBox.Text != sec.Name) SectionNameBox.Text = sec.Name;
         var r = SectionCalc.Compute(sec, p, _ed.Data);
