@@ -1555,7 +1555,7 @@ public partial class MapCanvas : Control
         double mag = Math.Pow(10, Math.Floor(Math.Log10(target)));
         double len = new[] { 1, 2, 5, 10 }.Select(k => k * mag).Last(v => v <= target * 1.0001);
         double px = len * _s;
-        var o = new Point(16 + Covered.Left, Bounds.Height - 22 - ScaleBarLift);
+        var o = new Point(16, Bounds.Height - 22 - ScaleBarLift);
         if (HasWebLayers && !Print) ctx.DrawRectangle(ScaleBg, null, new Rect(o.X - 8, o.Y - 12, px + 64, 22), 4, 4);   // leggibile sopra le foto
         var pen = new Pen(TextBrush, 2);
         ctx.DrawLine(pen, o, o + new Vector(px, 0));

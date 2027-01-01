@@ -78,7 +78,7 @@ In alto ci sono i menu: **File** (Nuovo progetto, Apri progetto, Progetti recent
 **Esporta** (DXF, 3D, CSV, PDF) e **Visualizza** (*Etichette con i nomi degli elementi*
 sulla mappa, attive o no; DXF con o senza contesto, con o senza etichette). Il riquadro con la **cornice verde** è quello su cui agire adesso (stessi colori e stessa
 guida di SpeedVision). Sul bordo sinistro della mappa ci sono cinque linguette: **Gruppi (n) · Foto ins. (n) · Sezioni (n) · Elementi (n) ·
-Livelli (n)** (tra parentesi quante voci ci sono). Ognuna apre in basso, sopra la mappa, un riquadro con il solo suo contenuto, al posto dei pulsanti che stanno lì;
+Livelli (n)** (tra parentesi quante voci ci sono). Ognuna apre accanto a sé, sopra la mappa, un riquadro verticale con il solo suo contenuto; la mappa resta ferma e i pulsanti in basso restano in vista. Il riquadro
 si chiude con ✕, Esc o un altro clic sulla linguetta, e quando si apre una sezione o si comincia a disegnare. Finché i livelli non sono confermati il loro riquadro resta aperto. I riquadri per
 aggiungere o modificare un elemento compaiono a destra, sopra la mappa, solo quando servono: la mappa
 resta sempre a tutta larghezza. La scelta del tipo e della modalità di *+ Elemento* si apre al centro; quando si
@@ -110,7 +110,7 @@ e gli strumenti penna e testo.
    progetto salvato i livelli sono già impostati e il loro riquadro resta chiuso (*Modifica* lo riapre).
 2. **Livelli** – aperta una mappa, al centro compare il riepilogo dei **livelli riconosciuti** dal nome (es. «Livelli
    riconosciuti (2/10)»: *Muri abitazioni (2)*, *Marciapiedi (1)*…, con muri, edifici 3D, marciapiedi, muretti e alberi).
-   **Prosegui** (verde) li conferma così e si comincia a disegnare; **Modifica** apre in basso l'elenco dei livelli. Lì, per ogni livello, sotto al nome, scegli il ruolo (*Muri abitazioni*, *Marciapiedi*,
+   **Prosegui** (verde) li conferma così e si comincia a disegnare; **Modifica** apre a sinistra l'elenco dei livelli. Lì, per ogni livello, sotto al nome, scegli il ruolo (*Muri abitazioni*, *Marciapiedi*,
    *Sfondo*, *Edifici 3D*, *Muretti e recinzioni* o *Nascosto*; il programma lo propone dal nome). Accanto al ruolo due
    interruttori (verdi se accesi, grigi se spenti): l'**occhio** per vedere o no il livello sulla mappa (un livello non
    visibile conserva il suo ruolo, per esempio per il 3D, ma **non serve per l'aggancio**: la sua calamita diventa grigia e

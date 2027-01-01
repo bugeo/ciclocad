@@ -88,7 +88,7 @@
       </Canvas>
       <!-- riquadri e pulsanti: sopra la mappa -->
       <Panel x:Name="MapOverlay">
-      <!-- cinque linguette sul bordo della mappa: ognuna apre in basso il riquadro con il suo contenuto -->
+      <!-- cinque linguette sul bordo della mappa: ognuna apre accanto a sé il riquadro con il suo contenuto -->
       <StackPanel x:Name="LeftRail" HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="6" Margin="0,14,0,0" IsVisible="False">
         <Button x:Name="RailTab0" Classes="rail" Tag="0">
           <StackPanel Spacing="1">
@@ -416,7 +416,7 @@
         </StackPanel>
       </Button>
       </StackPanel>
-      <!-- mappa appena aperta: i livelli riconosciuti; «Modifica» apre in basso l'elenco dei livelli -->
+      <!-- mappa appena aperta: i livelli riconosciuti; «Modifica» apre a sinistra l'elenco dei livelli -->
       <Border x:Name="LayersFoundCard" Classes="card active" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
               Width="380" Background="#FF262B33" Padding="24,20" BoxShadow="0 8 30 0 #40000000">
         <StackPanel Spacing="12">
@@ -1151,77 +1151,82 @@
       </Border>
 
       <!-- fotoinserimento aperto: occupa esattamente l'area della mappa -->
-      <!-- riquadro di una linguetta laterale (gruppi, fotoinserimenti, sezioni, elementi o livelli): in basso, la mappa si vede sopra -->
-      <Border x:Name="LeftBox" Classes="floating" VerticalAlignment="Bottom" MinHeight="110" MaxHeight="310" Margin="12,0,12,12" IsVisible="False">
+      <!-- riquadro di una linguetta laterale (gruppi, fotoinserimenti, sezioni, elementi o livelli): in verticale accanto alle linguette, sopra la mappa -->
+      <Border x:Name="LeftBox" Classes="floating" HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="300" Margin="78,14,0,112" IsVisible="False">
         <Border x:Name="LeftBoxCard" Classes="card" Margin="0" Padding="14,12">
           <Panel>
           <DockPanel x:Name="GroupsBox" IsVisible="False">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,44,10">
-              <TextBlock Classes="sectionTitle" Text="Gruppi" VerticalAlignment="Center" />
-              <TextBox x:Name="GroupSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" VerticalAlignment="Center" Width="240" />
-              <Button x:Name="NewGroupBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Nuovo gruppo (l'elemento selezionato ci entra)">
+            <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
+              <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,40,0">
+                <TextBlock Classes="sectionTitle" Text="Gruppi" VerticalAlignment="Center" />
+                <Button x:Name="NewGroupBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Nuovo gruppo (l'elemento selezionato ci entra)">
                       <StackPanel Orientation="Horizontal" Spacing="5">
                         <TextBlock Text="+" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Text="Nuovo" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
+              </StackPanel>
+              <TextBox x:Name="GroupSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
             
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <StackPanel x:Name="GroupList" Spacing="2" MaxWidth="620" HorizontalAlignment="Left" MinWidth="420" />
+              <StackPanel x:Name="GroupList" Spacing="2" />
             </ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="PhotosBox" IsVisible="False">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,44,10">
-              <TextBlock Classes="sectionTitle" Text="Fotoinserimenti" VerticalAlignment="Center" />
-              <TextBox x:Name="PhotoSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" VerticalAlignment="Center" Width="240" />
-              <Button x:Name="NewPhotoBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Nuovo fotoinserimento: scegli la foto">
+            <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
+              <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,40,0">
+                <TextBlock Classes="sectionTitle" Text="Fotoinserimenti" VerticalAlignment="Center" />
+                <Button x:Name="NewPhotoBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Nuovo fotoinserimento: scegli la foto">
                       <StackPanel Orientation="Horizontal" Spacing="5">
                         <TextBlock Text="+" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Text="Nuovo" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
+              </StackPanel>
+              <TextBox x:Name="PhotoSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
             <TextBlock x:Name="NoPhotoText" DockPanel.Dock="Top" Classes="note" Text="Nessun fotoinserimento. Premi «Nuovo» e scegli una foto della via." />
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <WrapPanel x:Name="PhotoList" ItemWidth="340" />
+              <StackPanel x:Name="PhotoList" />
             </ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="SectionsBox" IsVisible="False">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,44,10">
-              <TextBlock Classes="sectionTitle" Text="Sezioni" VerticalAlignment="Center" />
-              <TextBox x:Name="SectionSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" VerticalAlignment="Center" Width="240" />
-              <Button x:Name="NewSectionBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Nuova sezione: clic sul punto A e sul punto B sulla mappa">
+            <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
+              <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,40,0">
+                <TextBlock Classes="sectionTitle" Text="Sezioni" VerticalAlignment="Center" />
+                <Button x:Name="NewSectionBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Nuova sezione: clic sul punto A e sul punto B sulla mappa">
                       <StackPanel Orientation="Horizontal" Spacing="5">
                         <TextBlock Text="+" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Text="Nuova" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
+              </StackPanel>
+              <TextBox x:Name="SectionSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
             <TextBlock x:Name="NoSectionText" DockPanel.Dock="Top" Classes="note" Text="Nessuna sezione. Premi «+ Nuova» e clicca due punti A e B sulla mappa, da un lato all'altro della strada." />
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <WrapPanel x:Name="SectionList" ItemWidth="300" />
+              <StackPanel x:Name="SectionList" />
             </ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="ElementsBox" IsVisible="False">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,44,10">
-              <TextBlock Classes="sectionTitle" Text="Elementi" VerticalAlignment="Center" />
-              <TextBox x:Name="ElemSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" VerticalAlignment="Center" Width="240" />
-              <Button x:Name="NewElemListBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Aggiungi un nuovo elemento">
+            <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
+              <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,40,0">
+                <TextBlock Classes="sectionTitle" Text="Elementi" VerticalAlignment="Center" />
+                <Button x:Name="NewElemListBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Aggiungi un nuovo elemento">
                       <StackPanel Orientation="Horizontal" Spacing="5">
                         <TextBlock Text="+" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Text="Nuovo" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
+              </StackPanel>
+              <TextBox x:Name="ElemSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
             <TextBlock x:Name="NoElemText" DockPanel.Dock="Top" Classes="note" Text="Nessun elemento. Premi «+ Nuovo» (o «+ Elemento» in alto sulla mappa) per disegnare il primo." />
             <ListBox x:Name="ElementsList" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemsPanel>
-                      <ItemsPanelTemplate><WrapPanel ItemWidth="300" /></ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
                     <ListBox.ItemTemplate>
                       <DataTemplate x:DataType="local:ElementRow">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,0,16,0">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" >
                           <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Swatch}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding Area}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" FontFeatures="+tnum" VerticalAlignment="Center" />
@@ -1243,7 +1248,7 @@
               <TextBlock x:Name="FileText" Classes="note" Foreground="{StaticResource TextPrimary}" />
               <TextBlock x:Name="CrsText" Classes="note" />
               <TextBlock x:Name="LayersSummary" Classes="note" IsVisible="False" />
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Spacing="8">
               <StackPanel x:Name="HideRow" Orientation="Horizontal" Spacing="8" IsVisible="False">
                 <ToggleButton x:Name="HideFeaturesBtn" FontSize="12" Padding="12,5"
                               ToolTip.Tip="Nascondi singoli oggetti dei livelli (un albero, un edificio…): clic sulla mappa per nasconderli o rimetterli">
@@ -1268,12 +1273,9 @@
                 <Button x:Name="ConfirmLayersBtn" DockPanel.Dock="Bottom" Classes="primary" HorizontalAlignment="Right" Content="Conferma i livelli" Margin="0,8,0,0" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <ItemsControl x:Name="LayersList">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><WrapPanel ItemWidth="320" /></ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="io:GpkgLayer">
-                      <Border Classes="inset" Classes.special="{Binding Special}" Margin="0,0,8,8">
+                      <Border Classes="inset" Classes.special="{Binding Special}" Margin="0,0,0,8">
                         <StackPanel Spacing="6">
                           <StackPanel>
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource TextPrimary}" />

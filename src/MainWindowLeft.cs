@@ -4,8 +4,8 @@ using Avalonia.Controls;
 namespace CicloCAD;
 
 /// <summary>
-/// Linguette sul bordo sinistro della mappa: ognuna apre in basso un riquadro con il solo suo contenuto, come quelli di «Ottimizza» e della
-/// sezione. Il riquadro si chiude con ✕, Esc o un altro clic sulla linguetta, e lascia il posto alle sezioni e al disegno.
+/// Linguette sul bordo sinistro della mappa: ognuna apre accanto a sé un riquadro verticale con il solo suo contenuto, sopra la mappa, che resta
+/// ferma. Il riquadro si chiude con ✕, Esc o un altro clic sulla linguetta, e lascia il posto alle sezioni e al disegno.
 /// </summary>
 public partial class MainWindow
 {
@@ -17,7 +17,9 @@ public partial class MainWindow
     bool LeftBoxOpen => LeftShown && !ShowLayersFoundCard && (!_layersConfirmed || _leftBox >= 0);
 
     /// <summary>Altezza della mappa coperta in basso da un riquadro, o dai pulsanti.</summary>
-    double BottomSpace => OptimizeHost.IsVisible ? OptimizeHost.Bounds.Height + 12 : SectionOpen ? SectionSpace : LeftBoxOpen ? LeftBox.Bounds.Height + 12 : 64;
+    double BottomSpace => OptimizeHost.IsVisible ? OptimizeHost.Bounds.Height + 12 : SectionOpen ? SectionSpace : 64;
+    /// <summary>Larghezza della mappa coperta a sinistra dalle linguette e dal riquadro aperto.</summary>
+    double LeftSpace => LeftBoxOpen ? LeftBox.Margin.Left + LeftBox.Width : 0;
 
     Button[] RailTabs => new[] { RailTab0, RailTab1, RailTab2, RailTab3, RailTab4 };
 
@@ -27,16 +29,11 @@ public partial class MainWindow
             b.Click += (_, _) => { int t = int.Parse((string)b.Tag!); if (_leftBox == t) CloseLeftBox(); else OpenLeftBox(t); };
         LeftBoxClose.Click += (_, _) => CloseLeftBox();
         LeftBox.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Escape && _leftBox >= 0) { CloseLeftBox(); e.Handled = true; } };   // anche dalla casella di ricerca
-        LeftBox.SizeChanged += (_, _) =>
-        {
-            Map.Covered = new Thickness(0, Map.Covered.Top, Map.Covered.Right, BottomSpace);
-            LiftCoords();
-        };
     }
 
     void OpenLeftBox(int tab)
     {
-        // un riquadro in basso alla volta
+        // un riquadro alla volta
         if (_ed.ShownSection != null) { _ed.PinnedSection = null; _ed.SelectSection(null); }
         _addOpen = false; _leftBox = tab;
         UpdatePanels();
@@ -59,8 +56,9 @@ public partial class MainWindow
     {
         int tab = _layersConfirmed ? _leftBox : 4;
         LeftBox.IsVisible = LeftBoxOpen;
-        LeftBox.Margin = new Thickness(12, 0, RightPanel.IsVisible ? 384 : 12, 12);
-        LeftBox.MaxHeight = _layersConfirmed ? 310 : Math.Max(310, Map.Bounds.Height * 0.55);   // scegliendo i ruoli serve più posto
+        // accanto alle linguette; sotto restano in vista i pulsanti e la scala. Scegliendo i ruoli le linguette non ci sono ancora
+        LeftBox.Margin = _layersConfirmed ? new Thickness(78, 14, 0, 112) : new Thickness(12, 14, 0, 60);
+        LeftBox.Width = _layersConfirmed ? 300 : 360;
         LeftBoxClose.IsVisible = _layersConfirmed;
         SetActive(LeftBoxCard, !_layersConfirmed);
         var boxes = new Control[] { GroupsBox, PhotosBox, SectionsBox, ElementsBox, LayersCard };
@@ -68,7 +66,7 @@ public partial class MainWindow
         LeftRail.IsVisible = LeftShown && _layersConfirmed;
     }
 
-    /// <summary>Le coordinate restano visibili sopra il riquadro in basso, se arriva fin lì.</summary>
+    /// <summary>Le coordinate restano visibili sopra il riquadro della sezione, se arriva fin lì.</summary>
     void LiftCoords() =>
-        CoordBox.RenderTransform = (SectionOpen || LeftBoxOpen) && !RightPanel.IsVisible ? new Avalonia.Media.TranslateTransform(0, 48 - BottomSpace) : null;
+        CoordBox.RenderTransform = SectionOpen && !RightPanel.IsVisible ? new Avalonia.Media.TranslateTransform(0, 48 - BottomSpace) : null;
 }

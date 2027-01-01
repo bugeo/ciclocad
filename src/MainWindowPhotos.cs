@@ -139,6 +139,6 @@ public partial class MainWindow
             foreach (var sc in _ed.Project.Sections) { yield return sc.A; yield return sc.B; }
         }
         double right = RightPanel.IsVisible ? RightPanel.Bounds.Width + 24 : 16;
-        if (!Map.FitPoints(Pts(), new Avalonia.Thickness(16, 64, right, BottomSpace))) Map.ZoomTo(_ed.Extent());
+        if (!Map.FitPoints(Pts(), new Avalonia.Thickness(LeftSpace + 16, 64, right, BottomSpace))) Map.ZoomTo(_ed.Extent());
     }
 }

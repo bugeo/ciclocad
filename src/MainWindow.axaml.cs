@@ -940,7 +940,7 @@ public partial class MainWindow : Window
             MapAddPhotoBtn.IsVisible = MapAddSectionBtn.IsVisible = MapAddBtn.IsVisible && _ed.Selected == null && _ed.SelectedSection == null && !Map3D.IsVisible;
             MapDriveBtn.IsVisible = false;   // segnaletica e ingombri stanno nel riquadro «Aggiungi»
             // in basso a sinistra: che cosa mostrare (sempre, con i dati aperti e la mappa in 2D)
-            ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible && !_ed.Previewing && !SectionOpen && !LeftBoxOpen;
+            ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible && !_ed.Previewing && !SectionOpen;
             foreach (var (ic, on) in new[] { (ShowGroupsIcon, Map.ShowGroups), (ShowLabelsIcon, Map.ShowLabels), (ShowSectionsIcon, Map.ShowSections), (ShowPhotosIcon, Map.ShowPhotoIcons) })
                 ic.Data = (Avalonia.Media.Geometry)this.FindResource(on ? "IconEye" : "IconEyeOff")!;
             Map.ScaleBarLift = ViewToggles.IsVisible ? 46 : 0;
@@ -1017,7 +1017,7 @@ public partial class MainWindow : Window
                                      + (hidden > 0 ? $" · {hidden} non visibili sulla mappa" : "") + ".";
             }
             if (hasData && !_layersConfirmed && _ed.Mode == Mode.Idle && !_ed.Message.StartsWith("Modifica ruoli"))
-                StatusText.Text = "Controlla i livelli in basso (ruolo e visibilità) e premi «Conferma i livelli».";
+                StatusText.Text = "Controlla i livelli a sinistra (ruolo e visibilità) e premi «Conferma i livelli».";
 
             // Disegno della linea
             DrawPanel.IsVisible = _ed.Mode == Mode.Trace;
@@ -1108,15 +1108,15 @@ public partial class MainWindow : Window
             RightPanel.VerticalAlignment = centerAdd ? Avalonia.Layout.VerticalAlignment.Center : Avalonia.Layout.VerticalAlignment.Stretch;
             RightPanel.Margin = centerAdd ? new Avalonia.Thickness(0, 12, 0, 64) : new Avalonia.Thickness(0, 12, 12, 86);   // sotto: pulsanti e coordinate
             ApplyLeftBox();
-            Map.Covered = new Avalonia.Thickness(0, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, BottomSpace);
+            Map.Covered = new Avalonia.Thickness(LeftSpace, 56, RightPanel.IsVisible && !centerAdd ? 372 : 0, BottomSpace);
             RightPanel.Width = centerAdd && TypeList.IsVisible ? 760 : 360;   // l'elenco di «Aggiungi» ha nomi lunghi
             UpdateState();
             NoteTools.IsVisible = hasData && !_ed.Previewing;
             PenBtn.IsVisible = TextBtn.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible;
-            // i pulsanti in basso a destra restano fermi (il riquadro di destra si ferma sopra di loro) e lasciano il posto ai riquadri in basso
-            bool under = SectionOpen || LeftBoxOpen; NoteRow.Opacity = under ? 0 : 1; NoteRow.IsHitTestVisible = !under;
+            // i pulsanti in basso a destra restano fermi (il riquadro di destra si ferma sopra di loro) e lasciano il posto al riquadro della sezione
+            bool under = SectionOpen; NoteRow.Opacity = under ? 0 : 1; NoteRow.IsHitTestVisible = !under;
             RightHintText.Text = !hasData ? "Apri un progetto o dei dati per iniziare."
-                : !_layersConfirmed ? "Conferma i livelli in basso: poi qui potrai aggiungere e modificare gli elementi."
+                : !_layersConfirmed ? "Conferma i livelli a sinistra: poi qui potrai aggiungere e modificare gli elementi."
                 : "Nessun elemento selezionato. Clicca un elemento sulla mappa o nell'elenco Elementi per modificarlo, oppure premi «+ Elemento».";
             // sulle linguette, il numero di voci
             LCntGroups.Text = $"({p.Groups.Count})";
