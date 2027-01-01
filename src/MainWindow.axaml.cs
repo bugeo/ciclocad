@@ -517,6 +517,7 @@ public partial class MainWindow : Window
                 if (_startOverlay) { CloseStartOverlay(); e.Handled = true; break; }
                 if (OrthoBtn.IsChecked == true) { OrthoBtn.IsChecked = false; e.Handled = true; break; }
                 if (WmsBtn.IsChecked == true) { WmsBtn.IsChecked = false; e.Handled = true; break; }
+                if (BeginOpen) { CloseBegin(); e.Handled = true; break; }
                 if (RotateBtn.IsChecked == true) { RotateBtn.IsChecked = false; e.Handled = true; break; }
                 if (_ed.PickType != null && _ed.Mode == Mode.Idle) { _ed.StopPickFor(); _kind = 0; UpdatePanels(); e.Handled = true; break; }
                 if (_ed.Mode is Mode.PlaceMarking or Mode.PlaceDriveway or Mode.PlaceManeuver or Mode.PlacePoint or Mode.HideFeatures) { _ed.CancelDraft(); Map.InvalidateBackground(); e.Handled = true; break; }
@@ -936,6 +937,9 @@ public partial class MainWindow : Window
             UndoPointBtn.IsVisible = _ed.Mode == Mode.Trace && _ed.TracePts.Count > 0 || _ed.CanDrawUndo;
             MapAddBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && _ed.Mode == Mode.Idle && !groupSel && !editGroup && _ed.SelectedMarking == null && _ed.SelectedDriveway == null && _ed.SelectedManeuver == null && !_ed.HasPick
                 && (!SectionOpen || _ed.PinnedSection != null);   // con il riquadro della sezione no, salvo la puntina: serve a lavorare sugli elementi
+            // progetto ancora senza elementi: un solo pulsante, «Inizia a disegnare»
+            MapBeginBtn.IsVisible = MapAddBtn.IsVisible && p.Elements.Count == 0;
+            if (MapBeginBtn.IsVisible) MapAddBtn.IsVisible = false;
             // in navigazione (niente selezionato): anche lo stack
             MapAddStackBtn.IsVisible = MapAddBtn.IsVisible && _ed.Selected == null && _ed.SelectedSection == null && !Map3D.IsVisible;
             MapDriveBtn.IsVisible = false;   // segnaletica e ingombri stanno nel riquadro «Aggiungi»

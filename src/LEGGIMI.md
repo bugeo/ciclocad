@@ -119,11 +119,11 @@ e gli strumenti penna e testo.
    si vede ma non attira i punti. È accesa per tutti i livelli tranne gli *Edifici 3D* (i volumi dividono gli edifici con
    linee interne) e cambia da sola con il ruolo, finché non la tocchi. Premi
    **Conferma i livelli**: il riquadro si chiude in una riga di riepilogo (con *Modifica* per riaprirlo) e in alto sulla
-   mappa compare **+ Elemento**. Ruoli, visibilità e aggancio si salvano nel progetto.
-   **Inizio**: finché nel progetto non c'è ancora niente (né elementi, né segnaletica, ingombri, sezioni, foto o note), al posto della navigazione
-   un riquadro al centro chiede *Scegli come iniziare a progettare*, con una piccola animazione per ognuno dei due modi: **Disegno libero** (*Disegna il
-   tuo primo elemento* è come **+ Elemento**) e **Disegno a stack** (*Crea il primo stack* è come **+ Elemento** › *Stack*: resta da scegliere
-   se regolare o irregolare). I due modi si possono mescolare. ✕ chiude il riquadro e lascia la mappa libera; si fa da parte anche aprendo una linguetta, il 3D o la penna.
+   mappa compare **Inizia a disegnare**. Ruoli, visibilità e aggancio si salvano nel progetto.
+   **Inizia a disegnare**: finché nel progetto non c'è nessun elemento, al posto di *+ Elemento* e *+ Stack* c'è questo solo pulsante verde. Apre al centro
+   il riquadro *Scegli come iniziare a progettare*, con una piccola animazione per ognuno dei due modi: **Disegno libero** (*Disegna il
+   tuo primo elemento* è come **+ Elemento**) e **Disegno a stack** (*Crea il primo stack* è come **+ Stack**: resta da scegliere
+   se regolare o irregolare). I due modi si possono mescolare. Si chiude con ✕ o Esc. Dal primo elemento o stack in poi ci sono **+ Elemento** e **+ Stack**.
    *Muretti e recinzioni* (proposto per i livelli DBGT MN_MAU e MU_SOS, e per i nomi con «recinz», «muret»,
    «sostegn»): nel 3D diventano muri alti quanto dice l'attributo dell'altezza, altrimenti 1,5 m; quelli disegnati come
    linee diventano muri spessi 25 cm. Sulla mappa si vedono come lo sfondo; la *Manovra mezzo* li considera ostacoli.
