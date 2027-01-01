@@ -1295,7 +1295,6 @@ public partial class MainWindow : Window
         Map.IsHitTestVisible = !on;
         View3DBtn.Content = on ? "2D" : "3D";
         UpdateState();
-        ToolTip.SetTip(View3DBtn, on ? "Torna alla mappa 2D" : "Vista 3D della mappa");
         View3DBtn.Classes.Set("accent", on);
         _ed.Message = on ? "Vista 3D: trascina per ruotare, tasto destro per spostare, rotella per avvicinare. «Nascondi automaticamente edifici» toglie quelli davanti al progetto." : "";
         _ed.NotifyAll();

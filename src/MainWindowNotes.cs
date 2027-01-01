@@ -92,7 +92,6 @@ public partial class MainWindow
             var b = new Button { Width = 28, Height = 28, Padding = new Avalonia.Thickness(0), Content = content,
                 HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 Background = on ? new SolidColorBrush(Color.Parse("#FF3A414C")) : Brushes.Transparent, BorderThickness = new Avalonia.Thickness(on ? 1.5 : 0), BorderBrush = (IBrush)this.FindResource("AccentBrush")! };
-            ToolTip.SetTip(b, text ? $"Testo {sz:0} px" : $"Tratto {sz:0} px");
             b.Click += (_, _) =>
             {
                 if (text) { Map.TextSize = s; if (NoteTextBox.IsVisible) NoteTextBox.FontSize = s; } else Map.PenSize = s;

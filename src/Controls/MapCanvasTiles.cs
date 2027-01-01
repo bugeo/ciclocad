@@ -67,6 +67,7 @@ public partial class MapCanvas
     {
         if (Print || !HasWebLayers) return;
         var text = WebBase.Credits();
+        if (OsmOn && OsmError is { } err) text = "OpenStreetMap: " + err + (text.Length > 0 ? "  ·  " + text : "");   // perché la mappa non si vede
         if (text.Length == 0) return;
         var ft = new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
             new Typeface("Segoe UI, Inter, sans-serif"), 11, CreditInk);

@@ -244,25 +244,25 @@
       </StackPanel>
       <!-- in basso a sinistra: che cosa mostrare sulla mappa -->
       <StackPanel x:Name="ViewToggles" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,14" IsVisible="False">
-        <Button x:Name="ShowGroupsBtn" Classes="mapbtn" MinHeight="36" VerticalContentAlignment="Center" ToolTip.Tip="Bordi colorati degli elementi dei gruppi (spegnendolo si annulla anche la scelta di un singolo gruppo)">
+        <Button x:Name="ShowGroupsBtn" Classes="mapbtn" MinHeight="36" VerticalContentAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon x:Name="ShowGroupsIcon" Data="{StaticResource IconEye}" Width="15" Height="15" />
             <TextBlock Text="Gruppi" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <Button x:Name="ShowLabelsBtn" Classes="mapbtn" MinHeight="36" VerticalContentAlignment="Center" ToolTip.Tip="Etichette con i nomi degli elementi e dei fotoinserimenti">
+        <Button x:Name="ShowLabelsBtn" Classes="mapbtn" MinHeight="36" VerticalContentAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon x:Name="ShowLabelsIcon" Data="{StaticResource IconEye}" Width="15" Height="15" />
             <TextBlock Text="Etichette" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <Button x:Name="ShowSectionsBtn" Classes="mapbtn" MinHeight="36" VerticalContentAlignment="Center" ToolTip.Tip="Linee delle sezioni stradali (quella aperta resta visibile)">
+        <Button x:Name="ShowSectionsBtn" Classes="mapbtn" MinHeight="36" VerticalContentAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon x:Name="ShowSectionsIcon" Data="{StaticResource IconEye}" Width="15" Height="15" />
             <TextBlock Text="Sezioni" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
-        <Button x:Name="ShowPhotosBtn" Classes="mapbtn" MinHeight="36" VerticalContentAlignment="Center" ToolTip.Tip="Icone dei fotoinserimenti con la direzione della fotocamera">
+        <Button x:Name="ShowPhotosBtn" Classes="mapbtn" MinHeight="36" VerticalContentAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <PathIcon x:Name="ShowPhotosIcon" Data="{StaticResource IconEye}" Width="15" Height="15" />
             <TextBlock Text="Foto ins." VerticalAlignment="Center" />
@@ -1011,7 +1011,7 @@
             <Border Width="1" Background="{StaticResource CardBorder}" />
             <StackPanel x:Name="NoteSizes" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" />
             <Border Width="1" Background="{StaticResource CardBorder}" />
-            <ToggleButton x:Name="EraserBtn" Classes="maptool" MinHeight="28" MinWidth="32" Padding="7,5" ToolTip.Tip="Gomma: clic su un disegno o un testo per cancellarlo">
+            <ToggleButton x:Name="EraserBtn" Classes="maptool" MinHeight="28" MinWidth="32" Padding="7,5">
               <PathIcon Data="{StaticResource IconEraser}" Width="15" Height="15" />
             </ToggleButton>
           </StackPanel>
@@ -1079,31 +1079,30 @@
         <StackPanel x:Name="NoteRow" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
           <!-- vista: adatta e ruota -->
           <StackPanel x:Name="ViewBtns" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
-            <ToggleButton x:Name="OsmBtn" MinHeight="36" MinWidth="52" Padding="10,7" Classes="maptool" Content="OSM" FontSize="13" FontWeight="SemiBold" VerticalContentAlignment="Center" ToolTip.Tip="Mappa OpenStreetMap sotto il disegno: clic per accenderla o spegnerla" />
-            <ToggleButton x:Name="OrthoBtn" MinHeight="36" MinWidth="46" Padding="10,7" Classes="maptool" ToolTip.Tip="Ortofoto: scegli le foto aeree da mostrare sotto il disegno, o incolla il link di un servizio WMS">
+            <ToggleButton x:Name="OsmBtn" MinHeight="36" MinWidth="52" Padding="10,7" Classes="maptool" Content="OSM" FontSize="13" FontWeight="SemiBold" VerticalContentAlignment="Center" />
+            <ToggleButton x:Name="OrthoBtn" MinHeight="36" MinWidth="46" Padding="10,7" Classes="maptool">
               <Panel>
                 <PathIcon Data="{StaticResource IconSatellite}" Width="18" Height="18" />
                 <Ellipse x:Name="OrthoDot" Width="7" Height="7" Fill="{StaticResource OkBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-6,0" IsVisible="False" />
               </Panel>
             </ToggleButton>
-            <ToggleButton x:Name="WmsBtn" MinHeight="36" MinWidth="56" Padding="10,7" Classes="maptool" FontSize="13" FontWeight="SemiBold" VerticalContentAlignment="Center"
-                          ToolTip.Tip="Servizi WMS: catasto, carte tecniche e dati delle Regioni sopra la mappa, o il link di un servizio">
+            <ToggleButton x:Name="WmsBtn" MinHeight="36" MinWidth="56" Padding="10,7" Classes="maptool" FontSize="13" FontWeight="SemiBold" VerticalContentAlignment="Center">
               <Panel>
                 <TextBlock Text="WMS" VerticalAlignment="Center" />
                 <Ellipse x:Name="WmsDot" Width="7" Height="7" Fill="{StaticResource OkBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-8,0" IsVisible="False" />
               </Panel>
             </ToggleButton>
-            <Button x:Name="View3DBtn" MinHeight="36" MinWidth="46" VerticalContentAlignment="Center" Content="3D" FontWeight="SemiBold" Classes="mapbtn" ToolTip.Tip="Vista 3D della mappa" />
-            <Button x:Name="VrBtn" MinHeight="36" MinWidth="46" VerticalContentAlignment="Center" Content="VR" FontWeight="SemiBold" Classes="mapbtn" ToolTip.Tip="Visore VR (Meta Quest): il progetto nel browser del visore, via Wi-Fi" />
+            <Button x:Name="View3DBtn" MinHeight="36" MinWidth="46" VerticalContentAlignment="Center" Content="3D" FontWeight="SemiBold" Classes="mapbtn" />
+            <Button x:Name="VrBtn" MinHeight="36" MinWidth="46" VerticalContentAlignment="Center" Content="VR" FontWeight="SemiBold" Classes="mapbtn" />
             <Button x:Name="ZoomBtn" MinHeight="36" VerticalContentAlignment="Center" Content="⤢  Adatta vista" Classes="mapbtn" />
-            <ToggleButton x:Name="RotateBtn" MinHeight="36" Padding="12,7" Classes="maptool" Content="⟲  Ruota" FontSize="13" VerticalContentAlignment="Center" ToolTip.Tip="Al centro della mappa compaiono un perno e un'asticella: trascina la pallina «N» per ruotare il disegno" />
-            <Button x:Name="RotResetBtn" MinHeight="36" VerticalContentAlignment="Center" Classes="mapbtn" IsVisible="False" ToolTip.Tip="Torna con il nord in alto" />
+            <ToggleButton x:Name="RotateBtn" MinHeight="36" Padding="12,7" Classes="maptool" Content="⟲  Ruota" FontSize="13" VerticalContentAlignment="Center" />
+            <Button x:Name="RotResetBtn" MinHeight="36" VerticalContentAlignment="Center" Classes="mapbtn" IsVisible="False" />
           </StackPanel>
           <Border Width="6" />
-          <ToggleButton x:Name="PenBtn" Classes="maptool" Padding="10,7" ToolTip.Tip="Penna: disegna a mano libera sulla mappa">
+          <ToggleButton x:Name="PenBtn" Classes="maptool" Padding="10,7">
             <PathIcon Data="{StaticResource IconPencil}" Width="16" Height="16" />
           </ToggleButton>
-          <ToggleButton x:Name="TextBtn" Classes="maptool" Padding="10,5" ToolTip.Tip="Testo: clic sulla mappa per scrivere una nota">
+          <ToggleButton x:Name="TextBtn" Classes="maptool" Padding="10,5">
             <TextBlock Text="T" FontSize="16" FontWeight="Bold" FontFamily="Georgia, serif" />
           </ToggleButton>
         </StackPanel>

@@ -27,7 +27,7 @@ public partial class MainWindow
         {
             Map.OsmOn = _settings.OsmOn = OsmBtn.IsChecked == true;
             _settings.Save();
-            UpdateOsmTip();
+            Map.InvalidateVisual();
         };
         OrthoBtn.IsCheckedChanged += (_, _) =>
         {
@@ -47,7 +47,7 @@ public partial class MainWindow
         };
         OrthoAddBtn.Click += (_, _) => AddOrthoLink();
         OrthoLinkBox.KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Enter) { AddOrthoLink(); e.Handled = true; } };
-        WebBase.StatusChanged += () => { if (OrthoPanel.IsVisible) BuildOrthoList(); UpdateOsmTip(); };
+        WebBase.StatusChanged += () => { if (OrthoPanel.IsVisible) BuildOrthoList(); Map.InvalidateVisual(); };
         ApplyOrtho();
     }
 
@@ -59,13 +59,6 @@ public partial class MainWindow
         foreach (var s in _orthoAll) { s.Layer = null; s.Error = null; }
         ApplyOrtho();
         if (OrthoPanel.IsVisible) BuildOrthoList();
-    }
-
-    void UpdateOsmTip()
-    {
-        ToolTip.SetTip(OsmBtn, Map.OsmError is { } e && Map.OsmOn
-            ? "OpenStreetMap: " + e
-            : "Mappa OpenStreetMap sotto il disegno: clic per accenderla o spegnerla");
     }
 
     (double lat, double lon)? ProjectLatLon()
