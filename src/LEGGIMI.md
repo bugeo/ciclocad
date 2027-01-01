@@ -322,7 +322,8 @@ e gli strumenti penna e testo.
 
    - *Strada* (gruppo *Stradale*): la via intera, da un fronte all'altro, che **contiene gli altri elementi**. Si disegna
      come la carreggiata (tracciato regolare, tracciato irregolare o poligono; predefinita 12 m) e **sta sotto a tutto**: sulla mappa è
-     una campitura leggera con il bordo tratteggiato. Nella scheda **Opzioni** ha le **Caratteristiche della strada**:
+     una campitura leggera con il bordo tratteggiato e, fuori dai due bordi, una **fascia spessa** come quella degli stack (nel poligono lungo tutto il contorno): un
+     clic lì seleziona la strada anche quando è piena di elementi, un doppio clic ne modifica la linea. Nella scheda **Opzioni** ha le **Caratteristiche della strada**:
      tipo (Codice della strada, art. 2), limite di velocità, senso unico, passaggio del bus, ZTL. Le **sezioni** che stanno
      dentro una strada usano queste caratteristiche per la verifica delle larghezze (se le cambi nel riquadro della
      sezione, cambiano per tutta la strada). Non è una superficie da costruire: non compare nelle sezioni, nel 3D, nei

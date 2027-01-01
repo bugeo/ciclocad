@@ -117,19 +117,25 @@ public partial class MapCanvas
     /// <summary>Il nome dello stack si scrive solo finché è vuoto o quando è selezionato: sotto ci sono i nomi degli elementi.</summary>
     static bool StackLabelOn(Editor ed, Element e) => !e.IsStack || e.Stack is not { Lines.Count: > 0 };
 
-    /// <summary>Fascia cliccabile fuori dai due bordi dello stack (px dello schermo: uguale a ogni zoom).</summary>
+    /// <summary>Fascia cliccabile fuori dai due bordi di stack e strade (px dello schermo: uguale a ogni zoom).</summary>
     const double StackBand = 10;
-    static readonly IBrush StackLine = B("#6A4FA0"), StackBandFill = B("#6A4FA0", 105), StackBandHot = B("#6A4FA0", 190);
+    static readonly IBrush StackLine = B("#6A4FA0"), StackBandFill = B("#6A4FA0", 105), StackBandHot = B("#6A4FA0", 190),
+        RoadLine = B("#5B6B82"), RoadBandFill = B("#5B6B82", 105), RoadBandHot = B("#5B6B82", 190);
     Element? _hoverStack;
 
-    /// <summary>I bordi sinistro e destro di ogni stack: una linea sul bordo vero e una fascia che si estende solo verso l'esterno.
-    /// Si vede anche quando gli elementi riempiono lo stack; non fa parte del disegno (niente stampe né esportazioni).</summary>
+    static bool HasBand(Element e) => e.IsContainer && e.Error == null && e.Polygon.Count >= 3;
+
+    /// <summary>I bordi che portano la fascia: il sinistro e il destro; per una strada disegnata come poligono tutto il contorno.</summary>
+    static List<V2>[] BandLines(Element e) => e.Mode == ElementMode.Polygon ? new[] { e.Polygon.Append(e.Polygon[0]).ToList() } : new[] { e.Inner, e.Outer };
+
+    /// <summary>I bordi sinistro e destro di ogni stack e di ogni strada: una linea sul bordo vero e una fascia che si estende solo verso l'esterno.
+    /// Si vede anche quando gli elementi riempiono lo stack o la strada; non fa parte del disegno (niente stampe né esportazioni).</summary>
     void DrawStackBands(DrawingContext ctx, Editor ed)
     {
-        foreach (var e in ed.Project.Shown)
+        foreach (var e in ed.Project.Shown.Where(HasBand).OrderBy(e => e.IsStack))   // uno stack sul bordo della strada resta sopra
         {
-            if (!e.IsStack || e.Error != null || e.Polygon.Count < 3 || EditingThis(ed, e)) continue;
-            // tutto tranne l'interno dello stack: la fascia resta fuori anche in curva e sugli spigoli
+            if (EditingThis(ed, e)) continue;
+            // tutto tranne l'interno: la fascia resta fuori anche in curva e sugli spigoli
             var bb = BBox.Of(e.Polygon); double m = 3 * StackBand / _s;
             var outside = new StreamGeometry();
             using (var c = outside.Open())
@@ -141,26 +147,25 @@ public partial class MapCanvas
             }
             bool hot = ReferenceEquals(e, _hoverStack) || ReferenceEquals(e, ed.Selected);
             using (ctx.PushGeometryClip(outside))
-                foreach (var l in new[] { e.Inner, e.Outer })
-                    ctx.DrawGeometry(null, P(hot ? StackBandHot : StackBandFill, 2 * StackBand, null, PenLineCap.Flat), Line(l));
-            foreach (var l in new[] { e.Inner, e.Outer }) ctx.DrawGeometry(null, P(StackLine, 2, null, PenLineCap.Flat), Line(l));
+                foreach (var l in BandLines(e))
+                    ctx.DrawGeometry(null, P(e.IsRoad ? hot ? RoadBandHot : RoadBandFill : hot ? StackBandHot : StackBandFill, 2 * StackBand, null, PenLineCap.Flat), e.Mode == ElementMode.Polygon ? Line(e.Polygon, true, true) : Line(l));
+            foreach (var l in BandLines(e)) ctx.DrawGeometry(null, P(e.IsRoad ? RoadLine : StackLine, 2, null, PenLineCap.Flat), e.Mode == ElementMode.Polygon ? Line(e.Polygon, true, true) : Line(l));
         }
     }
 
-    /// <summary>Lo stack di cui si tocca il bordo: sulla linea o sulla fascia esterna. Un elemento vicino troppo sottile
+    /// <summary>Lo stack o la strada di cui si tocca il bordo (se i bordi coincidono, lo stack): sulla linea o sulla fascia esterna. Un elemento vicino troppo sottile
     /// a questo zoom (la fascia lo coprirebbe tutto) ha la precedenza.</summary>
     Element? HitStackBand(Editor ed, V2 w)
     {
         Element? best = null; double bd = StackBand / _s;
-        foreach (var e in ed.Project.Shown)
+        foreach (var e in ed.Project.Shown.Where(HasBand).OrderBy(e => e.IsStack))
         {
-            if (!e.IsStack || e.Error != null || e.Polygon.Count < 3) continue;
             bool inside = PL.PointInRing(e.Polygon, w);
-            foreach (var l in new[] { e.Inner, e.Outer })
+            foreach (var l in BandLines(e))
             {
                 if (l.Count < 2) continue;
                 double d = PL.Project(l, w).Distance;
-                if (d <= (inside ? 2 / _s : StackBand / _s) && d <= bd) { bd = d; best = e; }
+                if (d <= (inside ? 2 / _s : StackBand / _s) && d <= bd + (e.IsStack && best is { IsRoad: true } ? 1 / _s : 0)) { bd = d; best = e; }
             }
         }
         if (best != null && ed.ElementAt(w) is { IsContainer: false } o && o.StackId != best.Id && o.Mode != ElementMode.Polygon

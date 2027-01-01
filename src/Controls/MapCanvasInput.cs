@@ -185,7 +185,7 @@ public partial class MapCanvas
                     ed.DragCp = cp; _dragging = true; e.Pointer.Capture(this); ed.NotifyRedraw();
                     return;
                 }
-                // bordo di uno stack: clic lo seleziona (trascinando si sposta la mappa), doppio clic ne modifica le linee
+                // bordo di uno stack o di una strada: clic lo seleziona (trascinando si sposta la mappa), doppio clic ne modifica le linee
                 if (e.KeyModifiers == KeyModifiers.None && HitStackBand(ed, w) is { } sk0)
                 {
                     if (!ReferenceEquals(ed.Selected, sk0)) ed.Select(sk0);
