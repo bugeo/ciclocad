@@ -1187,7 +1187,7 @@
               <StackPanel Margin="0,0,40,0">
                 <TextBlock Classes="sectionTitle" Text="Gruppi" VerticalAlignment="Center" />
               </StackPanel>
-              <Button x:Name="NewGroupBtn" Classes="wide" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Gruppo" ToolTip.Tip="Nuovo gruppo (l'elemento selezionato ci entra)" />
+              <Button x:Name="NewGroupBtn" Classes="wide primary" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Gruppo" ToolTip.Tip="Nuovo gruppo (l'elemento selezionato ci entra)" />
               <TextBox x:Name="GroupSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
             
@@ -1200,7 +1200,7 @@
               <StackPanel Margin="0,0,40,0">
                 <TextBlock Classes="sectionTitle" Text="Fotoinserimenti" VerticalAlignment="Center" />
               </StackPanel>
-              <Button x:Name="NewPhotoBtn" Classes="wide" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Fotoinserimento" ToolTip.Tip="Nuovo fotoinserimento: scegli la foto" />
+              <Button x:Name="NewPhotoBtn" Classes="wide primary" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Fotoinserimento" ToolTip.Tip="Nuovo fotoinserimento: scegli la foto" />
               <TextBox x:Name="PhotoSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
             <TextBlock x:Name="NoPhotoText" DockPanel.Dock="Top" Classes="note" Text="Nessun fotoinserimento. Premi «+ Fotoinserimento» e scegli una foto della via." />
@@ -1213,7 +1213,7 @@
               <StackPanel Margin="0,0,40,0">
                 <TextBlock Classes="sectionTitle" Text="Sezioni" VerticalAlignment="Center" />
               </StackPanel>
-              <Button x:Name="NewSectionBtn" Classes="wide" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Sezione" ToolTip.Tip="Nuova sezione: clic sul punto A e sul punto B sulla mappa" />
+              <Button x:Name="NewSectionBtn" Classes="wide primary" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Sezione" ToolTip.Tip="Nuova sezione: clic sul punto A e sul punto B sulla mappa" />
               <TextBox x:Name="SectionSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
             <TextBlock x:Name="NoSectionText" DockPanel.Dock="Top" Classes="note" Text="Nessuna sezione. Premi «+ Sezione» e clicca due punti A e B sulla mappa, da un lato all'altro della strada." />
@@ -1226,7 +1226,7 @@
               <StackPanel Margin="0,0,40,0">
                 <TextBlock Classes="sectionTitle" Text="Elementi" VerticalAlignment="Center" />
               </StackPanel>
-              <Button x:Name="NewElemListBtn" Classes="wide" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Elemento" ToolTip.Tip="Aggiungi un nuovo elemento" />
+              <Button x:Name="NewElemListBtn" Classes="wide primary" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Elemento" ToolTip.Tip="Aggiungi un nuovo elemento" />
               <TextBox x:Name="ElemSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
             <TextBlock x:Name="NoElemText" DockPanel.Dock="Top" Classes="note" Text="Nessun elemento. Premi «+ Elemento» per disegnare il primo." />

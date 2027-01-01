@@ -145,8 +145,7 @@ e gli strumenti penna e testo.
    tutti** li rimette tutti. Gli oggetti nascosti spariscono dalla mappa, dagli agganci, dalle sezioni, dalla vista 3D,
    dall'esportazione 3D, dai fotoinserimenti, dalla VR e dal DXF; si salvano nel progetto (per posizione, quindi valgono
    anche riaprendo lo stesso GeoPackage) e si annullano con Ctrl+Z.
-3. **+ Elemento** – il pulsante in alto sulla mappa (il riquadro si apre con il titolo *Seleziona il tipo di elemento*) (o **+ Elemento** nel riquadro *Elementi*, verde
-   con il riquadro incorniciato finché non c'è ancora nessun elemento) apre al centro della mappa il riquadro con tutto ciò
+3. **+ Elemento** – il pulsante in alto sulla mappa (il riquadro si apre con il titolo *Seleziona il tipo di elemento*) (o **+ Elemento** nel riquadro *Elementi*) apre al centro della mappa il riquadro con tutto ciò
    che si può aggiungere, in gruppi (in ordine alfabetico per colonna): **Stradale** (strada, carreggiata, corsia, giunzione, rotatoria),
    **Mobilità debole** (pista ciclabile, ciclopedonale, corsia ciclabile, marciapiede), **Sosta** (parcheggio filare, a pettine,
    a lisca), **Verde** (aiuola, albero, filare di

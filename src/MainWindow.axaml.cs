@@ -843,9 +843,6 @@ public partial class MainWindow : Window
             if (hasData && !_startOverlay && (StartClipsPage.IsVisible || StartNewPage.IsVisible || StartComunePage.IsVisible || StartUploadPage.IsVisible)) ShowStartPage(false);
             if (!hasData) UpdateRecentList();
             UpdateUndoMenu();
-            // nessun elemento ancora: «+ Elemento» verde nel riquadro Elementi
-            bool noElems = hasData && _layersConfirmed && p.Elements.Count == 0 && !_addOpen && _ed.Mode == Mode.Idle;
-            NewElemListBtn.Classes.Set("primary", noElems);
             NewElemListBtn.IsEnabled = hasData && _layersConfirmed && _ed.Mode == Mode.Idle;
             ViewBtns.IsVisible = hasData;
             if (!hasData) { OrthoBtn.IsChecked = false; WmsBtn.IsChecked = false; }

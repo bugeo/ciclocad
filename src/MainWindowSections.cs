@@ -64,7 +64,6 @@ public partial class MainWindow
         var p = _ed.Project;
         NoSectionText.IsVisible = p.Sections.Count == 0;
         NewSectionBtn.IsEnabled = _ed.Data != null && (_ed.Mode == Mode.Idle || _ed.Mode == Mode.PickSection);
-        NewSectionBtn.Classes.Set("primary", _ed.Mode == Mode.PickSection && _ed.MovingSection == null);
         MoveSectionBtn.Classes.Set("primary", _ed.Mode == Mode.PickSection && _ed.MovingSection != null);
 
         // elenco nel riquadro della linguetta «Sezioni»
