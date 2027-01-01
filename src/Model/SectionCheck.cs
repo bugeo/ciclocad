@@ -83,7 +83,7 @@ public static class SectionCheck
                     min = 2.50; alarm = false; why = "percorso ciclopedonale: più largo dei minimi delle piste (DM 557/1999, art. 4), consigliati 2,50 m"; break;
                 case ElementType.Marciapiede:
                     min = 1.50; why = "marciapiede: 1,50 m (DM 5/11/2001; DM 236/1989 per l'accessibilità)"; break;
-                case ElementType.Parcheggio:
+                case ElementType.ParcheggioFilare:
                     min = 2.00; why = "sosta in linea: 2,00 m (DM 5/11/2001)"; break;
                 case ElementType.SostaBus:
                     min = 3.00; why = "fermata bus: 3,00 m"; break;

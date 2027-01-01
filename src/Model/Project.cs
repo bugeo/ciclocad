@@ -4,7 +4,7 @@ using NetTopologySuite.Geometries;
 namespace CicloCAD.Model;
 
 /// <summary>Indefinito: poligono appena disegnato, il tipo si sceglie dopo (sempre ultimo nell'elenco).</summary>
-public enum ElementType { Marciapiede, Ciclabile, Carreggiata, Corsia, Parcheggio, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Giunzione, Arbusto, CiclabileMono, Strada, Stack, Indefinito }
+public enum ElementType { Marciapiede, Ciclabile, Carreggiata, Corsia, ParcheggioFilare, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Giunzione, Arbusto, CiclabileMono, Strada, Stack, Indefinito }
 
 /// <summary>Offset = larghezza impostata; Fill = riempie lo spazio fino a un secondo bordo.</summary>
 /// <summary>Offset/Fill = elementi «a tracciato» (bordo o interasse / riempimento); Polygon = poligono chiuso disegnato a mano.</summary>
@@ -202,7 +202,7 @@ public partial class Element
     public bool HasStalls => IsParking && Mode == ElementMode.Offset && StallLines && Error == null && Guide.Count >= 2;
 
     // ── parcheggi: in filare (stalli lungo la strada), a pettine (perpendicolari), a lisca (inclinati) ──
-    public static bool IsParkingType(ElementType t) => t is ElementType.Parcheggio or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca;
+    public static bool IsParkingType(ElementType t) => t is ElementType.ParcheggioFilare or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca;
     public bool IsParking => IsParkingType(Type);
     /// <summary>Pettine e lisca: larghezza dello stallo (misurata di traverso all'auto).</summary>
     public double StallWidth { get; set; } = 2.5;
@@ -235,7 +235,7 @@ public partial class Element
         {
             if (RefLine.Count < 2) return 0;
             double L = PL.Length(RefLine), step = StallStep;
-            if (Type != ElementType.Parcheggio)
+            if (Type != ElementType.ParcheggioFilare)
             {
                 var st = StallLineStations();
                 return st.Count >= 2 ? Math.Min(L, st[^1] + StallSkew(st[^1])) : 0;
@@ -253,7 +253,7 @@ public partial class Element
         if (_stallArea != null && ReferenceEquals(_stallAreaKey, Polygon)) return _stallArea;
         double L = PL.Length(RefLine);
         double a = 0, b;
-        if (Type == ElementType.Parcheggio) b = FullStallsLength;
+        if (Type == ElementType.ParcheggioFilare) b = FullStallsLength;
         else { var st = StallLineStations(); if (st.Count < 2) return null; a = st[0]; b = st[^1]; }
         if (b - a < 0.3) return null;
         V2 Edge(double s, double d) { s = Math.Clamp(s, 0, L); var P = PL.PointAt(RefLine, s); var n = PL.TangentAt(RefLine, Math.Min(s, L - 0.01)).LeftNormal; return CenteredPlain ? P + n * (RefWidthAt(s) / 2 - d) : P + n * (RefSign * d); }
@@ -277,7 +277,7 @@ public partial class Element
         if (!HasStalls) return res;
         double L = PL.Length(RefLine), step = StallStep;
         var guide = RefLine;
-        if (Type != ElementType.Parcheggio)
+        if (Type != ElementType.ParcheggioFilare)
         {
             // pettine e lisca: una linea all'inizio e una alla fine di ogni stallo; con la lisca la linea è inclinata
             // (dal bordo verso la strada avanza verso il marciapiede nel verso della linea)
@@ -462,7 +462,7 @@ public partial class Element
         get
         {
             if (!IsParking || IsJunction || Error != null || Polygon.Count < 3) return 0;
-            if (Type != ElementType.Parcheggio)
+            if (Type != ElementType.ParcheggioFilare)
             {
                 if (Mode != ElementMode.Polygon && Guide.Count >= 2) return Math.Max(0, StallLineStations().Count - 1);
                 return (int)Math.Floor(Metrics.Area / (Math.Max(1.5, StallWidth) * 5.0));
@@ -665,7 +665,7 @@ public partial class Element
         ElementType.Marciapiede => 1.50,
         ElementType.Corsia => 2.75,
         ElementType.Carreggiata => 5.50,
-        ElementType.Parcheggio => 2.00,
+        ElementType.ParcheggioFilare => 2.00,
         ElementType.ParcheggioPettine => 5.00,
         ElementType.ParcheggioLisca => 4.80,
         ElementType.SostaBus => 3.00,
@@ -679,7 +679,7 @@ public partial class Element
         ElementType.CiclabileMono => "Pista ciclabile monodirezionale",
         ElementType.Carreggiata => "Carreggiata",
         ElementType.Corsia => "Corsia",
-        ElementType.Parcheggio => "Parcheggio filare",
+        ElementType.ParcheggioFilare => "Parcheggio filare",
         ElementType.ParcheggioPettine => "Parcheggio a pettine",
         ElementType.ParcheggioLisca => "Parcheggio a lisca",
         ElementType.Aiuola => "Aiuola / verde",
@@ -706,7 +706,7 @@ public partial class Element
         ElementType.CiclabileMono => 1.50,    // larghezza minima della pista monodirezionale
         ElementType.Carreggiata => 6.00,
         ElementType.Corsia => 3.00,
-        ElementType.Parcheggio => 2.00,
+        ElementType.ParcheggioFilare => 2.00,
         ElementType.ParcheggioPettine => 5.00,
         ElementType.ParcheggioLisca => 5.30,
         ElementType.Aiuola => 1.00,

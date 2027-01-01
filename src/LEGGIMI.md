@@ -1355,7 +1355,7 @@ non compare. Un marciapiede largo 2 m è tutto qui:
 | `geopackage`, `sistema_di_riferimento`, `origine` | percorso del GeoPackage usato, sistema delle coordinate, origine locale (Est, Nord) |
 | `livelli` | solo i livelli cambiati rispetto alle proposte, per nome nel file: `nome`, `nascosto`, `aggancia`, `3d`, `altezza_dal_file`, `altezza`, `ostacolo`, `oggetti_nascosti` |
 | `ordine_livelli` | nomi dei livelli dall'alto in basso, solo se l'ordine è diverso da quello proposto |
-| `elementi` | gli elementi del progetto (sotto) |
+| `elementi` | gli elementi del progetto (sotto). Il `tipo` si scrive tutto attaccato: i parcheggi sono `ParcheggioFilare`, `ParcheggioPettine` e `ParcheggioLisca` |
 | `linee` | solo le linee che non sono di un elemento preciso e che altri elementi usano |
 | `gruppi`, `sezioni`, `segnaletica`, `passi_carrai`, `manovre`, `note`, `foto` | il resto del disegno; ogni voce c'è solo se non è vuota |
 | `larghezze_minime_stack`, `rotazione_vista`, `prossimo_id` | minimi cambiati dall'utente, rotazione della vista, contatore degli identificativi |

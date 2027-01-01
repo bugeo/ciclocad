@@ -88,7 +88,7 @@ public static partial class Regression
                 // parcheggio opzionale: interrotto in mezzo, oppure assente al capo da proseguire
                 var ed = new Editor { Data = new GpkgData(), AutoCommit = true, SnapOn = false }; ed.StartTwoLines(ElementType.Stack);
                 Trace(ed, new V2[] { new(0, 0), new(100, 0) }); Trace(ed, new V2[] { new(0, 9), new(30, 9), new(40, 6), new(60, 6), new(70, 9), new(100, 9) }); var s = ed.Project.Elements.Last();
-                ed.ApplyStackRows(s, new[] { Row(ElementType.Marciapiede, 2, 0), Row(ElementType.Parcheggio, 2, 0, 0, true), Row(ElementType.Carreggiata, 5) }, true);
+                ed.ApplyStackRows(s, new[] { Row(ElementType.Marciapiede, 2, 0), Row(ElementType.ParcheggioFilare, 2, 0, 0, true), Row(ElementType.Carreggiata, 5) }, true);
                 var park = StackCalc.Items(ed.Project, s)[1]; if (rev) { ed.Selected = park; ed.ReverseSelected(); }
                 Go(ed, s, 1, new V2[] { new(106, 0), new(140, 0) }, new V2[] { new(106, 9), new(140, 9) }, false);
                 var pj = Js(ed).FirstOrDefault(j => j.Legs[0].El == park.Id);
@@ -96,7 +96,7 @@ public static partial class Regression
                 ed.Selected = s; ed.SplitStack(s); Ok(Js(ed).Count == 3 && Js(ed).All(j => j.Error == null && j.Polygon.Min(v => v.X) > 99), "scomposto: la giunzione resta sull'ultimo tratto");
             }
             {
-                var ed = New(out var s, true); ed.ApplyStackRows(s, new[] { Row(ElementType.Marciapiede, 2, 0), Row(ElementType.Parcheggio, 2, 0, 0, true), Row(ElementType.Carreggiata, 7, 0) }, true);
+                var ed = New(out var s, true); ed.ApplyStackRows(s, new[] { Row(ElementType.Marciapiede, 2, 0), Row(ElementType.ParcheggioFilare, 2, 0, 0, true), Row(ElementType.Carreggiata, 7, 0) }, true);
                 Go(ed, s, 1, new V2[] { new(46, 0), new(80, 0) }, new V2[] { new(46, 12), new(80, 12) }, false);
                 Ok(Js(ed).Count == 2 && Js(ed).All(j => j.Error == null) && ed.Message.Contains("Non uniti"), "opzionale assente a quel capo: gli altri due uniti");
             }

@@ -590,7 +590,8 @@ public static class ProjectFile
             if (v < FormatVersion) throw new InvalidDataException("il file è nel formato di una versione precedente di CicloCAD, che non si può più aprire.");
             if (v > FormatVersion) throw new InvalidDataException("il file è stato salvato con una versione più recente di CicloCAD: aggiorna il programma.");
         }
-        return JsonSerializer.Deserialize<Dto>(json, Opts) ?? throw new InvalidDataException("File di progetto non valido");
+        try { return JsonSerializer.Deserialize<Dto>(json, Opts) ?? throw new InvalidDataException("File di progetto non valido"); }
+        catch (JsonException x) { throw new InvalidDataException($"il file contiene un valore che questa versione di CicloCAD non riconosce, in «{x.Path}».", x); }
     }
 
     public static Dto Read(string path) => FromJson(File.ReadAllText(path));
