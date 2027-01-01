@@ -57,6 +57,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // nome, versione del programma (<Version> del progetto, o il tag della release) e «beta»
+        Title = AppTitle.Text = $"CicloCAD {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)} beta";
         Map.Editor = _ed;
         Map3D.Editor = _ed;
         _ed.StructureChanged += UpdatePanels;
