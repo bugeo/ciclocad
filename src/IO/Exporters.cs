@@ -157,15 +157,10 @@ public static class DxfWriter
 
         if (includeContext && data != null)
         {
-            foreach (var l in data.Layers.Where(l => l.Role != 0))
+            foreach (var l in data.Layers.Where(l => l.Visible))
             {
-                string name = (LayerRole)l.Role switch
-                {
-                    LayerRole.Muri => "CTX_MURI",
-                    LayerRole.Marciapiedi => "CTX_MARCIAPIEDI",
-                    _ => "CTX_" + LayerName(l.Name)
-                };
-                layers.TryAdd(name, (LayerRole)l.Role == LayerRole.Muri ? 252 : 9);
+                string name = "CTX_" + LayerName(l.Name);
+                layers.TryAdd(name, l.Obstacle ? 252 : 9);
                 foreach (var r in l.Rings) Poly(ents, name, r.Pts, r.Closed, o);
             }
         }

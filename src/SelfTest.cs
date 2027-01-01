@@ -35,7 +35,7 @@ public static class SelfTest
         Console.WriteLine($"Scritto {res.Path}: {res.Bytes / 1024.0:0} KB in {sw.ElapsedMilliseconds} ms");
         foreach (var r in res.Layers) Console.WriteLine($"  {r.OutName}: {r.Features}");
         var d = GpkgReader.Load(a[0]);
-        Console.WriteLine($"Riaperto: CRS {d.Crs}; " + string.Join(", ", d.Layers.Select(l => $"{l.Name}={(LayerRole)l.Role}")));
+        Console.WriteLine($"Riaperto: CRS {d.Crs}; " + string.Join(", ", d.Layers.Select(l => $"{l.Name}={l.Look}{(l.Obstacle ? "+ostacolo" : "")}")));
         return 0;
     }
 

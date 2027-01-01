@@ -7,7 +7,8 @@ using NetTopologySuite.IO;
 
 namespace CicloCAD.IO;
 
-public enum LayerRole { Nascosto = 0, Muri = 1, Marciapiedi = 2, Sfondo = 3, Edifici3D = 4, Recinzioni = 5, Strada = 6 }
+/// <summary>Come si disegna un livello nel 3D: lo decide l'altezza (fino a 50 cm marciapiede, fino a 3 m muretto, oltre edificio).</summary>
+public enum Look3D { None, Slab, Wall, Building, Trees }
 
 /// <summary>Poligono (con eventuali buchi) in coordinate locali, con l'altezza letta dagli attributi (NaN se assente).</summary>
 public record LocalPolygon(Polygon Poly, double Height);
@@ -69,54 +70,83 @@ public class GpkgLayer : INotifyPropertyChanged
     /// <summary>Colonna con l'altezza degli edifici, se trovata.</summary>
     public string? HeightColumn { get; set; }
     public BBox Box = BBox.Empty;
-    public string Info => $"{GeomType.ToLowerInvariant()} · {FeatureCount} elementi" + (HeightColumn != null ? $" · altezze: {HeightColumn}" : "") + (_role == (int)LayerRole.Edifici3D ? " · volumi per il 3D" : "");
+    /// <summary>Riga sotto al nome: il codice del file, che cosa contiene.</summary>
+    public string Info => $"{Name} · {GeomType.ToLowerInvariant()} · {FeatureCount} elementi" + (Drawable ? "" : " · punti: non si disegnano");
 
-    int _role;
-    /// <summary>0 nascosto, 1 muri abitazioni, 2 marciapiedi esistenti, 3 sfondo, 4 volumi degli edifici per il 3D, 5 muretti, 6 strada. Nell'interfaccia si vede il livello base.</summary>
-    public int Role
+    public bool IsPoints => GeomType.ToUpperInvariant().Contains("POINT");
+    /// <summary>I punti che non sono alberi si contano soltanto.</summary>
+    public bool Drawable => !IsPoints || IsTrees;
+
+    // ── impostazioni del livello, tutte visibili e modificabili in «Livelli» ──
+
+    /// <summary>Valori proposti all'apertura (<see cref="LayerProposals"/>): nel progetto si salva solo ciò che è diverso.</summary>
+    public LayerSettings Proposed { get; set; } = new("");
+    public LayerSettings Settings
     {
-        get => _role;
-        set
-        {
-            if (_role == value) return;
-            // «Aggancia bordi» non toccato a mano segue il nuovo ruolo (es. passando a «Edifici 3D» si spegne)
-            if (_snap == DefaultSnap(_role)) Snap = DefaultSnap(value);
-            _role = value; OnChanged(); OnChanged(nameof(Special)); OnChanged(nameof(BaseIndex)); OnChanged(nameof(Info));
-        }
+        get => new(Title, Visible, Snap, Is3D, HeightFromFile, Height3D, Obstacle);
+        set { Title = value.Title; Visible = value.Visible; Snap = value.Snap; Is3D = value.Is3D; HeightFromFile = value.HeightFromFile; Height3D = value.Height; Obstacle = value.Obstacle; }
     }
 
-    /// <summary>Livello base a cui è associato (<see cref="BaseLevel"/> come numero, per la tendina).</summary>
-    public int BaseIndex
+    void Set<T>(ref T f, T v, params string[] names)
     {
-        get => (int)BaseLevels.Of(_role);
-        set { if (value is >= 0 and <= 5 && value != BaseIndex) Role = (int)BaseLevels.RoleFor(this, (BaseLevel)value); }
+        if (EqualityComparer<T>.Default.Equals(f, v)) return;
+        f = v; foreach (var n in names) OnChanged(n);
     }
 
-    /// <summary>Associato a un livello base diverso dallo sfondo: nell'elenco dei livelli il riquadro è più chiaro.</summary>
-    public bool Special => _role is not (0 or 3);
+    string _title = "";
+    /// <summary>Nome libero; vuoto = quello proposto. Il codice del file resta <see cref="Name"/>.</summary>
+    public string Title
+    {
+        get => _title.Length > 0 ? _title : Name;
+        set { var t = (value ?? "").Trim(); if (t.Length == 0) t = Proposed.Title; if (t == Title) OnChanged(); else Set(ref _title, t, nameof(Title)); }
+    }
 
     bool _visible = true;
-    /// <summary>Disegnato sulla mappa (il ruolo resta valido anche se il livello è nascosto alla vista).</summary>
-    public bool Visible
-    {
-        get => _visible;
-        set { if (_visible != value) { _visible = value; OnChanged(); OnChanged(nameof(SnapActive)); } }
-    }
+    /// <summary>Disegnato sulla mappa. 3D e ostacolo non dipendono dall'occhio.</summary>
+    public bool Visible { get => _visible; set => Set(ref _visible, value, nameof(Visible), nameof(SnapActive)); }
 
     bool _snap = true;
-    /// <summary>
-    /// «Aggancia bordi»: i punti si agganciano alle sue linee e la calamita le segue. Spento in modo predefinito per i
-    /// volumi degli edifici 3D, che dividono gli edifici con linee interne.
-    /// </summary>
-    public bool Snap
-    {
-        get => _snap;
-        set { if (_snap != value) { _snap = value; OnChanged(); OnChanged(nameof(SnapActive)); } }
-    }
+    /// <summary>«Aggancia bordi»: i punti si agganciano alle sue linee e la calamita le segue.</summary>
+    public bool Snap { get => _snap; set => Set(ref _snap, value, nameof(Snap), nameof(SnapActive)); }
     /// <summary>Il livello aggancia davvero: «Aggancia bordi» acceso e livello visibile.</summary>
     public bool SnapActive => _snap && _visible;
-    /// <summary>Valore iniziale di «Aggancia bordi» secondo il ruolo.</summary>
-    public static bool DefaultSnap(int role) => role != 4;
+
+    bool _is3D, _fromFile, _obstacle; double _height = 3;
+    public bool Is3D { get => _is3D; set => Set(ref _is3D, value, nameof(Is3D), nameof(AsksHeight), nameof(AsksSource)); }
+    /// <summary>Altezza di ogni oggetto da <see cref="HeightColumn"/>; dove manca vale <see cref="Height3D"/>.</summary>
+    public bool HeightFromFile { get => _fromFile && HeightColumn != null; set => Set(ref _fromFile, value, nameof(HeightFromFile), nameof(HeightLabel)); }
+    public double Height3D { get => _height; set => Set(ref _height, Math.Clamp(value, 0.01, 400), nameof(Height3D), nameof(HeightValue)); }
+    /// <summary>Ostacolo per «Manovra mezzo» e per la distanza tra gli ostacoli nelle sezioni; sulla mappa è pieno.</summary>
+    public bool Obstacle { get => _obstacle; set => Set(ref _obstacle, value, nameof(Obstacle)); }
+
+    // per l'elenco
+    public bool AsksHeight => Is3D && !IsPoints;
+    public bool AsksSource => AsksHeight && HeightColumn != null;
+    public string SourceLabel => $"Altezza dal file ({HeightColumn})";
+    public string HeightLabel => HeightFromFile ? "m se manca" : "m";
+    public decimal? HeightValue { get => (decimal)Math.Round(Height3D, 3); set { if (value is { } v) Height3D = (double)v; } }
+
+    static bool Valid(double h) => h is > 0.3 and < 400;
+    public double HeightOf(LocalPolygon p) => HeightFromFile && Valid(p.Height) ? p.Height : Height3D;
+
+    (bool, int, double)? _lookKey; Look3D _look;
+    /// <summary>Aspetto nel 3D, dall'altezza del livello (quella di mezzo, se sono nel file).</summary>
+    public Look3D Look
+    {
+        get
+        {
+            if (!Is3D) return Look3D.None;
+            if (IsPoints) return IsTrees ? Look3D.Trees : Look3D.None;
+            var key = (HeightFromFile, AllPolys.Count, Height3D);
+            if (_lookKey == key) return _look;
+            double h = Height3D;
+            if (HeightFromFile && AllPolys.Where(p => Valid(p.Height)).Select(p => p.Height).OrderBy(x => x).ToList() is { Count: > 0 } hs) h = hs[hs.Count / 2];
+            _look = h <= 0.5 ? Look3D.Slab : h <= 3 ? Look3D.Wall : Look3D.Building; _lookKey = key;
+            return _look;
+        }
+    }
+    /// <summary>Edificio: alto nel 3D, oppure ostacolo senza 3D (l'impronta, quando i volumi stanno in un altro livello).</summary>
+    public bool IsBuilding => Look == Look3D.Building || Obstacle && !Is3D;
 
     public event PropertyChangedEventHandler? PropertyChanged;
     void OnChanged([CallerMemberName] string? n = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
@@ -157,17 +187,35 @@ public class GpkgData
         return d.Count == 0 ? null : d;
     }
 
-    public IEnumerable<(GpkgLayer layer, int idx, Ring ring)> RingsWithRole(params LayerRole[] roles)
+    /// <summary>Linee dei livelli a cui ci si può agganciare (calamita accesa e livello visibile).</summary>
+    public IEnumerable<(GpkgLayer layer, int idx, Ring ring)> SnapRings()
     {
         foreach (var l in Layers)
-            if (roles.Contains((LayerRole)l.Role))
+            if (l.SnapActive)
                 for (int i = 0; i < l.Rings.Count; i++) yield return (l, i, l.Rings[i]);
     }
 
-    public bool InsideBuilding(V2 p)
+    /// <summary>Ingombro degli ostacoli che toccano il riquadro. Una linea vale come un muro di 25 cm, come nel 3D.</summary>
+    public IEnumerable<(GpkgLayer layer, NetTopologySuite.Geometries.Geometry shape)> Obstacles(BBox area)
     {
-        foreach (var (_, _, r) in RingsWithRole(LayerRole.Muri))
-            if (r.Closed && r.Box.Contains(p) && PL.PointInRing(r.Pts, p)) return true;
+        foreach (var l in Layers.Where(l => l.Obstacle))
+            foreach (var r in l.Rings)
+            {
+                if (!r.Box.Intersects(area)) continue;
+                if (r.Closed) { if (r.Pts.Count >= 3 && Model.Project.ToNts(r.Pts) is { } g) yield return (l, g.IsValid ? g : g.Buffer(0)); }
+                else if (r.Pts.Count >= 2) yield return (l, WallOfLine(r));
+            }
+    }
+
+    public static NetTopologySuite.Geometries.Geometry WallOfLine(Ring r)
+        => new GeometryFactory().CreateLineString(r.Pts.Select(q => new Coordinate(q.X, q.Y)).ToArray())
+            .Buffer(0.125, new NetTopologySuite.Operation.Buffer.BufferParameters { EndCapStyle = NetTopologySuite.Operation.Buffer.EndCapStyle.Flat });
+
+    public bool InsideObstacle(V2 p)
+    {
+        foreach (var l in Layers.Where(l => l.Obstacle))
+            foreach (var r in l.Rings)
+                if (r.Closed && r.Box.Contains(p) && PL.PointInRing(r.Pts, p)) return true;
         return false;
     }
 }
@@ -253,7 +301,7 @@ public static class GpkgReader
             }
             layer.HeightColumn = FindHeightColumn(con, table);
             // livelli "a classi" (es. base DBT per la pianificazione: una sola tabella con edifici, marciapiedi, carreggiate…):
-            // si dividono in un livello per classe, così a ciascuno si può dare il suo ruolo
+            // si dividono in un livello per classe, così ciascuno ha le sue impostazioni
             var classCol = FindClassColumn(con, table);
             var groups = new Dictionary<string, (GpkgLayer layer, List<(List<V2>, bool)> rings, List<(Polygon, double)> polys)>();
             (GpkgLayer layer, List<(List<V2>, bool)> rings, List<(Polygon, double)> polys) Group(string? key)
@@ -333,10 +381,9 @@ public static class GpkgReader
             if (rawPoints.TryGetValue(layer, out var rp))
                 foreach (var (x, y) in rp) layer.Points.Add(proj(x, y) - data.Origin);
             data.Box = data.Box.Union(layer.Box);
-            layer.BaseIndex = (int)BaseLevels.Guess(layer);
-            layer.Snap = GpkgLayer.DefaultSnap(layer.Role);
             data.Layers.Add(layer);
         }
+        LayerProposals.Apply(data);
         return data;
     }
 

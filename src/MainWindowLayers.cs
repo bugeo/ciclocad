@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -6,51 +7,43 @@ using CicloCAD.IO;
 
 namespace CicloCAD;
 
-/// <summary>Riquadro «Livelli»: i livelli base con i livelli gpkg associati; un clic accende o spegne sulla mappa tutti quelli di un livello base.</summary>
+/// <summary>Riquadro «Livelli»: i livelli del file, uno per riga con nome, codice, 3D e ostacolo; un clic lo accende o lo spegne sulla mappa.</summary>
 public partial class MainWindow
 {
-    string _baseSig = ""; GpkgData? _baseOf;
+    string _layerSig = ""; GpkgData? _layersOf;
 
-    void UpdateBaseLevels(GpkgData d)
+    void UpdateLayerRows(GpkgData d)
     {
         IBrush Res(string k) => (IBrush)this.FindResource(k)!;
-        LCntLayers.Text = $"({BaseLevels.All.Count(b => d.Layers.Any(l => l.BaseIndex == (int)b))})";
-        BaseLevelsScroll.IsVisible = _layersConfirmed;
-        string sig = string.Join("|", d.Layers.Select(l => $"{l.Name}:{l.BaseIndex}{(l.Visible ? "+" : "-")}"));
-        if (sig == _baseSig && ReferenceEquals(d, _baseOf)) return;   // riaperto lo stesso file, i livelli sono altri oggetti
-        _baseSig = sig; _baseOf = d;
-        BaseLevelsList.Children.Clear();
-        foreach (var level in BaseLevels.All)
+        LCntLayers.Text = $"({d.Layers.Count})";
+        LayerRowsScroll.IsVisible = _layersConfirmed;
+        string sig = string.Join("|", d.Layers.Select(l => l.Name + l.Settings));
+        if (sig == _layerSig && ReferenceEquals(d, _layersOf)) return;   // riaperto lo stesso file, i livelli sono altri oggetti
+        _layerSig = sig; _layersOf = d;
+        LayerRows.Children.Clear();
+        var it = CultureInfo.GetCultureInfo("it-IT");
+        foreach (var l in d.Layers)
         {
-            var layers = d.Layers.Where(l => l.BaseIndex == (int)level).ToList();
-            int on = layers.Count(l => l.Visible);
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 10, RowSpacing = 2 };
-            row.Children.Add(new TextBlock { Text = BaseLevels.Name(level), FontSize = 13, FontWeight = FontWeight.Medium, Foreground = on > 0 ? Res("TextPrimary") : Res("TextTertiary") });
-            // sotto al nome, i livelli gpkg associati
-            var names = new TextBlock { FontSize = 11, Foreground = on > 0 ? Res("TextSecondary") : Res("TextTertiary"), TextWrapping = TextWrapping.Wrap,
-                Text = layers.Count == 0 ? "nessun livello gpkg" : string.Join(", ", layers.Select(l => l.Name + (on > 0 && !l.Visible ? " (spento)" : ""))) };
-            Grid.SetRow(names, 1); row.Children.Add(names);
-            var b = new Button { Classes = { "wide" }, Content = row, Padding = new Thickness(12, 8), IsEnabled = layers.Count > 0,
-                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
-            if (layers.Count > 0)
+            bool on = l.Visible && l.Drawable;
+            var info = new List<string>();
+            if (l.Title != l.Name) info.Add(l.Name);
+            if (l.Is3D) info.Add(l.IsPoints ? "3D" : l.HeightFromFile ? "3D dal file" : $"3D {l.Height3D.ToString("0.##", it)} m");
+            if (l.Obstacle) info.Add("ostacolo");
+            if (!l.Drawable) info.Add("punti, non si disegnano");
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto"), ColumnSpacing = 10 };
+            row.Children.Add(new TextBlock { Text = l.Title, FontSize = 13, FontWeight = FontWeight.Medium, TextWrapping = TextWrapping.Wrap, Foreground = Res(on ? "TextPrimary" : "TextTertiary") });
+            if (info.Count > 0)
             {
-                var eye = new PathIcon { Data = (Avalonia.Media.Geometry)this.FindResource(on > 0 ? "IconEye" : "IconEyeOff")!, Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = on > 0 ? new SolidColorBrush(Color.Parse("#FF5EE09A")) : Res("TextTertiary") };
-                Grid.SetColumn(eye, 1); Grid.SetRowSpan(eye, 2); row.Children.Add(eye);
-                // che cosa contengono i codici del DBGT
-                var known = layers.Select(l => (l.Name, what: DbgtNames.Of(l.Name))).Where(x => x.what.Length > 0).Select(x => $"{x.Name}: {x.what}").ToList();
-                if (known.Count > 0) ToolTip.SetTip(b, string.Join("\n", known));
+                var t = new TextBlock { Text = string.Join(" · ", info), FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Res(on ? "TextSecondary" : "TextTertiary") };
+                Grid.SetRow(t, 1); row.Children.Add(t);
             }
-            b.Click += (_, _) =>
-            {
-                bool show = !layers.Any(l => l.Visible);
-                foreach (var l in layers) l.Visible = show;   // la mappa si ridisegna da sola
-                UpdatePanels();
-            };
-            BaseLevelsList.Children.Add(b);
+            var eye = new PathIcon { Data = (Avalonia.Media.Geometry)this.FindResource(on ? "IconEye" : "IconEyeOff")!, Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Center,
+                Foreground = on ? new SolidColorBrush(Color.Parse("#FF5EE09A")) : Res("TextTertiary") };
+            Grid.SetColumn(eye, 1); Grid.SetRowSpan(eye, 2); row.Children.Add(eye);
+            var b = new Button { Classes = { "wide" }, Content = row, Padding = new Thickness(12, 6), IsEnabled = l.Drawable,
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            b.Click += (_, _) => { l.Visible = !l.Visible; UpdatePanels(); };   // la mappa si ridisegna da sola
+            LayerRows.Children.Add(b);
         }
-        int unused = d.Layers.Count(l => l.BaseIndex == 0);
-        if (unused > 0) BaseLevelsList.Children.Add(new TextBlock { Classes = { "note" }, FontSize = 11, Margin = new Thickness(2, 2, 0, 0),
-            Text = unused == 1 ? "1 livello gpkg non usato" : $"{unused} livelli gpkg non usati" });
     }
 }

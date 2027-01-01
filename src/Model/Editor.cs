@@ -109,7 +109,7 @@ public partial class Editor
         Mode = Mode.Idle; Selected = null; Preview = null; TracePts.Clear(); TraceSnaps.Clear(); TraceAuto.Clear();
         Message = d.Geographic
             ? "Il file è in coordinate geografiche: è stato proiettato in metri locali. Per un DXF georiferito usa un GeoPackage in coordinate proiettate (es. EPSG:6707, 32632, 3003)."
-            : "GeoPackage caricato. Associa i livelli gpkg ai livelli base e conferma, poi scegli l'elemento da disegnare.";
+            : "GeoPackage caricato. Controlla i livelli e conferma, poi scegli l'elemento da disegnare.";
         NotifyAll();
     }
 
@@ -272,7 +272,7 @@ public partial class Editor
     /// <summary>Punto occupato da un edificio o da un elemento disegnato (la carreggiata non conta: gli altri elementi ci stanno sopra).</summary>
     bool Blocked(V2 q)
     {
-        if (Data?.InsideBuilding(q) == true) return true;
+        if (Data?.InsideObstacle(q) == true) return true;
         foreach (var e in Project.Shown)
             if (e.Type is not (ElementType.Carreggiata or ElementType.Rotatoria or ElementType.Giunzione) && !e.IsContainer && !e.IsTree && e.Polygon.Count >= 3 && PL.PointInRing(e.Polygon, q)) return true;
         return false;

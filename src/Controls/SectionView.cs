@@ -369,7 +369,8 @@ public class SectionView : Control
             {
                 double a = Math.Max(bpc.From, x0), b = Math.Min(bpc.To, x1);
                 if (b - a < 0.01) continue;
-                var rect = new Rect(X(a), yRoad - H * 0.32, X(b) - X(a), H * 0.32 + 0.30 * vsc);
+                double up = bpc.Height is { } bh ? Math.Min(bh * vsc, H * 0.32) : H * 0.32;   // un muretto alla sua altezza
+                var rect = new Rect(X(a), yRoad - up, X(b) - X(a), up + 0.30 * vsc);
                 ctx.FillRectangle(Building, rect);
                 using (ctx.PushClip(rect))
                     for (double k = rect.X - rect.Height; k < rect.Right; k += 9)
@@ -428,7 +429,7 @@ public class SectionView : Control
             {
                 double f = r.Pieces.Min(p => p.From), t = r.Pieces.Max(p => p.To);
                 var lb = r.Buildings.Where(x => x.To <= f + 0.3).OrderByDescending(x => x.To).First().To;
-                DimLine(lb, lb + bb, yDim + 58 * ks, $"Tra gli edifici {bb.ToString("0.00", It)} m", false);
+                DimLine(lb, lb + bb, yDim + 58 * ks, $"Tra gli ostacoli {bb.ToString("0.00", It)} m", false);
             }
 
             // capi della sezione (lettere come sulla mappa)

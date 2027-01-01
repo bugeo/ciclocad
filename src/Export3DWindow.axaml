@@ -49,10 +49,6 @@
         <TextBlock Classes="step" Text="CONTESTO" />
         <CheckBox x:Name="BuildingsCheck" FontSize="12" IsChecked="True" Content="Edifici" />
         <TextBlock x:Name="HeightsText" Classes="note" />
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-          <TextBlock Classes="k" TextWrapping="Wrap" Text="Altezza per gli edifici senza altezza nei dati (m)" VerticalAlignment="Center" />
-          <NumericUpDown x:Name="DefaultHBox" Grid.Column="1" Width="120" Value="10" Minimum="2" Maximum="200" Increment="0.5" FormatString="0.0" FontSize="12" />
-        </Grid>
         <CheckBox x:Name="SidewalksCheck" FontSize="12" IsChecked="True" Content="Marciapiedi esistenti fuori dal progetto" />
         <CheckBox x:Name="GroundCheck" FontSize="12" IsChecked="True" Content="Piano stradale (asfalto) sotto tutta l'area" />
       </StackPanel>

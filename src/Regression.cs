@@ -24,7 +24,7 @@ public static partial class Regression
         GpkgData Data()
         {
             var d = new GpkgData();
-            var lay = new GpkgLayer { Name = "muri", Role = 1 };
+            var lay = new GpkgLayer { Name = "muri", Obstacle = true };
             Ring R(bool closed, params (double, double)[] p) { var r = new Ring { Pts = p.Select(q => new V2(q.Item1, q.Item2)).ToList(), Closed = closed }; r.Box = BBox.Of(r.Pts); return r; }
             lay.Rings.Add(R(false, (20, 0), (40, -10)));
             lay.Rings.Add(R(false, (0, 0), (20, 0), (20, 20)));
@@ -152,7 +152,7 @@ public static partial class Regression
         Run("calamita sfondo con punta", () => {
             // contorno con una punta tra i due nodi: il percorso è troppo lungo, la calamita non si attiva
             var d = new GpkgData();
-            var lay = new GpkgLayer { Name = "aree", Role = 2 };
+            var lay = new GpkgLayer { Name = "aree" };
             var r = new Ring { Pts = new() { new V2(0, 0), new V2(8, 0), new V2(30, 20), new V2(9, 0), new V2(20, 0), new V2(20, -10), new V2(0, -10) }, Closed = true };
             r.Box = BBox.Of(r.Pts); lay.Rings.Add(r); d.Layers.Add(lay);
             var r2 = new Ring { Pts = new() { new V2(0, 5), new V2(10, 6), new V2(20, 5) } }; r2.Box = BBox.Of(r2.Pts); lay.Rings.Add(r2);
@@ -227,8 +227,8 @@ public static partial class Regression
             // non la linea interna tra i volumi (anche se il percorso è più corto)
             var d = new GpkgData();
             Ring R(params (double x, double y)[] p) { var r = new Ring { Pts = p.Select(q => new V2(q.x, q.y)).ToList(), Closed = true }; r.Box = BBox.Of(r.Pts); return r; }
-            var muri = new GpkgLayer { Name = "EDIFC", Role = (int)LayerRole.Muri }; muri.Rings.Add(R((0, 0), (30, 0), (30, 20), (0, 20)));
-            var vol = new GpkgLayer { Name = "UN_VOL", Role = (int)LayerRole.Edifici3D };
+            var muri = new GpkgLayer { Name = "EDIFC", Obstacle = true }; muri.Rings.Add(R((0, 0), (30, 0), (30, 20), (0, 20)));
+            var vol = new GpkgLayer { Name = "UN_VOL", Is3D = true, Snap = false };
             vol.Rings.Add(R((0, 0), (15, 0), (15, 20), (0, 20))); vol.Rings.Add(R((15, 0), (30, 0), (30, 20), (15, 20)));
             d.Layers.Add(muri); d.Layers.Add(vol);
             var ed = new Editor { Data = d };
@@ -273,29 +273,41 @@ public static partial class Regression
         RunConnect(Run, Log);
         RunStackShape(Run, Log);
         RunStackNodes(Run, Log);
-        Run("livelli gpkg e livelli base", () =>
+        Run("livelli gpkg", () =>
         {
             void Ok(bool ok, string what) => Log($"  {(ok ? "ok" : "ECCEZIONE prova fallita:")} {what}");
-            void Is(string name, BaseLevel want, string? height = null)
+            GpkgLayer L(string name, string geom = "POLYGON", string? height = null) => new() { Name = name, GeomType = geom, HeightColumn = height };
+            GpkgData D(params GpkgLayer[] ls) { var d = new GpkgData(); d.Layers.AddRange(ls); LayerProposals.Apply(d); return d; }
+            // proposte: nome, aspetto 3D, altezza, ostacolo, occhio
+            var lo = D(L("UN_VOL", height: "UN_VOL_AV"), L("EDIFC_CR_EDF_IS"), L("EDI_MIN_CR_EDF_IS"), L("AC_PED"), L("MU_SOS"), L("EL_DIV", "LINESTRING"), L("AC_VEI"), L("ALBERO", "POINT"), L("PT_QUO", "POINT"), L("AC_VEI_AC_VEI_SUP_SR"), L("EDIFC_IS_ME"));
+            void Is(int i, string title, Look3D look, double? h, bool obstacle, bool visible, bool snap = true)
             {
-                var l = new GpkgLayer { Name = name, HeightColumn = height }; l.BaseIndex = (int)BaseLevels.Guess(l);
-                Ok(BaseLevels.Of(l.Role) == want, $"{name} → {BaseLevels.Name(BaseLevels.Of(l.Role))} ({(LayerRole)l.Role})");
+                var l = lo.Layers[i];
+                Ok(l.Title == title && l.Look == look && (h == null || l.Height3D == h) && l.Obstacle == obstacle && l.Visible == visible && l.Snap == snap, $"{l.Name}: {l.Settings} {l.Look}");
             }
-            foreach (var n in new[] { "AC_VEI", "EL_STR", "AR_STR", "MAR_STR", "AR_VMS", "AC_CIC", "OSM_strade", "OSM_ciclabili", "assi_stradali" }) Is(n, BaseLevel.Strada);
-            Is("AC_PED", BaseLevel.Marciapiede); Is("OSM_marciapiedi", BaseLevel.Marciapiede);
-            Is("EDIFC_CR_EDF_IS", BaseLevel.Edifici); Is("EDI_MIN_CR_EDF_IS", BaseLevel.Edifici); Is("UN_VOL", BaseLevel.Edifici, "UN_VOL_AV");
-            Is("EL_DIV", BaseLevel.Muretti); Is("MU_DIV_MU_DIV_SUP", BaseLevel.Muretti); Is("MU_SOS", BaseLevel.Muretti);
-            foreach (var n in new[] { "ALBERO", "AR_VRD", "EL_IDR", "SD_FER" }) Is(n, BaseLevel.Sfondo);
-            Is("AC_VEI_AC_VEI_SUP_SR", BaseLevel.NonUsato); Is("EDIFC_IS_ME", BaseLevel.NonUsato);
-            var v = new GpkgLayer { Name = "UN_VOL", HeightColumn = "UN_VOL_AV" }; v.BaseIndex = 3;
-            Ok(v.Role == (int)LayerRole.Edifici3D && !v.Snap, "volumi associati a Edifici: servono al 3D e non agganciano");
-            // vale la scelta salvata, non quella proposta all'apertura; un livello che nel progetto non c'è resta come proposto
-            var d = new GpkgData(); d.Layers.Add(new GpkgLayer { Name = "AC_VEI", Role = (int)LayerRole.Sfondo, Visible = false, Snap = false });
-            var dto = ProjectFile.FromJson(ProjectFile.ToJson("x.ciclo", new Project(), d));
-            var d2 = new GpkgData(); d2.Layers.Add(new GpkgLayer { Name = "AC_VEI", Role = (int)LayerRole.Strada }); d2.Layers.Add(new GpkgLayer { Name = "nuovo", Role = (int)LayerRole.Strada });
-            ProjectFile.ApplyLayerFlags(dto, d2);
-            Ok(d2.Layers[0] is { Role: (int)LayerRole.Sfondo, Visible: false, Snap: false }, "livello salvato come sfondo, nascosto e senza aggancio: riaperto uguale");
-            Ok(d2.Layers[1] is { Role: (int)LayerRole.Strada, Visible: true, Snap: true }, "livello nuovo nel GeoPackage: resta come proposto");
+            Is(0, "Unità volumetriche", Look3D.Building, 10, false, true, false); Ok(lo.Layers[0].HeightFromFile, "volumi: altezza dal file");
+            Is(1, "Edifici", Look3D.None, null, true, true); Is(2, "Edifici minori", Look3D.None, null, true, true);
+            Is(3, "Marciapiedi e aree pedonali", Look3D.Slab, 0.15, false, true); Is(4, "Muri di sostegno", Look3D.Wall, 1.5, true, true); Is(5, "Cancellate, recinzioni e muretti", Look3D.Wall, 1.5, false, true);
+            Is(6, "Carreggiate", Look3D.None, null, false, true); Is(7, "Alberi isolati", Look3D.Trees, null, false, true); Is(8, lo.Layers[8].Title, Look3D.None, null, false, false);
+            Is(9, "Carreggiate (copia)", Look3D.None, null, false, false); Is(10, "Edifici (tetti)", Look3D.None, null, false, false);
+            Ok(D(L("edifici")).Layers[0] is { Look: Look3D.Building, Height3D: 10, Obstacle: true }, "edifici senza volumi nel file: in 3D, 10 m");
+            Ok(D(L("zona_A")).Layers[0] is { Title: "zona_A", Look: Look3D.None, Obstacle: false, Visible: true, Snap: true }, "nome non riconosciuto: com'è nel file, 3D e ostacolo spenti");
+
+            // nel progetto si scrive solo ciò che cambia
+            Ok(!ProjectFile.ToJson("x.ciclo", new Project(), lo).Contains("livelli"), "niente di cambiato: niente nel progetto");
+            var v = lo.Layers[6]; v.Title = "Asfalto"; v.Is3D = true; v.Height3D = 0.4; v.Obstacle = true; v.Visible = false; lo.Layers[10].Visible = true; lo.Layers[0].HeightFromFile = false;
+            var js = ProjectFile.ToJson("x.ciclo", new Project(), lo); var dto = ProjectFile.FromJson(js);
+            Ok(dto.Layers!.Count == 3 && dto.Layers["UN_VOL"] is { HeightFromFile: false, Title: null, Is3D: null, Height: null }, "solo i tre livelli cambiati, solo i campi cambiati");
+            var re = D(lo.Layers.Select(l => L(l.Name, l.GeomType, l.HeightColumn)).ToArray()); ProjectFile.ApplyLayerFlags(dto, re);
+            Ok(re.Layers.Select(l => l.Settings).SequenceEqual(lo.Layers.Select(l => l.Settings)), "riaperto uguale");
+            v.Title = "  "; Ok(v.Title == "Carreggiate", "nome vuoto: torna quello proposto");
+
+            // ostacoli: un poligono e una linea (muro di 25 cm)
+            var o = D(L("recinto"), L("rete", "LINESTRING")); foreach (var l in o.Layers) l.Obstacle = true;
+            Ring R(bool closed, params (double, double)[] p) { var r = new Ring { Pts = p.Select(q => new V2(q.Item1, q.Item2)).ToList(), Closed = closed }; r.Box = BBox.Of(r.Pts); return r; }
+            o.Layers[0].Rings.Add(R(true, (-10, 0), (-5, 0), (-5, 5), (-10, 5))); o.Layers[1].Rings.Add(R(false, (5, 0), (5, 5)));
+            var areas = o.Obstacles(new BBox(-20, -20, 20, 20)).Select(x => x.shape.Area).ToList();
+            Ok(areas.Count == 2 && Math.Abs(areas[0] - 25) < 1e-6 && Math.Abs(areas[1] - 1.25) < 1e-6 && o.InsideObstacle(new V2(-7, 2)) && !o.InsideObstacle(new V2(0, 2)), "ostacoli: " + string.Join(" ", areas.Select(F)));
         });
         RunStackContinue(Run, Log);
         RunFile(Run, Log);

@@ -85,8 +85,7 @@ resta sempre a tutta larghezza. La scelta del tipo e della modalità di *+ Eleme
 comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra dei menu, il badge colorato dice lo **stato** della
 finestra (*inizio*, *navigazione*, *aggiunta elemento*, *modifica elemento*, *ottimizza stack*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
 lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Passando
-con il mouse sul badge si legge il **messaggio di stato** (l'esito dell'ultima azione o le istruzioni del comando in corso); se qualcosa non riesce, per esempio un salvataggio, compare una finestra. Le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Nell'elenco
-dei livelli i riquadri dei livelli associati a strada, marciapiede, edifici o muretti sono più chiari di quelli di sfondo. Sulla mappa: **+ Elemento** e **+ Stack** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
+con il mouse sul badge si legge il **messaggio di stato** (l'esito dell'ultima azione o le istruzioni del comando in corso); se qualcosa non riesce, per esempio un salvataggio, compare una finestra. Le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Sulla mappa: **+ Elemento** e **+ Stack** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
 e gli strumenti penna e testo.
 
 1. **Avvio** – al centro della mappa due pulsanti: a sinistra **Apri progetto** (un `.ciclo`, oppure un
@@ -108,48 +107,51 @@ e gli strumenti penna e testo.
    Ctrl+O apre un progetto, Ctrl+S salva. Sotto il riquadro,
    il pulsante centrato *Se questo programma ti piace supportaci* (icona della tazzina). Aprendo una mappa il primo passo sono i livelli; aprendo un
    progetto salvato i livelli sono già impostati e il loro riquadro resta chiuso (*Modifica* lo riapre).
-2. **Livelli** – il file contiene i suoi **livelli gpkg**, con nomi codificati (es. `AC_VEI`, `EL_STR`); il programma ha cinque **livelli base**:
-   *Strada*, *Marciapiede*, *Edifici*, *Muretti* e *Sfondo*. Aperta una mappa, associa da solo ogni livello gpkg a un livello base leggendone
-   il nome, e al centro compare il riepilogo (es. «Livelli gpkg associati ai livelli base (11 di 12)»: *Strada (4)*, *Marciapiede (2)*…).
-   **Prosegui** (verde) li conferma così e si comincia a disegnare; **Modifica** apre a sinistra l'elenco dei livelli. Lì, per ogni livello, sotto al nome, scegli il livello base
-   (*Strada*, *Marciapiede*, *Edifici*, *Muretti*, *Sfondo* o *Non usato*). Accanto due
-   interruttori (verdi se accesi, grigi se spenti): l'**occhio** per vedere o no il livello sulla mappa (un livello non
-   visibile conserva il suo livello base, per esempio per il 3D, ma **non serve per l'aggancio**: la sua calamita diventa grigia e
-   barrata finché non lo rimetti visibile) e la **calamita** (*Aggancia bordi*):
-   accesa, i punti si agganciano alle sue linee e la calamita del bordo le segue; spenta (calamita barrata), il livello
-   si vede ma non attira i punti. È accesa per tutti i livelli tranne i volumi degli edifici (`UN_VOL`: dividono gli edifici con
-   linee interne) e cambia da sola con il livello base, finché non la tocchi. Premi
+2. **Livelli** – sono quelli del file GeoPackage, così come sono. Aperta una mappa, al centro compare quanti sono, quali andranno *In 3D*, quali
+   sono *Ostacoli* e quali sono *Spenti*: sono proposte, lette dal nome dei livelli. **Prosegui** (verde) le accetta e si comincia a disegnare;
+   **Modifica** apre a sinistra l'elenco, dove ogni livello ha:
+   - il **nome**: scrivi quello che vuoi (vuoto = torna quello proposto); sotto resta il codice del file, es. `AC_VEI`;
+   - l'**occhio**: si vede o no sulla mappa e nel DXF. 3D e ostacolo valgono anche se è spento;
+   - la **calamita** (*Aggancia bordi*): i punti si agganciano alle sue linee e la calamita del bordo le segue. Un livello spento non aggancia;
+   - **3D** con l'**altezza** in metri. Se il file ha una colonna con le altezze c'è anche *Altezza dal file*: ogni oggetto prende la sua, e il numero
+     vale dove manca. L'aspetto segue l'altezza del livello: fino a 50 cm come un marciapiede, fino a 3 m come un muretto, oltre come un
+     edificio; le linee diventano muri di 25 cm. Gli alberi non chiedono l'altezza;
+   - **Ostacolo**: conta per la *Manovra mezzo* e per la distanza tra gli ostacoli nelle sezioni; sulla mappa è pieno. Una linea vale come un muro di 25 cm.
+
+   Proposte per i nomi riconosciuti (codici del DBGT, OpenStreetMap, parole come «edifici», «marciapiedi», «muretti»):
+
+   | Livello | 3D | Ostacolo |
+   |---|---|---|
+   | volumi degli edifici (`UN_VOL`) | altezza dal file, 10 m se manca | no (e calamita spenta: dividono gli edifici con linee interne) |
+   | edifici (`EDIFC`, `EDI_MIN`) | no; 10 m se nel file non ci sono i volumi | sì |
+   | marciapiedi (`AC_PED`) | 0,15 m | no |
+   | muretti e recinzioni (`MU_SOS`, `MN_MAU`, `MU_DIV`, `EL_DIV`) | 1,5 m | sì se sono aree, no se sono linee |
+   | alberi | sì | no |
+   | doppioni del DBGT (`…_SR`, `EDIFC…_ME`) | no | no, e spenti |
+
+   Un nome non riconosciuto resta com'è nel file, con 3D e ostacolo spenti: accendi quello che ti serve.
    **Conferma i livelli**: il riquadro si chiude (*Modifica*, nella linguetta *Livelli*, lo riapre) e in alto sulla
-   mappa compare **Inizia a disegnare**. Livelli base, visibilità e aggancio si salvano nel progetto.
+   mappa compare **Inizia a disegnare**. Nel progetto si salva solo ciò che hai cambiato rispetto alle proposte.
    **Inizia a disegnare**: finché nel progetto non c'è nessun elemento, al posto di *+ Elemento* e *+ Stack* c'è questo solo pulsante verde. Apre al centro
    il riquadro *Scegli come iniziare a progettare*, con una piccola animazione per ognuno dei due modi: **Disegno libero** (*Disegna il
    tuo primo elemento* è come **+ Elemento**) e **Disegno a stack** (*Crea il primo stack* è come **+ Stack**: resta da scegliere
    se regolare o irregolare). I due modi si possono mescolare. Si chiude con ✕ o Esc. Dal primo elemento o stack in poi ci sono **+ Elemento** e **+ Stack**.
-   *Muretti* (proposto per i livelli DBGT MN_MAU, MU_SOS, MU_DIV ed EL_DIV, e per i nomi con «recinz», «muret»,
-   «sostegn»): nel 3D diventano muri alti quanto dice l'attributo dell'altezza, altrimenti 1,5 m; quelli disegnati come
-   linee diventano muri spessi 25 cm. Sulla mappa si vedono come lo sfondo; la *Manovra mezzo* li considera ostacoli.
-   Nei progetti salvati prima del livello base *Strada*, le strade e le recinzioni del DBGT che erano nello *Sfondo* passano da sole a *Strada* e *Muretti*.
 
-   Che cosa va dove: in *Strada* carreggiate, aree e assi stradali, viabilità mista e piste ciclabili; in *Marciapiede* le aree pedonali; in *Edifici* i
-   muri da ricalcare e i volumi con le altezze per il 3D (`UN_VOL`); in *Sfondo* tutto il resto (alberi, verde, acqua, ferrovie…). Restano *Non usati* i
-   doppioni del DBGT (`…_SR`, `EDIFC…_ME`) e i punti che non sono alberi.
-
-   **Accendere e spegnere**: la linguetta *Livelli* mostra i cinque livelli base, ognuno con sotto i livelli gpkg associati. Un clic spegne o riaccende sulla
-   mappa tutti i livelli gpkg di quel livello base (spenti non attirano nemmeno i punti); con il mouse sopra si legge che cosa contengono i codici del DBGT.
-   Per i singoli livelli gpkg c'è il pulsante *Modifica*, accanto al titolo; in fondo al riquadro ci sono il nome del file, il sistema di riferimento, *Nascondi oggetti* e *Cambia il file dei livelli*.
+   **Accendere e spegnere**: la linguetta *Livelli* mostra i livelli del file, uno per riga, con il codice, l'altezza 3D e *ostacolo*. Un clic lo spegne o lo
+   riaccende sulla mappa. In fondo al riquadro ci sono il nome del file, il sistema di riferimento, *Nascondi oggetti* e *Cambia il file dei livelli*.
 
    **Cambia il file dei livelli** (sotto *Nascondi oggetti*): il progetto prende i livelli da un altro file, per esempio un
    ritaglio più largo, uno con i livelli che erano stati lasciati fuori o una versione aggiornata. Un GeoPackage piccolo si
    usa subito; un file grande (oltre 25 MB) o in un altro formato (shapefile, zip della Regione, GeoJSON, KML, GML, DXF) si
    apre nel ritaglio, e il GeoPackage salvato con *Salva e apri in CicloCAD* diventa il file dei livelli (*Annulla* torna al
-   progetto senza cambiare niente). Il disegno resta com'è: elementi, foto e vista non cambiano; livelli base e oggetti nascosti
+   progetto senza cambiare niente). Il disegno resta com'è: elementi, foto e vista non cambiano; impostazioni dei livelli e oggetti nascosti
    restano per i livelli con lo stesso nome, gli altri si controllano con *Modifica*. Il file deve essere nello stesso
    sistema di riferimento del progetto, altrimenti il programma lo dice e non cambia niente. Il cambio vale dopo *Salva*.
    **Nascondi oggetti** (nel riquadro *Livelli*): per togliere dalla scena singoli oggetti del GeoPackage, per
    esempio alcuni alberi del livello alberi o un edificio da demolire. Premuto il pulsante, il puntatore evidenzia l'oggetto
    sotto di sé (prima i punti, come gli alberi, poi il poligono più piccolo, poi le linee); un **clic lo nasconde**. Gli
    oggetti nascosti restano visibili in rosso (una crocetta per gli alberi, il contorno tratteggiato per i poligoni) finché
-   il pulsante è premuto: un clic su uno di loro lo **rimette**. Un edificio presente sia nei muri sia negli edifici 3D si
+   il pulsante è premuto: un clic su uno di loro lo **rimette**. Un edificio presente sia come impronta sia come volume si
    nasconde in tutti e due i livelli. *Fine* (o Esc) chiude; il pulsante mostra quanti oggetti sono nascosti e **Mostra
    tutti** li rimette tutti. Gli oggetti nascosti spariscono dalla mappa, dagli agganci, dalle sezioni, dalla vista 3D,
    dall'esportazione 3D, dai fotoinserimenti, dalla VR e dal DXF; si salvano nel progetto (per posizione, quindi valgono
@@ -216,7 +218,7 @@ e gli strumenti penna e testo.
        recinzioni e gli altri livelli della mappa): se i due nodi dello stesso lato sono fermi sulla stessa linea della
        mappa, tra loro il bordo ne segue il percorso (spigoli compresi), con la stessa calamita per sganciarlo. Dove più
        linee della mappa si sovrappongono (succede spesso nei dati regionali: edifici e loro volumi, marciapiedi e aree
-       stradali) vale quella del livello più adatto: edifici, poi marciapiede, muretti, strada, sfondo, volumi degli edifici. Si seguono solo i
+       stradali) vale quella del livello più adatto: ostacoli, poi i livelli bassi del 3D (marciapiedi), poi gli altri. Si seguono solo i
        livelli con la calamita (*Aggancia bordi*) accesa (vedi *Livelli*). Le icone
        si vedono solo in *Modifica linea*. Il «+» a lato del tracciato crea un elemento con due sole vertebre, ai capi, che segue tutto il
        bordo dell'elemento di partenza.
@@ -646,7 +648,7 @@ il mezzo parte allineato al primo tratto e le ruote posteriori lo inseguono, qui
 disegnate anche la sagoma di partenza e quella di arrivo.
 
 In **rosso** le parti che finiscono fuori dalla strada: marciapiedi, piste ciclabili, parcheggi, aiuole e gli **edifici**
-(livello base *Edifici*). Alberi e filari non contano: le chiome stanno sopra il mezzo. Un **cerchio rosso con il punto esclamativo** segna gli angoli dove i tratti vicini sono
+(livelli con *Ostacolo*). Alberi e filari non contano: le chiome stanno sopra il mezzo. Un **cerchio rosso con il punto esclamativo** segna gli angoli dove i tratti vicini sono
 troppo corti per la curva (raggio minimo 3,3 m per l'auto, 3,6 m per il furgone all'asse posteriore): lì serve allontanare
 i punti o una manovra in più tempi. Nel riquadro **Manovra mezzo**: il mezzo (**Auto** o **Furgone**, le stesse misure del passo carraio),
 **Inverti il verso del percorso**, lunghezza, superficie dell'ingombro e l'elenco di ciò che attraversa con i m².
@@ -735,7 +737,7 @@ Il riquadro **Sezioni** (linguetta a sinistra) raccoglie le sezioni del progetto
 - **Disegno in sezione** (in basso, sopra la mappa): gli elementi tagliati dalla linea come fasce colorate
   (marciapiedi e aiuole rialzati di 15 cm, quote in altezza esagerate per leggerle), gli edifici tagliati ai
   lati, il numero di ogni elemento e le quote: la larghezza di ciascun elemento, il **totale degli elementi** e,
-  se la linea arriva agli edifici, la distanza **tra gli edifici**. A destra l'elenco con numero, nome, tipo
+  se la linea arriva agli ostacoli (edifici, muretti), la distanza **tra gli ostacoli**. A destra l'elenco con numero, nome, tipo
   e larghezza di ogni elemento e la larghezza complessiva.
 - **Elementi uno dentro l'altro** (es. parcheggi disegnati dentro la carreggiata): nella sezione l'elemento
   interno sta sopra e divide quello che lo contiene (carreggiata – parcheggio – carreggiata), nell'elenco è
@@ -766,7 +768,7 @@ Il riquadro **Sezioni** (linguetta a sinistra) raccoglie le sezioni del progetto
   Se l'elemento è diviso in corsie dalle strisce di mezzeria, c'è una figura per corsia (es. due ciclisti su una
   ciclabile bidirezionale).
 - **Salva PNG**: salva la sezione come immagine su fondo bianco, con il nome, il disegno (figure e quote) e la
-  legenda con numero, nome, tipo e larghezza di ogni elemento, il totale e la distanza tra gli edifici.
+  legenda con numero, nome, tipo e larghezza di ogni elemento, il totale e la distanza tra gli ostacoli.
 - Il riquadro della sezione occupa la parte bassa della finestra, al posto dei pulsanti che stanno lì; *+ Elemento* si nasconde (con la puntina resta). Se la
   sezione finirebbe sotto il riquadro la mappa si sposta per farla vedere, e alla chiusura torna dov'era.
 - Il nome si cambia nella casella in alto; il cestino elimina la sezione; ✕ (o Esc) la chiude.
@@ -781,7 +783,7 @@ Il riquadro **Sezioni** (linguetta a sinistra) raccoglie le sezioni del progetto
   unità **metri** (`$INSUNITS = 6`), coordinate nel sistema di riferimento del GeoPackage.
   Layer: `CD_INTERASSI` (le linee di mezzo dei tracciati regolari), `CD_SEGNALETICA` (strisce di mezzeria), `CD_BORDI_STRADA` (progetti precedenti), `CD_MARCIAPIEDE`, `CD_PISTA_CICLABILE`, `CD_CARREGGIATA`, `CD_STRADA` (le strade, con le loro caratteristiche nel progetto), `CD_CORSIA`,
   `CD_PARCHEGGIO`, `CD_AIUOLA`, `CD_CORSIA_CICLABILE`, `CD_SEPARATORE_GIALLO`, `CD_SOSTA_BUS`, `CD_SEGNALETICA_GIALLA` (zig-zag e scritta BUS della sosta bus, stalli gialli), `CD_SEGNALETICA_BLU` (stalli blu), `CD_TESTI` (nome, lunghezza, superficie, larghezze) e, se richiesto,
-  il contesto `CTX_MURI`, `CTX_MARCIAPIEDI`, `CTX_<livello>`. Ogni elemento è una polilinea chiusa.
+  il contesto `CTX_<livello>` (solo i livelli accesi). Ogni elemento è una polilinea chiusa.
 - **Esporta 3D…**: vedi sotto. I fotoinserimenti si fanno dal riquadro *Foto ins.*.
 - **Esporta PDF…**: si apre una finestra con l'elenco dei **gruppi** (tutti, nessuno o solo alcuni, con il numero
   di elementi; gli elementi che non stanno in nessun gruppo sono la voce *Senza gruppo*; senza gruppi c'è *Tutto il progetto*), le pagine da aggiungere e il formato (**A3** o **A4**, sempre
@@ -794,7 +796,7 @@ Il riquadro **Sezioni** (linguetta a sinistra) raccoglie le sezioni del progetto
     sulla foto ci sono gli elementi del gruppo insieme a quelli senza gruppo, la base comune del progetto (foto senza auto
     e deformazione comprese, se ci sono).
 - **Esporta CSV…**: misure di tutti gli elementi, apribile in Excel.
-- **Salva progetto…** (`.ciclo`): bordi, elementi e livelli base; si riapre con *Apri progetto…* (entrambi propongono la cartella *Documenti\CicloCAD\Progetti*)
+- **Salva progetto…** (`.ciclo`): bordi, elementi e impostazioni dei livelli; si riapre con *Apri progetto…* (entrambi propongono la cartella *Documenti\CicloCAD\Progetti*)
   (il GeoPackage viene cercato nel percorso originale o nella cartella del progetto).
 
 ## Esportazione 3D (glTF / GLB)
@@ -828,10 +830,10 @@ tratteggiata se larga almeno 2,5 m; carreggiata con mezzeria discontinua 4,5 / 7
 5,5 m; corsie con le sole strisce scelte nella scheda *Opzioni* (come sulla mappa); parcheggi con linea continua su entrambi i lati e stalli in linea (lunghezza scelta per ogni parcheggio, 5 m se non indicata; si possono nascondere).
 
 **Edifici**: estrusi con l'altezza reale se nei dati c'è una colonna di altezza (DBGT: livello
-`UN_VOL`, colonna `UN_VOL_AV`, livello base **Edifici**), altrimenti con l'altezza scelta nella finestra.
+`UN_VOL`, colonna `UN_VOL_AV`, *Altezza dal file*), altrimenti con l'altezza scritta nel livello (*Livelli* › *Modifica*).
 I volumi larghi meno di 80 cm (schegge dei dati) vengono saltati.
 
-**Contesto**: marciapiedi esistenti (livello base *Marciapiede*) rialzati fuori dal progetto, piano stradale
+**Contesto**: marciapiedi esistenti (livelli in 3D fino a 50 cm) rialzati fuori dal progetto, piano stradale
 sotto tutta l'area.
 
 **Materiali con nome** (es. «Facciata 3 (piani)», «Cordolo (granito)», «Ciclabile (resina rossa)»):
@@ -1207,7 +1209,7 @@ sui file `.ciclo` (si salvano con `salva_progetto`; se il progetto è aperto nel
 |---|---|
 | `apri_progetto` | apre un `.ciclo` (con il suo GeoPackage) e ne restituisce il riepilogo |
 | `apri_geopackage` | inizia un progetto vuoto su un GeoPackage |
-| `elenco_livelli` | livelli con geometria, numero di elementi, livello base e visibilità |
+| `elenco_livelli` | livelli con geometria, nome, numero di elementi, visibilità, 3D con altezza e ostacolo |
 | `elenco_elementi` | elementi con tipo, gruppo, modalità, larghezza, estensione, superficie e larghezze |
 | `dettaglio_elemento` | tutto di un elemento: linea, misure, variatori, strisce, stalli |
 | `totali` | superfici e lunghezze per tipo |
@@ -1295,7 +1297,7 @@ Che cosa ne fa CicloCAD:
 - cerca una colonna con l'**altezza** degli edifici (DBGT: `UN_VOL_AV`; altrimenti `ALTEZZA`, `HEIGHT`,
   `ALT_GRONDA`…) per il 3D e per il fotoinserimento;
 - se un livello contiene **più classi in una sola tabella** (colonna `codice_classe`, `classe`, `categoria`…), lo
-  divide in un livello per classe, così edifici e marciapiedi vanno in livelli base diversi;
+  divide in un livello per classe, così edifici e marciapiedi hanno impostazioni diverse;
 - **non modifica mai** il GeoPackage: lo apre in sola lettura. Il progetto si salva a parte, nel file `.ciclo`.
 
 ### Coordinate e conversione in metri
@@ -1347,7 +1349,7 @@ non compare. Un marciapiede largo 2 m è tutto qui:
 |---|---|
 | `versione` | versione del formato (3). I file delle versioni precedenti non si aprono: il programma lo dice |
 | `geopackage`, `sistema_di_riferimento`, `origine` | percorso del GeoPackage usato, sistema delle coordinate, origine locale (Est, Nord) |
-| `livelli` | per ogni livello gpkg (per nome) il livello `base`; se serve, `nascosto`, `aggancia` e `oggetti_nascosti` |
+| `livelli` | solo i livelli cambiati rispetto alle proposte, per nome nel file: `nome`, `nascosto`, `aggancia`, `3d`, `altezza_dal_file`, `altezza`, `ostacolo`, `oggetti_nascosti` |
 | `elementi` | gli elementi del progetto (sotto) |
 | `linee` | solo le linee che non sono di un elemento preciso e che altri elementi usano |
 | `gruppi`, `sezioni`, `segnaletica`, `passi_carrai`, `manovre`, `note`, `foto` | il resto del disegno; ogni voce c'è solo se non è vuota |
@@ -1417,7 +1419,7 @@ Altre cose da sapere:
   chiede dov'è. Le foto si cercano allo stesso modo. Si può passare da Windows a Mac e viceversa.
 - Le **esportazioni** (DXF, CSV, GLB, PDF) servono per altri programmi e non si riaprono in CicloCAD.
 - Si può indicare un **GeoPackage diverso**, per esempio un ritaglio più ampio o una versione aggiornata della
-  cartografia, purché sia **nello stesso sistema di riferimento**. I livelli base si ritrovano dai nomi dei livelli.
+  cartografia, purché sia **nello stesso sistema di riferimento**. Le impostazioni si ritrovano dai nomi dei livelli.
 - Il GeoPackage non viene mai modificato: più progetti possono usare lo stesso file.
 - I modelli per la rimozione delle auto non fanno parte del progetto né del pacchetto: il programma li scarica una
   volta sola e li tiene accanto a sé.

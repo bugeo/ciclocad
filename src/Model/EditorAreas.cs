@@ -51,14 +51,14 @@ public partial class Editor
 
     // ───────────────────────── Scelta delle aree ─────────────────────────
 
-    /// <summary>Area della mappa sotto il punto: il più piccolo poligono dei livelli visibili (non gli edifici),
+    /// <summary>Area della mappa sotto il punto: il più piccolo poligono dei livelli con «Aggancia bordi» (non gli ostacoli),
     /// altrimenti lo spazio libero tra edifici ed elementi disegnati.</summary>
     public List<V2>? AreaAt(V2 w)
     {
         if (Data != null)
         {
             var best = Data.Layers
-                .Where(l => l.Visible && l.Role != 0 && l.Role != (int)LayerRole.Muri && l.Role != (int)LayerRole.Edifici3D)
+                .Where(l => l.SnapActive && !l.Obstacle)
                 .SelectMany(l => l.Rings)
                 .Where(r => r.Closed && r.Pts.Count >= 3 && r.Box.Contains(w) && PL.PointInRing(r.Pts, w))
                 .Select(r => (r, a: Math.Abs(PL.RingArea(r.Pts))))
@@ -70,13 +70,13 @@ public partial class Editor
     }
 
     /// <summary>
-    /// Area chiusa sotto il punto delimitata da tutte le linee visibili (livelli, edifici, elementi disegnati), entro 120 m.
+    /// Area chiusa sotto il punto delimitata da tutte le linee a cui ci si aggancia (livelli, elementi disegnati), entro 120 m.
     /// Se le linee non la chiudono (l'area arriverebbe al limite dei 120 m) non si sceglie niente: prima si prendeva lo spazio
     /// libero fino a 60 m, e veniva fuori un quadrato enorme.
     /// </summary>
     List<V2>? FaceAt(V2 w)
     {
-        if (Data?.InsideBuilding(w) == true) return null;
+        if (Data?.InsideObstacle(w) == true) return null;
         const double R = 120;
         var box = new BBox(w.X - R, w.Y - R, w.X + R, w.Y + R);
         var env = new Envelope(box.MinX, box.MaxX, box.MinY, box.MaxY);
@@ -90,7 +90,7 @@ public partial class Editor
             if (ls.EnvelopeInternal.Intersects(env)) lines.Add(ls);
         }
         if (Data != null)
-            foreach (var l in Data.Layers.Where(l => l.Visible && l.Role != (int)LayerRole.Edifici3D))
+            foreach (var l in Data.Layers.Where(l => l.SnapActive))
                 foreach (var r in l.Rings)
                     if (r.Box.Intersects(box)) Add(r.Pts, r.Closed);
         foreach (var e in Project.Built)

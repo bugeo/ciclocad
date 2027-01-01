@@ -42,7 +42,7 @@ public partial class MainWindow
     void AttachLayers(GpkgData d)
     {
         foreach (var l in d.Layers)
-            l.PropertyChanged += (_, _) => Map.InvalidateBackground();
+            l.PropertyChanged += (_, _) => { Map.InvalidateBackground(); d.HiddenVersion++; };   // anche la vista 3D si rifà
     }
 
     string BaseName => _ed.Data != null ? Path.GetFileNameWithoutExtension(_ed.Data.Path) : "ciclocad";
@@ -80,20 +80,19 @@ public partial class MainWindow
 
     bool _layersFound;
 
-    /// <summary>Riepilogo dei livelli gpkg che il programma ha associato da solo ai livelli base.</summary>
+    /// <summary>Mappa appena aperta: che cosa c'è nel file e che cosa propone il programma.</summary>
     void ShowLayersFound(GpkgData d)
     {
         LayersFoundList.Children.Clear();
-        int n = 0;
-        foreach (var b in BaseLevels.All)
+        void Row(string what, Func<GpkgLayer, bool> f)
         {
-            int c = d.Layers.Count(l => l.BaseIndex == (int)b);
-            if (c == 0) continue;
-            n += c;
-            LayersFoundList.Children.Add(new TextBlock { Text = $"•  {BaseLevels.Name(b)} ({c})", FontSize = 13.5 });
+            var names = d.Layers.Where(f).Select(l => l.Title).Distinct().ToList();
+            LayersFoundList.Children.Add(new TextBlock { Text = $"•  {what}: {(names.Count == 0 ? "nessuno" : string.Join(", ", names))}", FontSize = 13.5, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 420 });
         }
-        LayersFoundTitle.Text = n > 0 ? $"Livelli gpkg associati ai livelli base ({n} di {d.Layers.Count})" : "Nessun livello gpkg associato ai livelli base";
-        LayersFoundList.IsVisible = n > 0;
+        Row("In 3D", l => l.Look != Look3D.None);
+        Row("Ostacoli", l => l.Obstacle);
+        if (d.Layers.Any(l => !l.Visible && l.Drawable)) Row("Spenti", l => !l.Visible && l.Drawable);
+        LayersFoundTitle.Text = d.Layers.Count == 1 ? "Il file contiene 1 livello" : $"Il file contiene {d.Layers.Count} livelli";
         _layersFound = true;
     }
 

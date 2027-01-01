@@ -42,7 +42,7 @@ public static partial class Regression
         run("file: elementi", () =>
         {
             log("file: elementi");
-            var ed = New(); ed.Data!.Layers.Add(new GpkgLayer { Name = "AC_VEI", Role = (int)LayerRole.Strada });
+            var ed = New(); ed.Data!.Layers.Add(new GpkgLayer { Name = "AC_VEI", Obstacle = true });
             var a = Axis(ed, ElementType.Carreggiata, (0, 0), (40, 0), (60, 15)); ed.Selected = a; ed.StartEditLine(); ed.ToggleSmoothAt(1); ed.FinishEditLine();
             a.Variators.Add(new SectionVariator { T1 = 10, T2 = 16, Delta = 1.5, DivDelta = 1 }); a.Dividers = 2; a.DividerStyle = DividerStyle.Continua; a.OneWay = true;
             ed.Selected = a; ed.AddAlongside(true);   // agganciato alla carreggiata

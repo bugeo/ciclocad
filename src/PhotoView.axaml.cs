@@ -322,7 +322,7 @@ public partial class PhotoView : UserControl
         var q = new V2(pair.Map[0][0] - Origin.X, pair.Map[0][1] - Origin.Y);
         var pt = new NetTopologySuite.Geometries.Point(q.X, q.Y);
         double? best = null; double bd = 1.0;
-        foreach (var l in _ed.Data.Layers.Where(l => (LayerRole)l.Role is LayerRole.Edifici3D or LayerRole.Muri))
+        foreach (var l in _ed.Data.Layers.Where(l => l.IsBuilding))
             foreach (var lp in l.Polys)
             {
                 if (lp.Height is not (> 0.5 and < 400)) continue;
@@ -434,19 +434,19 @@ public partial class PhotoView : UserControl
             if (s is { } r) Photo.Wire.Add((new Point(r.a.u, r.a.v), new Point(r.b.u, r.b.v), col, w));
         }
         var camP = new V2(_cam.X, _cam.Y);
-        foreach (var l in _ed.Data.Layers.Where(l => (LayerRole)l.Role is LayerRole.Muri or LayerRole.Marciapiedi or LayerRole.Edifici3D))
+        foreach (var l in _ed.Data.Layers.Where(l => l.IsBuilding || l.Look is Look3D.Slab or Look3D.Wall))
         {
-            bool walls = (LayerRole)l.Role == LayerRole.Muri;
+            bool walls = l.Obstacle;
             foreach (var r in l.Rings)
             {
                 if (!r.Box.Contains(camP, 300)) continue;
                 for (int i = 0; i < r.Pts.Count; i++)
                 {
                     int j = (i + 1) % r.Pts.Count; if (!r.Closed && j == 0) break;
-                    Seg(r.Pts[i], r.Pts[j], 0, (LayerRole)l.Role == LayerRole.Marciapiedi ? cyan : red, walls ? 1.4 : 1);
+                    Seg(r.Pts[i], r.Pts[j], 0, l.Look == Look3D.Slab ? cyan : red, walls ? 1.4 : 1);
                 }
             }
-            if ((LayerRole)l.Role == LayerRole.Edifici3D)
+            if (l.Look == Look3D.Building)
                 foreach (var lp in l.Polys)
                 {
                     if (lp.Height is not (> 0.5 and < 400)) continue;

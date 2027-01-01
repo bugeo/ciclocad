@@ -159,7 +159,7 @@ public partial class MapCanvas : Control
             {
                 var treeBrush = TreeBrush;
                 foreach (var l in dd.Layers)
-                    if (l.Role != 0 && l.Visible && l.Points.Count > 0)
+                    if (l.Visible && l.Points.Count > 0)
                         foreach (var tp in l.Points) ctx.DrawEllipse(treeBrush, null, new Point(tp.X, tp.Y), 1.6, 1.6);
             }
         }
@@ -295,9 +295,11 @@ public partial class MapCanvas : Control
         _gBuild = _gSide = _gOther = null;
         var d = _ed?.Data;
         if (d == null) return;
-        _gBuild = Geo(d.RingsWithRole(LayerRole.Muri).Where(x => x.layer.Visible).Select(x => x.ring), true);
-        _gSide = Geo(d.RingsWithRole(LayerRole.Marciapiedi).Where(x => x.layer.Visible).Select(x => x.ring), true);
-        _gOther = Geo(d.RingsWithRole(LayerRole.Sfondo, LayerRole.Strada, LayerRole.Edifici3D, LayerRole.Recinzioni).Where(x => x.layer.Visible).Select(x => x.ring), false);
+        // pieni gli ostacoli, chiari i livelli bassi del 3D (marciapiedi), il resto solo linee
+        IEnumerable<Ring> Of(Func<GpkgLayer, bool> f) => d.Layers.Where(l => l.Visible && f(l)).SelectMany(l => l.Rings);
+        _gBuild = Geo(Of(l => l.Obstacle), true);
+        _gSide = Geo(Of(l => !l.Obstacle && l.Look == Look3D.Slab), true);
+        _gOther = Geo(Of(l => !l.Obstacle && l.Look != Look3D.Slab), false);
     }
 
     static StreamGeometry Geo(IEnumerable<Ring> rings, bool fill)
@@ -436,7 +438,7 @@ public partial class MapCanvas : Control
         if (!Print && ed.Mode == Mode.HideFeatures && ed.Data is { } hd)
         {
             var red = P(B("#E5484D"), 1.6, new DashStyle(new double[] { 3, 2 }, 0));
-            foreach (var l in hd.Layers.Where(l => l.Role != 0 && l.Visible && l.HiddenCount > 0))
+            foreach (var l in hd.Layers.Where(l => l.Visible && l.HiddenCount > 0))
             {
                 foreach (var p in l.AllPoints)
                     if (l.HiddenKeys.Contains(GpkgLayer.PointKey(p, hd.Origin)))
@@ -741,7 +743,7 @@ public partial class MapCanvas : Control
                 {
                     var bb = BBox.Of(e.Polygon);
                     foreach (var l in tdd.Layers)
-                        if (l.Role != 0 && l.Visible && l.Points.Count > 0)
+                        if (l.Visible && l.Points.Count > 0)
                             foreach (var tp in l.Points)
                                 if (bb.Contains(tp) && PL.PointInRing(e.Polygon, tp)) ctx.DrawEllipse(TreeBrush, P(B("#2F5A22"), 0.8), new Point(tp.X, tp.Y), 1.6, 1.6);
                 }

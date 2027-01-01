@@ -17,21 +17,18 @@ public partial class Export3DWindow : Window
     public Export3DWindow(Project project, GpkgData? data) : this()
     {
         _project = project; _data = data;
-        var vol = data?.Layers.Where(l => (LayerRole)l.Role == LayerRole.Edifici3D).ToList() ?? new();
-        var walls = data?.Layers.Where(l => (LayerRole)l.Role == LayerRole.Muri).ToList() ?? new();
-        var src = vol.Count > 0 ? vol : walls;
-        int withH = src.Sum(l => l.Polys.Count(p => p.Height is > 0.5 and < 400));
-        int tot = src.Sum(l => l.Polys.Count);
-        HeightsText.Text = tot == 0
-            ? "Nessun livello gpkg associato a «Edifici»: la scena avrà solo il progetto."
-            : (vol.Count > 0 ? "Volumi dal livello " : "Volumi dai muri delle abitazioni: ") + string.Join(", ", src.Select(l => l.Name))
-              + (withH > 0 ? $". {withH.ToString("N0", It)} su {tot.ToString("N0", It)} hanno l'altezza nei dati ({string.Join(", ", src.Where(l => l.HeightColumn != null).Select(l => l.HeightColumn).Distinct())})."
-                           : $". Nessuna altezza nei dati: si usa il valore qui sotto. Se hai il livello delle unità volumetriche (DBGT: UN_VOL), aggiungilo nel ritaglio e associalo a «Edifici».");
-        BuildingsCheck.IsChecked = tot > 0;
-        int trees = data?.Layers.Where(l => l.Role != 0 && l.IsTrees).Sum(l => l.Points.Count) ?? 0;
+        var src = data?.Layers.Where(l => l.Look == Look3D.Building).ToList() ?? new();
+        BuildingsCheck.IsChecked = src.Count > 0;
+        // le altezze sono quelle dei livelli: qui si leggono, si cambiano in «Livelli»
+        var all = data?.Layers.Where(l => l.Look is not (Look3D.None or Look3D.Trees)).ToList() ?? new();
+        HeightsText.Text = all.Count == 0
+            ? "Nessun livello in 3D: la scena avrà solo il progetto. Il 3D si accende livello per livello in Livelli › Modifica."
+            : "Livelli in 3D: " + string.Join("; ", all.Select(l => $"{l.Title} ({(l.HeightFromFile ? $"altezza dal file, {l.HeightColumn}" : $"{l.Height3D.ToString("0.##", It)} m")})")) + ". Le altezze si cambiano in Livelli › Modifica.";
+        var tl = data?.Layers.Where(l => l.Look == Look3D.Trees).ToList() ?? new();
+        int trees = tl.Sum(l => l.Points.Count);
         TreesText.Text = trees > 0
-            ? $"Alberi dal livello {string.Join(", ", data!.Layers.Where(l => l.Role != 0 && l.IsTrees).Select(l => l.Name))}: {trees.ToString("N0", It)} (quelli che cadono sul progetto vengono tolti)."
-            : "Nessun livello di alberi (es. DBGT: ALBERO; aggiungilo nel ritaglio).";
+            ? $"Alberi dal livello {string.Join(", ", tl.Select(l => l.Title))}: {trees.ToString("N0", It)} (quelli che cadono sul progetto vengono tolti)."
+            : "Nessun livello di alberi in 3D (es. DBGT: ALBERO; aggiungilo nel ritaglio).";
         TreesCheck.IsEnabled = trees > 0;
 
         CloseBtn.Click += (_, _) => Close();
@@ -41,7 +38,6 @@ public partial class Export3DWindow : Window
     Export3DOptions Options() => new()
     {
         Buildings = BuildingsCheck.IsChecked == true,
-        DefaultBuildingHeight = (double)(DefaultHBox.Value ?? 10),
         ExistingSidewalks = SidewalksCheck.IsChecked == true,
         Markings = MarkingsCheck.IsChecked == true,
         Ground = GroundCheck.IsChecked == true,

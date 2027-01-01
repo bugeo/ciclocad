@@ -67,12 +67,14 @@ public class CrossSection
     public (V2 left, V2 right) DrawingEnds => Flip ? (B, A) : (A, B);
 }
 
-/// <summary>Un tratto della sezione: un elemento del progetto o un edificio tagliato dalla linea.</summary>
+/// <summary>Un tratto della sezione: un elemento del progetto o un ostacolo dei livelli (edificio, muretto) tagliato dalla linea.</summary>
 public record SectionPiece(Element? Element, double From, double To, bool Building)
 {
     public double Width => To - From;
     /// <summary>Elemento dentro cui sta questo tratto (es. un parcheggio disegnato dentro la carreggiata).</summary>
     public Element? Inside { get; init; }
+    /// <summary>Altezza di un ostacolo basso, come un muretto (m); null = edificio.</summary>
+    public double? Height { get; init; }
 }
 
 public class SectionResult
@@ -169,11 +171,8 @@ public static class SectionCalc
         if (data != null)
         {
             var box = BBox.Of(new List<V2> { l, r });
-            foreach (var (_, _, ring) in data.RingsWithRole(LayerRole.Muri))
-            {
-                if (!ring.Closed || ring.Pts.Count < 4 || !ring.Box.Intersects(box)) continue;
-                foreach (var (a, b) in Cut(Project.ToNts(ring.Pts))) res.Buildings.Add(new SectionPiece(null, a, b, true));
-            }
+            foreach (var (layer, shape) in data.Obstacles(box))
+                foreach (var (a, b) in Cut(shape)) res.Buildings.Add(new SectionPiece(null, a, b, true) { Height = layer.Look is CicloCAD.IO.Look3D.Wall or CicloCAD.IO.Look3D.Slab ? layer.Height3D : null });
             res.Buildings.Sort((x, y) => x.From.CompareTo(y.From));
             if (res.Pieces.Count > 0)
             {

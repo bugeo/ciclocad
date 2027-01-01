@@ -46,10 +46,10 @@ public partial class VrWindow : Window
     public VrWindow(Editor ed, Func<(V2 c, V2 up)> view) : this()
     {
         _ed = ed; _view = view;
-        bool hasBuildings = ed.Data?.Layers.Any(l => (LayerRole)l.Role is LayerRole.Edifici3D or LayerRole.Muri) == true;
+        bool hasBuildings = ed.Data?.Layers.Any(l => l.Look == Look3D.Building) == true;
         BuildingsCheck.IsChecked = hasBuildings; BuildingsCheck.IsEnabled = hasBuildings;
         FacadesCheck.IsEnabled = hasBuildings;
-        bool trees = ed.Data?.Layers.Any(l => l.Role != 0 && l.IsTrees && l.Points.Count > 0) == true;
+        bool trees = ed.Data?.Layers.Any(l => l.Look == Look3D.Trees && l.Points.Count > 0) == true;
         TreesCheck.IsChecked = trees; TreesCheck.IsEnabled = trees;
         CloseBtn.Click += (_, _) => Close();
         SendBtn.Click += async (_, _) => await Send();

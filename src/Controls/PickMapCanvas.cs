@@ -80,7 +80,7 @@ public class PickMapCanvas : Control
     IEnumerable<List<V2>> Lines()
     {
         if (Data != null)
-            foreach (var l in Data.Layers.Where(l => l.Role != 0))
+            foreach (var l in Data.Layers.Where(l => l.Visible))
                 foreach (var r in l.Rings)
                 {
                     if (!r.Closed) { yield return r.Pts; continue; }
@@ -129,21 +129,21 @@ public class PickMapCanvas : Control
     {
         ctx.FillRectangle(Bg, new Rect(Bounds.Size));
         if (Data != null)
-            foreach (var l in Data.Layers.Where(l => l.Role != 0))
+            foreach (var l in Data.Layers.Where(l => l.Visible))
             {
-                var role = (LayerRole)l.Role;
+                bool slab = !l.Obstacle && l.Look == Look3D.Slab;
                 foreach (var r in l.Rings)
                 {
                     if (r.Pts.Count < 2) continue;
                     var g = new StreamGeometry();
                     using (var c = g.Open())
                     {
-                        c.BeginFigure(S(r.Pts[0]), r.Closed && role is LayerRole.Muri or LayerRole.Marciapiedi);
+                        c.BeginFigure(S(r.Pts[0]), r.Closed && (l.Obstacle || slab));
                         foreach (var p in r.Pts.Skip(1)) c.LineTo(S(p));
                         c.EndFigure(r.Closed);
                     }
-                    ctx.DrawGeometry(role == LayerRole.Muri ? Bld : role == LayerRole.Marciapiedi ? Side : null,
-                        new Pen(role == LayerRole.Muri ? BldS : Oth, 1), g);
+                    ctx.DrawGeometry(l.Obstacle ? Bld : slab ? Side : null,
+                        new Pen(l.Obstacle ? BldS : Oth, 1), g);
                 }
             }
         if (Project != null && ShowProject)

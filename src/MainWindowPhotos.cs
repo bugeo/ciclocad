@@ -131,7 +131,7 @@ public partial class MainWindow
         {
             if (_ed.Data is { } d)
                 foreach (var l in d.Layers)
-                    if (l.Visible && l.Role != 0)
+                    if (l.Visible)
                         foreach (var r in l.Rings) { yield return new V2(r.Box.MinX, r.Box.MinY); yield return new V2(r.Box.MaxX, r.Box.MaxY);
                                                      if (Math.Abs(_ed.Project.ViewRotation) > 1e-9) foreach (var q in r.Pts) yield return q; }
             foreach (var e in _ed.Project.Shown) foreach (var q in e.Polygon) yield return q;

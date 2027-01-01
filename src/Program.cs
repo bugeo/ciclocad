@@ -24,7 +24,7 @@ internal static class Program
         if (args.Length > 0 && args[0] == "--layers")
         {
             var d = CicloCAD.IO.GpkgReader.Load(args[1]);
-            foreach (var l in d.Layers) System.Console.WriteLine($"{l.Name} | {(CicloCAD.IO.LayerRole)l.Role} | {l.FeatureCount}");
+            foreach (var l in d.Layers) System.Console.WriteLine($"{l.Name} | {l.Settings} | {l.FeatureCount}");
             return 0;
         }
         if (args.Length > 0 && args[0] == "--textures")

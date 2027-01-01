@@ -139,7 +139,7 @@ public partial class MainWindow
         {
             SectionTable.Children.Add(new Avalonia.Controls.Shapes.Rectangle { Height = 1, Fill = (IBrush)this.FindResource("CardBorder")!, Margin = new Avalonia.Thickness(0, 4) });
             SectionTable.Children.Add(TotRow("Larghezza complessiva degli elementi", M(r.ElementsWidth), true));
-            if (r.BetweenBuildings is { } bb) SectionTable.Children.Add(TotRow("Tra gli edifici", M(bb), false));
+            if (r.BetweenBuildings is { } bb) SectionTable.Children.Add(TotRow("Tra gli ostacoli", M(bb), false));
         }
         else SectionTable.Children.Add(new TextBlock { Classes = { "note" }, Text = "La linea non attraversa nessun elemento: spostane i capi A e B trascinandoli sulla mappa." });
 
@@ -311,7 +311,7 @@ public partial class MainWindow
             row++;
         }
         Tot($"Totale ({n} {(n == 1 ? "elemento" : "elementi")})", M(r.ElementsWidth), true);
-        if (r.BetweenBuildings is { } bb) Tot("Tra gli edifici", M(bb), false);
+        if (r.BetweenBuildings is { } bb) Tot("Tra gli ostacoli", M(bb), false);
         root.Children.Add(legend);
         // esito della verifica delle larghezze
         var red = new SolidColorBrush(Color.Parse("#FFD32F2F"));

@@ -139,7 +139,7 @@ public partial class View3D : Control
             {
                 var (bm, foot, blds) = await Task.Run(() =>
                 {
-                    var list = data != null ? Export3D.BuildingNodes(data, new Export3DOptions { Textures = true, DefaultBuildingHeight = o.DefaultBuildingHeight }) : new();
+                    var list = data != null ? Export3D.BuildingNodes(data, new Export3DOptions { Textures = true }) : new();
                     var meshes = new List<Mesh>(); var fl = new List<Mesh>(); var bl = new List<Bld>();
                     for (int i = 0; i < list.Count; i++)
                     {
@@ -609,7 +609,7 @@ public partial class View3D : Control
             }
             var o = new Export3DOptions { Textures = true, Ground = true, BikeSymbols = true, Sun = false, Trees = true, Buildings = false };
             Node(Export3D.BuildScene(copy, data, o, out _, out _, out _));
-            var list = Export3D.BuildingNodes(data, new Export3DOptions { Textures = tex, DefaultBuildingHeight = o.DefaultBuildingHeight });
+            var list = Export3D.BuildingNodes(data, new Export3DOptions { Textures = tex });
             for (int i = 0; i < list.Count; i++) if (i >= hidden.Length || !hidden[i]) Node(list[i].Node);
             if (users)
             {

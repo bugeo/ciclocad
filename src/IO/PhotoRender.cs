@@ -136,8 +136,8 @@ public static class PhotoRender
         // ── edifici: solo profondità ──
         if (data != null)
         {
-            var occ = data.Layers.Where(l => (LayerRole)l.Role == LayerRole.Muri).ToList();
-            if (occ.Count == 0) occ = data.Layers.Where(l => (LayerRole)l.Role == LayerRole.Edifici3D).ToList();
+            var occ = data.Layers.Where(l => l.Obstacle && l.IsBuilding).ToList();
+            if (occ.Count == 0) occ = data.Layers.Where(l => l.IsBuilding).ToList();
             foreach (var l in occ)
                 foreach (var lp in l.Polys)
                 {

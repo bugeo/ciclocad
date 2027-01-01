@@ -1281,37 +1281,26 @@
               </StackPanel>
             </StackPanel>
               <Panel>
-              <!-- livelli confermati: i livelli base, da accendere e spegnere (MainWindowLayers.cs) -->
-              <ScrollViewer x:Name="BaseLevelsScroll" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" IsVisible="False">
-                <StackPanel x:Name="BaseLevelsList" Spacing="6" />
+              <!-- livelli confermati: l'elenco, da accendere e spegnere (MainWindowLayers.cs) -->
+              <ScrollViewer x:Name="LayerRowsScroll" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" IsVisible="False">
+                <StackPanel x:Name="LayerRows" Spacing="6" />
               </ScrollViewer>
               <DockPanel x:Name="LayersBody" Margin="0,8,0,0">
-                <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="Per ogni livello gpkg scegli il livello base, se vederlo sulla mappa e se agganciarti alle sue linee. Il programma li associa da solo leggendo i nomi: controlla e conferma." />
+                <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="I livelli del file, con le impostazioni proposte dal nome. 3D: il livello ha un'altezza nella vista 3D. Ostacolo: conta per «Manovra mezzo» e per le distanze nelle sezioni." />
                 <Button x:Name="ConfirmLayersBtn" DockPanel.Dock="Bottom" Classes="primary" HorizontalAlignment="Right" Content="Conferma i livelli" Margin="0,8,0,0" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <ItemsControl x:Name="LayersList">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="io:GpkgLayer">
-                      <Border Classes="inset" Classes.special="{Binding Special}" Margin="0,0,0,8">
-                        <StackPanel Spacing="6">
-                          <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource TextPrimary}" />
-                            <TextBlock Text="{Binding Info}" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextTertiary}" />
-                          </StackPanel>
+                      <Border Classes="inset" Margin="0,0,0,8">
+                        <StackPanel Spacing="4">
                           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <ComboBox VerticalAlignment="Center" HorizontalAlignment="Stretch" FontSize="12" SelectedIndex="{Binding BaseIndex, Mode=TwoWay}">
-                              <!-- nell'ordine di BaseLevel -->
-                              <ComboBoxItem>Non usato</ComboBoxItem>
-                              <ComboBoxItem>Strada</ComboBoxItem>
-                              <ComboBoxItem>Marciapiede</ComboBoxItem>
-                              <ComboBoxItem>Edifici</ComboBoxItem>
-                              <ComboBoxItem>Muretti</ComboBoxItem>
-                              <ComboBoxItem>Sfondo</ComboBoxItem>
-                            </ComboBox>
+                            <TextBox Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" FontWeight="SemiBold" FontSize="12.5" Padding="8,4" MinHeight="0" VerticalAlignment="Center"
+                                     ToolTip.Tip="Nome del livello: scrivi quello che vuoi. Vuoto = torna quello proposto" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                               <!-- occhio: livello visibile sulla mappa -->
                               <ToggleButton Classes="layerflag" IsChecked="{Binding Visible, Mode=TwoWay}"
-                                            ToolTip.Tip="Visibile: il livello si vede sulla mappa (il livello base resta valido anche se è nascosto)">
+                                            ToolTip.Tip="Visibile: il livello si vede sulla mappa (3D e ostacolo valgono anche se è spento)">
                                 <Panel Width="18" Height="18">
                                   <PathIcon Data="{StaticResource IconEye}" Width="18" Height="18" IsVisible="{Binding Visible}" />
                                   <PathIcon Data="{StaticResource IconEyeOff}" Width="18" Height="18" IsVisible="{Binding !Visible}" />
@@ -1327,6 +1316,18 @@
                               </ToggleButton>
                             </StackPanel>
                           </Grid>
+                          <TextBlock Text="{Binding Info}" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextTertiary}" />
+                          <StackPanel IsVisible="{Binding Drawable}">
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" MinHeight="32">
+                              <CheckBox IsChecked="{Binding Is3D, Mode=TwoWay}" Content="3D" FontSize="12" MinHeight="0" ToolTip.Tip="Il livello si vede nella vista 3D: fino a 50 cm come un marciapiede, fino a 3 m come un muretto, oltre come un edificio" />
+                              <NumericUpDown Grid.Column="1" IsVisible="{Binding AsksHeight}" Value="{Binding HeightValue, Mode=TwoWay}" Minimum="0.01" Maximum="400" FormatString="0.##" ShowButtonSpinner="False" Width="58" MinWidth="0" FontSize="12" Padding="6,3" MinHeight="0" Height="32" VerticalContentAlignment="Center" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" IsVisible="{Binding AsksHeight}" Text="{Binding HeightLabel}" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" />
+                              <CheckBox Grid.Column="3" IsVisible="{Binding !IsPoints}" IsChecked="{Binding Obstacle, Mode=TwoWay}" Content="Ostacolo" FontSize="12" MinHeight="0" ToolTip.Tip="Conta per «Manovra mezzo» e per la distanza tra gli ostacoli nelle sezioni" />
+                            </Grid>
+                            <CheckBox IsVisible="{Binding AsksSource}" IsChecked="{Binding HeightFromFile, Mode=TwoWay}" FontSize="12" MinHeight="0" ToolTip.Tip="Ogni oggetto ha l'altezza scritta nel file">
+                              <TextBlock Text="{Binding SourceLabel}" FontSize="12" TextWrapping="Wrap" />
+                            </CheckBox>
+                          </StackPanel>
                         </StackPanel>
                       </Border>
                     </DataTemplate>

@@ -143,21 +143,13 @@ public static class ManeuverCalc
             if (!pv.EnvelopeInternal.Intersects(env)) continue;
             try { var x = pv.Intersection(area); if (x.Area > 0.05) m.Conflicts.Add((e, x.Area, x)); } catch { }
         }
-        // edifici (livelli con ruolo «muri»)
+        // livelli con «Ostacolo» acceso
         if (data != null)
         {
             var bb = new BBox(env.MinX, env.MinY, env.MaxX, env.MaxY);
             var hits = new List<NtsGeometry>();
-            foreach (var (_, _, r) in data.RingsWithRole(LayerRole.Muri, LayerRole.Recinzioni))
-            {
-                if (!r.Closed || r.Pts.Count < 3 || !r.Box.Intersects(bb)) continue;
-                try
-                {
-                    NtsGeometry b = Poly(r.Pts); if (!b.IsValid) b = b.Buffer(0);
-                    var x = b.Intersection(area); if (x.Area > 0.05) hits.Add(x);
-                }
-                catch { }
-            }
+            foreach (var (_, b) in data.Obstacles(bb))
+                try { var x = b.Intersection(area); if (x.Area > 0.05) hits.Add(x); } catch { }
             if (hits.Count > 0)
             {
                 try { m.BuildingHit = NetTopologySuite.Operation.Union.CascadedPolygonUnion.Union(hits); } catch { m.BuildingHit = Gf.BuildGeometry(hits); }

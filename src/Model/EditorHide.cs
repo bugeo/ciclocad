@@ -34,11 +34,11 @@ public partial class Editor
 
     public record FeatureHit(GpkgLayer Layer, string Key, string Label, V2? Point, NetTopologySuite.Geometries.Polygon? Poly, Ring? Ring, bool Hidden);
 
-    /// <summary>Oggetto dei livelli (visibili e con un ruolo) sotto il punto: prima i punti (alberi), poi il poligono più piccolo, poi le linee.</summary>
+    /// <summary>Oggetto dei livelli visibili sotto il punto: prima i punti (alberi), poi il poligono più piccolo, poi le linee.</summary>
     public FeatureHit? FeatureAt(V2 w, double tol)
     {
         if (Data is not { } d) return null;
-        var layers = d.Layers.Where(l => l.Role != 0 && l.Visible).ToList();
+        var layers = d.Layers.Where(l => l.Visible).ToList();
         FeatureHit? best = null; double bd = Math.Max(tol, 1.2);
         foreach (var l in layers)
             foreach (var p in l.AllPoints)
@@ -57,7 +57,7 @@ public partial class Editor
                 if (lp.Poly.Area >= ba || !lp.Poly.Contains(pt)) continue;
                 ba = lp.Poly.Area;
                 var k = GpkgLayer.PolyKey(lp, d.Origin);
-                best = new(l, k, (LayerRole)l.Role == LayerRole.Muri || (LayerRole)l.Role == LayerRole.Edifici3D ? "edificio" : "poligono", null, lp.Poly, null, l.HiddenKeys.Contains(k));
+                best = new(l, k, l.IsBuilding ? "edificio" : "poligono", null, lp.Poly, null, l.HiddenKeys.Contains(k));
             }
         if (best != null) return best;
         double bl = tol;
@@ -80,9 +80,9 @@ public partial class Editor
         bool hide = !set.Remove(f.Key);
         if (hide) set.Add(f.Key);
         f.Layer.SetHidden(set, d.Origin);
-        // un edificio sta spesso in due livelli (muri ed edifici 3D): si nasconde (o si rimette) in tutti e due
-        if (f.Poly is { } fp && (LayerRole)f.Layer.Role is LayerRole.Muri or LayerRole.Edifici3D)
-            foreach (var other in d.Layers.Where(l => l != f.Layer && (LayerRole)l.Role is LayerRole.Muri or LayerRole.Edifici3D))
+        // un edificio sta spesso in due livelli (impronta e volumi): si nasconde (o si rimette) in tutti e due
+        if (f.Poly is { } fp && f.Layer.IsBuilding)
+            foreach (var other in d.Layers.Where(l => l != f.Layer && l.IsBuilding))
             {
                 var oset = new HashSet<string>(other.HiddenKeys); bool changed = false;
                 foreach (var lp in other.AllPolys)
@@ -97,7 +97,7 @@ public partial class Editor
                 if (changed) other.SetHidden(oset, d.Origin);
             }
         d.HiddenVersion++;
-        Message = (hide ? $"Nascosto: {f.Label} del livello {f.Layer.Name}." : $"Rimesso: {f.Label} del livello {f.Layer.Name}.") + " " + HiddenSummary();
+        Message = (hide ? $"Nascosto: {f.Label} del livello {f.Layer.Title}." : $"Rimesso: {f.Label} del livello {f.Layer.Title}.") + " " + HiddenSummary();
         NotifyAll();
     }
 

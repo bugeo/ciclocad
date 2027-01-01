@@ -11,9 +11,7 @@ namespace CicloCAD.IO;
 public class Export3DOptions
 {
     public bool Buildings { get; set; } = true;
-    /// <summary>Altezza usata per gli edifici senza altezza nei dati (m).</summary>
-    public double DefaultBuildingHeight { get; set; } = 10;
-    /// <summary>Marciapiedi esistenti (livelli con ruolo Marciapiedi) fuori dal progetto.</summary>
+    /// <summary>Marciapiedi esistenti (livelli in 3D alti fino a 50 cm) fuori dal progetto.</summary>
     public bool ExistingSidewalks { get; set; } = true;
     public bool Markings { get; set; } = true;
     public bool Ground { get; set; } = true;
@@ -373,12 +371,10 @@ public static class Export3D
     public static List<(V2[] Ring, double H, Node Node)> BuildingNodes(GpkgData data, Export3DOptions o)
     {
         var res = new List<(V2[], double, Node)>();
-        var vol = data.Layers.Where(l => (LayerRole)l.Role == LayerRole.Edifici3D).ToList();
-        var src = vol.Count > 0 ? vol : data.Layers.Where(l => (LayerRole)l.Role == LayerRole.Muri).ToList();
-        foreach (var l in src)
+        foreach (var l in data.Layers.Where(l => l.Look == Look3D.Building))
             foreach (var lp in l.Polys)
             {
-                double h = lp.Height is > 0.5 and < 400 ? lp.Height : o.DefaultBuildingHeight;
+                double h = l.HeightOf(lp);
                 foreach (var p in Polys(Valid(lp.Poly)))
                 {
                     if (p.Area < 0.5 || 2 * p.Area / p.Length < 0.4) continue;
@@ -489,17 +485,17 @@ public static class Export3D
         if (treeBlockers.Count > 0)
             try { treeUnion = NetTopologySuite.Operation.Union.UnaryUnionOp.Union(treeBlockers); } catch { }
 
-        // ── muretti e recinzioni dei livelli di base: alti quanto dice l'attributo, altrimenti 1,5 m; le linee diventano muri di 25 cm ──
+        // ── livelli in 3D alti fino a 3 m: muretti; le linee, di qualunque altezza, diventano muri di 25 cm ──
         // (anche nella vista 3D, dove gli edifici si aggiungono a parte; non nel fotoinserimento)
         if ((o.Buildings || o.ExistingSidewalks) && data != null)
         {
             var n = new Node { Name = "Muretti e recinzioni" };
-            foreach (var l in data.Layers.Where(l => (LayerRole)l.Role == LayerRole.Recinzioni))
+            foreach (var l in data.Layers.Where(l => l.Look is Look3D.Wall or Look3D.Building))
             {
-                foreach (var lp in l.Polys)
+                if (l.Look == Look3D.Wall) foreach (var lp in l.Polys)
                 {
                     if (o.Area is { } ar && !InArea(lp.Poly, ar)) continue;
-                    double h = lp.Height is > 0.3 and < 8 ? lp.Height : 1.5;
+                    double h = l.HeightOf(lp);
                     foreach (var p in Polys(Valid(lp.Poly)))
                     {
                         if (p.Area < 0.02) continue;
@@ -509,12 +505,12 @@ public static class Export3D
                 }
                 foreach (var r in l.Rings.Where(r => !r.Closed && r.Pts.Count >= 2))
                 {
-                    var ls = Gf.CreateLineString(r.Pts.Select(q => new Coordinate(q.X, q.Y)).ToArray());
-                    if (o.Area is { } ar2 && !InArea(ls, ar2)) continue;
-                    foreach (var p in Polys(ls.Buffer(0.125, new NetTopologySuite.Operation.Buffer.BufferParameters { EndCapStyle = NetTopologySuite.Operation.Buffer.EndCapStyle.Flat })))
+                    var g = GpkgData.WallOfLine(r);
+                    if (o.Area is { } ar2 && !InArea(g, ar2)) continue;
+                    foreach (var p in Polys(g))
                     {
-                        Top(n.Part(Muretto), p, 1.5, Planar.For(Muretto));
-                        Walls(p, 0, 1.5, _ => (n.Part(Muretto), Muretto));
+                        Top(n.Part(Muretto), p, l.Height3D, Planar.For(Muretto));
+                        Walls(p, 0, l.Height3D, _ => (n.Part(Muretto), Muretto));
                     }
                 }
             }
@@ -524,11 +520,12 @@ public static class Export3D
         // ── marciapiedi esistenti fuori dal progetto ──
         if (o.ExistingSidewalks && data != null)
         {
-            var src = data.Layers.Where(l => (LayerRole)l.Role == LayerRole.Marciapiedi).SelectMany(l => l.Polys)
-                .Where(p => o.Area is not { } ar || InArea(p.Poly, ar)).Select(p => (NtsGeometry)Valid(p.Poly)).ToList();
-            if (src.Count > 0)
+            var n = new Node { Name = "Marciapiedi esistenti" };
+            foreach (var g in data.Layers.Where(l => l.Look == Look3D.Slab).SelectMany(l => l.Polys.Select(p => (p.Poly, H: l.HeightOf(p))))
+                         .Where(p => o.Area is not { } ar || InArea(p.Poly, ar)).GroupBy(p => Math.Round(p.H, 3)))
             {
-                var n = new Node { Name = "Marciapiedi esistenti" };
+                double h = g.Key;
+                var src = g.Select(p => (NtsGeometry)Valid(p.Poly)).ToList();
                 NtsGeometry u;
                 try { u = NetTopologySuite.Operation.Union.UnaryUnionOp.Union(src); } catch { u = Gf.BuildGeometry(src); }
                 if (projectUnion != null)
@@ -536,24 +533,22 @@ public static class Export3D
                 foreach (var p in Polys(u))
                 {
                     if (p.Area < 0.2) continue;
-                    Top(n.Part(MarciapiedeEsistente), p, hc, Planar.For(MarciapiedeEsistente));
-                    Walls(p, 0, hc, _ => (n.Part(Cordolo), Cordolo));
+                    Top(n.Part(MarciapiedeEsistente), p, h, Planar.For(MarciapiedeEsistente));
+                    Walls(p, 0, h, _ => (n.Part(Cordolo), Cordolo));
                 }
-                root.Children.Add(n);
             }
+            if (n.Parts.Count > 0) root.Children.Add(n);
         }
 
         // ── edifici ──
         if (o.Buildings && data != null)
         {
-            var vol = data.Layers.Where(l => (LayerRole)l.Role == LayerRole.Edifici3D).ToList();
-            var src = vol.Count > 0 ? vol : data.Layers.Where(l => (LayerRole)l.Role == LayerRole.Muri).ToList();
             var n = new Node { Name = "Edifici" };
-            foreach (var l in src)
+            foreach (var l in data.Layers.Where(l => l.Look == Look3D.Building))
                 foreach (var lp in l.Polys)
                 {
                     if (o.Area is { } ar && !InArea(lp.Poly, ar)) continue;
-                    double h = lp.Height is > 0.5 and < 400 ? lp.Height : o.DefaultBuildingHeight;
+                    double h = l.HeightOf(lp);
                     foreach (var p in Polys(Valid(lp.Poly)))
                     {
                         // si scartano le schegge (volumi larghi meno di 80 cm): in 3D diventerebbero lame verticali
@@ -570,12 +565,12 @@ public static class Export3D
         {
             var n = new Node { Name = "Alberi" };
             var blocked = new List<Ring>();
-            foreach (var l in data.Layers.Where(l => l.Role != 0 && l.Points.Count > 0 && l.IsTrees))
+            foreach (var l in data.Layers.Where(l => l.Look == Look3D.Trees))
                 foreach (var tp in l.Points)
                 {
                     if (!box.Contains(tp)) continue;
                     if (o.Area is { } ar && !ar.Contains(tp)) continue;
-                    if (data.InsideBuilding(tp)) continue;
+                    if (data.InsideObstacle(tp)) continue;
                     if (treeUnion != null && treeUnion.Distance(Gf.CreatePoint(new Coordinate(tp.X, tp.Y))) < 0.6) continue; // l'albero cadrebbe sul progetto
                     // in un'aiuola rialzata l'albero parte dalla sua quota
                     var inAiuola = project.Built.FirstOrDefault(x => x.Type == ElementType.Aiuola && x.Error == null && x.Polygon.Count >= 3 && PL.PointInRing(x.Polygon, tp));

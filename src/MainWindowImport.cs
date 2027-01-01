@@ -109,7 +109,7 @@ public partial class MainWindow
         try
         {
             if (ReplaceData(gpkg) is { } err) { ShowError("File dei livelli non cambiato", err); return; }
-            Ok($"Il progetto ora prende i livelli da {Path.GetFileName(gpkg)}. Livelli base e oggetti nascosti restano per i livelli con lo stesso nome: " +
+            Ok($"Il progetto ora prende i livelli da {Path.GetFileName(gpkg)}. Impostazioni e oggetti nascosti restano per i livelli con lo stesso nome: " +
                "controlla gli altri con «Modifica». Salva il progetto per tenere il cambio." + note);
         }
         catch (Exception ex) { ShowError("File dei livelli non cambiato", "Non riesco a usare il file: " + ex.Message); }
@@ -196,7 +196,7 @@ public partial class MainWindow
             var o = new ClipOptions { Area = new() { new V2(-1e9, -1e9), new V2(1e9, -1e9), new V2(1e9, 1e9), new V2(-1e9, 1e9) }, Cut = false };
             var res = await Task.Run(() => GpkgClipper.Write(outPath, keep, o, null, default));
             LoadGpkg(res.Path);
-            Ok($"Dati convertiti in {res.Path} ({res.Layers.Count(l => l.Features > 0)} livelli). Controlla i livelli base e conferma."
+            Ok($"Dati convertiti in {res.Path} ({res.Layers.Count(l => l.Features > 0)} livelli). Controlla i livelli e conferma."
                + (bad.Count > 0 ? " Non letti: " + string.Join(" ", bad) : "") + note);
         }
         catch (Exception ex) { Fail("Conversione non riuscita: " + ex.Message + note); }

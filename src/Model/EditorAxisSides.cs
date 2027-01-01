@@ -496,9 +496,8 @@ public partial class Editor
         var res = new List<SnapInfo>();
         if (Data == null) return res;
         var w = new V2(x, y); const double tol = 0.02;
-        foreach (var (layer, idx, r) in Data.RingsWithRole(CicloCAD.IO.LayerRole.Muri, CicloCAD.IO.LayerRole.Marciapiedi, CicloCAD.IO.LayerRole.Sfondo, CicloCAD.IO.LayerRole.Strada, CicloCAD.IO.LayerRole.Edifici3D, CicloCAD.IO.LayerRole.Recinzioni))
+        foreach (var (layer, idx, r) in Data.SnapRings())
         {
-            if (!layer.Snap || !layer.Visible) continue;   // «Aggancia bordi» spento, o livello nascosto alla vista
             if (!r.Box.Contains(w, tol)) continue;
             var pts = r.Pts; int n = pts.Count, segs = r.Closed ? n : n - 1;
             double acc = 0; SnapInfo? best = null; double bd = tol;
@@ -529,7 +528,7 @@ public partial class Editor
         if (la.Count == 0) return null;
         var lb = BgLinesAt(pb.X, pb.Y);
         // nei dati regionali le linee si sovrappongono spesso (edifici e loro volumi, marciapiedi e aree stradali):
-        // vince il livello con il ruolo più adatto, a parità il percorso più corto
+        // vince il livello più adatto (BgPriority), a parità il percorso più corto
         double chord = V2.Dist(pa, pb);
         (SnapInfo, SnapInfo)? best = null; int bp = int.MaxValue; double bl = double.MaxValue;
         foreach (var sa in la)
@@ -545,16 +544,8 @@ public partial class Editor
         return best;
     }
 
-    /// <summary>Ordine di preferenza tra linee sovrapposte: muri, marciapiedi, recinzioni, strade, sfondo, volumi 3D.</summary>
-    static int BgPriority(CicloCAD.IO.GpkgLayer? l) => (CicloCAD.IO.LayerRole?)l?.Role switch
-    {
-        CicloCAD.IO.LayerRole.Muri => 0,
-        CicloCAD.IO.LayerRole.Marciapiedi => 1,
-        CicloCAD.IO.LayerRole.Recinzioni => 2,
-        CicloCAD.IO.LayerRole.Strada => 3,
-        CicloCAD.IO.LayerRole.Sfondo => 4,
-        _ => 5
-    };
+    /// <summary>Ordine di preferenza tra linee sovrapposte: prima gli ostacoli, poi i livelli bassi del 3D (marciapiedi), poi gli altri.</summary>
+    static int BgPriority(CicloCAD.IO.GpkgLayer? l) => l == null ? 3 : l.Obstacle ? 0 : l.Look == CicloCAD.IO.Look3D.Slab ? 1 : 2;
 
     /// <summary>Due nodi consecutivi dello stesso lato fermi sulla mappa, sulla stessa linea dello sfondo.</summary>
     internal bool BgPair(EdgeAnchor a, EdgeAnchor b)

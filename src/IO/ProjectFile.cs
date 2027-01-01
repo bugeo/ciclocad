@@ -17,16 +17,28 @@ public static class ProjectFile
     /// <summary>3: formato semplificato. I file precedenti non si aprono.</summary>
     public const int FormatVersion = 3;
 
-    /// <summary>Livello base, visibilità, «Aggancia bordi» dei livelli salvati nel progetto.</summary>
+    /// <summary>Impostazioni dei livelli salvate nel progetto; quelle che mancano restano come proposte.</summary>
     public static void ApplyLayerFlags(Dto dto, GpkgData d)
     {
         foreach (var l in d.Layers)
         {
-            var s = dto.Layers?.GetValueOrDefault(l.Name);
-            if (s != null) l.Role = (int)BaseLevels.RoleFor(l, s.Base);
-            l.Visible = s?.Hidden != true;
-            l.Snap = s?.Snap ?? GpkgLayer.DefaultSnap(l.Role);
+            var p = l.Proposed; var s = dto.Layers?.GetValueOrDefault(l.Name);
+            l.Settings = s == null ? p : new(s.Title ?? p.Title, !(s.Hidden ?? !p.Visible), s.Snap ?? p.Snap, s.Is3D ?? p.Is3D, s.HeightFromFile ?? p.HeightFromFile, s.Height ?? p.Height, s.Obstacle ?? p.Obstacle);
         }
+    }
+
+    /// <summary>Solo ciò che è diverso dai valori proposti; null = niente da scrivere.</summary>
+    static LayerDto? LayerOut(GpkgLayer l)
+    {
+        LayerSettings s = l.Settings, p = l.Proposed;
+        var hidden = l.HiddenCount > 0 ? l.HiddenKeys.OrderBy(x => x).ToList() : null;
+        if (s == p && hidden == null) return null;
+        bool? Diff(bool a, bool b) => a == b ? null : a;
+        return new LayerDto
+        {
+            Title = s.Title == p.Title ? null : s.Title, Hidden = Diff(!s.Visible, !p.Visible), Snap = Diff(s.Snap, p.Snap), Is3D = Diff(s.Is3D, p.Is3D),
+            HeightFromFile = Diff(s.HeightFromFile, p.HeightFromFile), Height = s.Height == p.Height ? null : s.Height, Obstacle = Diff(s.Obstacle, p.Obstacle), HiddenFeatures = hidden
+        };
     }
 
     public class Dto
@@ -37,7 +49,7 @@ public static class ProjectFile
         /// <summary>Origine delle coordinate locali usate dal programma.</summary>
         [JsonPropertyName("origine")] public double[]? Origin { get; set; }
         [JsonPropertyName("rotazione_vista")] public double? ViewRotation { get; set; }
-        /// <summary>Livelli del GeoPackage, per nome.</summary>
+        /// <summary>Livelli del GeoPackage con impostazioni diverse da quelle proposte, per nome nel file.</summary>
         [JsonPropertyName("livelli")] public Dictionary<string, LayerDto>? Layers { get; set; }
         /// <summary>Minimi per tipo di elemento degli stack, solo quelli cambiati dall'utente.</summary>
         [JsonPropertyName("larghezze_minime_stack")] public Dictionary<string, double>? StackMins { get; set; }
@@ -60,10 +72,14 @@ public static class ProjectFile
     }
     public class LayerDto
     {
-        [JsonPropertyName("base")] public BaseLevel Base { get; set; }
+        /// <summary>Nome dato dall'utente.</summary>
+        [JsonPropertyName("nome")] public string? Title { get; set; }
         [JsonPropertyName("nascosto")] public bool? Hidden { get; set; }
-        /// <summary>«Aggancia bordi», solo se diverso da quello normale del livello base.</summary>
         [JsonPropertyName("aggancia")] public bool? Snap { get; set; }
+        [JsonPropertyName("3d")] public bool? Is3D { get; set; }
+        [JsonPropertyName("altezza_dal_file")] public bool? HeightFromFile { get; set; }
+        [JsonPropertyName("altezza")] public double? Height { get; set; }
+        [JsonPropertyName("ostacolo")] public bool? Obstacle { get; set; }
         /// <summary>Oggetti nascosti uno a uno (posizione assoluta).</summary>
         [JsonPropertyName("oggetti_nascosti")] public List<string>? HiddenFeatures { get; set; }
     }
@@ -428,11 +444,7 @@ public static class ProjectFile
         {
             Version = FormatVersion, GpkgPath = data?.Path, Crs = string.IsNullOrEmpty(data?.Crs) ? null : data.Crs.Split(" (attenzione")[0], Origin = new[] { o.X, o.Y },
             ViewRotation = p.ViewRotation == 0 ? null : p.ViewRotation,
-            Layers = data is { Layers.Count: > 0 } ? data.Layers.ToDictionary(l => l.Name, l => new LayerDto
-            {
-                Base = BaseLevels.Of(l.Role), Hidden = Flag(!l.Visible), Snap = l.Snap == GpkgLayer.DefaultSnap(l.Role) ? null : l.Snap,
-                HiddenFeatures = l.HiddenCount > 0 ? l.HiddenKeys.OrderBy(x => x).ToList() : null
-            }) : null,
+            Layers = data?.Layers.Select(l => (l.Name, dto: LayerOut(l))).Where(x => x.dto != null).ToDictionary(x => x.Name, x => x.dto!) is { Count: > 0 } ls ? ls : null,
             StackMins = p.StackMins.Count == 0 ? null : p.StackMins.OrderBy(m => m.Key).ToDictionary(m => m.Key.ToString(), m => R(m.Value)),
             Lines = Some(p.Edges.Where(e => !own.ContainsKey(e.Id) && (e.Owner == -1 || used.Contains(e.Id))).Select(e => new LineDto { Id = e.Id, Name = e.Name, Points = Points(e) })),
             // gli elementi di uno stack sono scritti nello stack

@@ -252,9 +252,9 @@ public static class McpServer
             }, new[] { "percorso" }),
         Tool("progetti_recenti", "Progetti recenti", "I progetti e i GeoPackage aperti di recente nel programma CicloCAD (il primo è l'ultimo aperto): utile per trovare il file su cui l'utente sta lavorando.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
-        Tool("apri_geopackage", "Apri GeoPackage", "Inizia un progetto nuovo e vuoto su un GeoPackage (livelli gpkg associati da soli ai livelli base, dal nome).",
+        Tool("apri_geopackage", "Apri GeoPackage", "Inizia un progetto nuovo e vuoto su un GeoPackage (3D e ostacoli dei livelli proposti dal nome).",
             new JsonObject { ["percorso"] = Prop("string", "Percorso del file .gpkg") }, new[] { "percorso" }),
-        Tool("elenco_livelli", "Livelli", "Livelli del GeoPackage aperto: nome, tipo di geometria, numero di elementi, livello base (strada, marciapiede, edifici, muretti, sfondo) e visibilità.",
+        Tool("elenco_livelli", "Livelli", "Livelli del GeoPackage aperto: nome, tipo di geometria, numero di elementi, visibilità, 3D con altezza (m), ostacolo.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
         Tool("elenco_elementi", "Elementi", "Tutti gli elementi del progetto con tipo, modalità, larghezza, estensione, superficie e larghezze minima/massima/media.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
@@ -412,8 +412,7 @@ public static class McpServer
             new JsonObject
             {
                 ["percorso"] = Prop("string", "File .glb da scrivere"),
-                ["texture"] = Prop("boolean", "Materiali realistici con texture (predefinito: sì)"),
-                ["altezza_edifici"] = Prop("number", "Altezza degli edifici senza altezza nei dati (m, predefinita 10)")
+                ["texture"] = Prop("boolean", "Materiali realistici con texture (predefinito: sì)")
             }, new[] { "percorso" })
     );
 
@@ -638,7 +637,7 @@ public static class McpServer
             case "esporta_3d":
             {
                 Need(); var path = Str(a, "percorso");
-                var o = new Export3DOptions { Textures = OptBool(a, "texture") ?? true, DefaultBuildingHeight = OptNum(a, "altezza_edifici") ?? 10 };
+                var o = new Export3DOptions { Textures = OptBool(a, "texture") ?? true };
                 var r = Export3D.Write(path, Ed.Project, Ed.Data, o);
                 return new { esportato = r.Path, triangoli = r.Triangles, elementi = r.Elements, edifici = r.Buildings, alberi = r.Trees, dimensione_byte = r.Bytes };
             }
@@ -835,7 +834,7 @@ public static class McpServer
     static object Layers() => Ed.Data!.Layers.Select(l => new
     {
         nome = l.Name, geometria = l.GeomType, elementi = l.FeatureCount,
-        livello_base = BaseLevels.Name(BaseLevels.Of(l.Role)), ruolo = ((LayerRole)l.Role).ToString(), visibile = l.Visible
+        titolo = l.Title, visibile = l.Visible, in_3d = l.Is3D, altezza_dal_file = l.AsksHeight && l.HeightFromFile ? l.HeightColumn : null, altezza = l.AsksHeight ? l.Height3D : (double?)null, ostacolo = l.Obstacle
     }).ToList();
 
     static object Extent()
