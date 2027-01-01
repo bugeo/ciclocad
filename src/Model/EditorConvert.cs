@@ -257,9 +257,10 @@ public partial class Editor
     }
 
     /// <summary>Per un elemento a due bordi: la linea Base sta a destra (l'altra alla sua sinistra)?</summary>
-    public bool? BaseIsRight(Element e)
+    public bool? BaseIsRight(Element e) => BaseIsRight(Project, e);
+    public static bool? BaseIsRight(Project p, Element e)
     {
-        if (!e.TwoLines || Project.GetEdge(e.Base) is not { Count: >= 2 } g || e.Other is not { } o || Project.GetEdge(o) is not { Count: >= 2 } og) return null;
+        if (!e.TwoLines || p.GetEdge(e.Base) is not { Count: >= 2 } g || e.Other is not { } o || p.GetEdge(o) is not { Count: >= 2 } og) return null;
         double L = PL.Length(g); var mid = PL.PointAt(g, L / 2); var n = PL.TangentAt(g, L / 2).LeftNormal;
         return V2.Dot(PL.Project(og, mid).Point - mid, n) >= 0;
     }

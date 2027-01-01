@@ -53,7 +53,7 @@ public static partial class Regression
                 Ok(c >= d * 0.97 && o < 0.1 && v < 0.1 && s.Stack!.Issues.Count == 0 && ks.All(e => e.Variators.All(q => Math.Abs(q.T2 - q.T1) >= 5 - 1e-9)), $"{what}: nodi ad almeno {F(c)} m, vuoto {F(f)} m², fuori {F(o)}, sovrapposti {F(v)}, bordo fino a {F(s.Stack!.Trim)}");
             }
             Ok(s.NodeDist == 5, "di partenza 5 m"); Check(5, "5 m");
-            Ok(!ProjectFile.ToJson("x", ed.Project, ed.Data).Contains("\"NodeDist\": 5"), "5 m non si scrive nel file");
+            Ok(!ProjectFile.ToJson("x", ed.Project, ed.Data).Contains("\"distanza_nodi\""), "5 m non si scrive nel file");
             var rows = ks.Select(e => new Editor.StackRow(e.Id, e.Type, e.Width, e.DeltaMinus, e.DeltaPlus, e.Optional, e.Cushion)).ToList();
             foreach (double d in new[] { 3.0, 8, 15 }) { ed.ApplyStackRows(s, rows, true, null, d); Check(d, $"{d} m"); }
             var p2 = ProjectFile.ToProject(ProjectFile.FromJson(ProjectFile.ToJson("x", ed.Project, ed.Data)), new V2(0, 0)); p2.Regenerate();

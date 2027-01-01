@@ -289,15 +289,16 @@ public static partial class Regression
             Is("AC_VEI_AC_VEI_SUP_SR", BaseLevel.NonUsato); Is("EDIFC_IS_ME", BaseLevel.NonUsato);
             var v = new GpkgLayer { Name = "UN_VOL", HeightColumn = "UN_VOL_AV" }; v.BaseIndex = 3;
             Ok(v.Role == (int)LayerRole.Edifici3D && !v.Snap, "volumi associati a Edifici: servono al 3D e non agganciano");
-            // progetti di prima: le strade nello sfondo passano a «Strada»; da qui in poi vale la scelta salvata
-            foreach (var (ver, want) in new[] { (1, BaseLevel.Strada), (2, BaseLevel.Sfondo) })
-            {
-                var d = new GpkgData(); d.Layers.Add(new GpkgLayer { Name = "AC_VEI", Role = (int)LayerRole.Strada });   // come lo propone l'apertura
-                var dto = new ProjectFile.Dto { Version = ver }; dto.LayerRoles["AC_VEI"] = (int)LayerRole.Sfondo;
-                ProjectFile.ApplyLayerFlags(dto, d); Ok(BaseLevels.Of(d.Layers[0].Role) == want, $"progetto versione {ver}: AC_VEI salvato come sfondo → {BaseLevels.Name(BaseLevels.Of(d.Layers[0].Role))}");
-            }
+            // vale la scelta salvata, non quella proposta all'apertura; un livello che nel progetto non c'è resta come proposto
+            var d = new GpkgData(); d.Layers.Add(new GpkgLayer { Name = "AC_VEI", Role = (int)LayerRole.Sfondo, Visible = false, Snap = false });
+            var dto = ProjectFile.FromJson(ProjectFile.ToJson("x.ciclo", new Project(), d));
+            var d2 = new GpkgData(); d2.Layers.Add(new GpkgLayer { Name = "AC_VEI", Role = (int)LayerRole.Strada }); d2.Layers.Add(new GpkgLayer { Name = "nuovo", Role = (int)LayerRole.Strada });
+            ProjectFile.ApplyLayerFlags(dto, d2);
+            Ok(d2.Layers[0] is { Role: (int)LayerRole.Sfondo, Visible: false, Snap: false }, "livello salvato come sfondo, nascosto e senza aggancio: riaperto uguale");
+            Ok(d2.Layers[1] is { Role: (int)LayerRole.Strada, Visible: true, Snap: true }, "livello nuovo nel GeoPackage: resta come proposto");
         });
         RunStackContinue(Run, Log);
+        RunFile(Run, Log);
         if (a.Length > 0) File.WriteAllLines(a[0], outp);
         return outp.Any(l => l.Contains("ECCEZIONE")) ? 1 : 0;
     }

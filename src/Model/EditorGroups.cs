@@ -211,8 +211,11 @@ public partial class Editor
         var edMap = new Dictionary<int, int>();
         foreach (var ed in edges) edMap[ed.Id] = nextEdge++;
 
+        // linea di un elemento fuori dal gruppo: nella copia ha un altro numero, si riprende quella del progetto
+        EdgeRef Original(EdgeRef r) => copy.FindEdge(r.Id) is { Owner: >= 0 } l && copy.Find(l.Owner) is { } co && Project.Find(l.Owner) is { } po
+            ? (co.Base == r ? po.Base : po.Other ?? r) : r;
         EdgeRef Map(EdgeRef r) => r.Kind == EdgeKind.Road
-            ? (edMap.TryGetValue(r.Id, out var ne) ? new EdgeRef(r.Kind, ne) : r)
+            ? (edMap.TryGetValue(r.Id, out var ne) ? new EdgeRef(r.Kind, ne) : Original(r))
             : (elMap.TryGetValue(r.Id, out var nl) ? new EdgeRef(r.Kind, nl) : r);
 
         foreach (var ed in edges)

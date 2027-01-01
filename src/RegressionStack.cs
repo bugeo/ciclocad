@@ -243,7 +243,7 @@ public static partial class Regression
                 // salvataggio: il flag resta, i tratti si ricalcolano
                 string js = ProjectFile.ToJson("x", ed.Project, ed.Data); var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate();
                 var pk2 = p2.Find(pk.Id)!; Ok(pk2.Optional && pk2.Parts?.Count == 1 && Math.Abs(pk2.AllMetrics.Area - pk.AllMetrics.Area) < 0.01 && ProjectFile.ToJson("x", p2, ed.Data) == js, "salvato e riaperto uguale");
-                Ok(js.Split(new[] { "\"Optional\": true", "\"Optional\":true" }, StringSplitOptions.None).Length == 3 && !js.Contains("\"Optional\": false"), "il flag si scrive solo se acceso");
+                Ok(js.Split("\"opzionale\": true").Length == 3 && !js.Contains("\"opzionale\": false"), "il flag si scrive solo se acceso");
                 // esportazioni
                 string tmp = Path.GetTempFileName();
                 CsvWriter.Write(tmp, ed.Project); var csv = File.ReadAllLines(tmp); Ok(csv.Count(l => l.StartsWith(pk.Name)) == 2, "CSV: una riga per tratto"); File.Delete(tmp);
@@ -397,7 +397,7 @@ public static partial class Regression
                 Ok(k.All(e => !e.IsIrregular && e.Variators.Count is > 0 and <= 8), "tutti regolari, con pochi variatori");
                 bool same = true; foreach (var e in k.Where(e => e != k[2])) for (double t = 0; t < PL.Length(e.Guide); t += 0.5) same &= Math.Abs(e.WidthAt(t) - e.StackStart - e.Variators.Sum(v => v.Delta * v.Ramp(t))) < 0.03;
                 Ok(same, "i variatori descrivono la larghezza vera");
-                string js = ProjectFile.ToJson("x", ed.Project, ed.Data); Ok(!js.Contains("\"Variators\": [") && !js.Contains("\"Variators\":["), "nel file non si scrivono");
+                string js = ProjectFile.ToJson("x", ed.Project, ed.Data); Ok(!js.Contains("\"variatori\""), "nel file non si scrivono");
                 var p2 = ProjectFile.ToProject(ProjectFile.FromJson(js), new V2(0, 0)); p2.Regenerate(); Ok(p2.Find(k[1].Id)!.Variators.Count == k[1].Variators.Count && ProjectFile.ToJson("x", p2, ed.Data) == js, "riaperto uguale");
                 ed.Selected = k[1]; Ok(!ed.CanAddVariator && ed.HitVarHandle(ed.VarHandle(k[1], 0, true), 1) == null, "i variatori dello stack non si toccano a mano");
                 ed.Selected = k[0]; ed.SetSelectedCushion(true); Ok(k[0].Cushion && k[2].Cushion && k.All(e => !e.IsIrregular), "due cuscinetti"); Full(ed, s, "due cuscinetti"); Deltas(ed, s, "due cuscinetti");

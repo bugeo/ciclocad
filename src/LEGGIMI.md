@@ -1329,18 +1329,43 @@ CicloCAD misura tutto in **metri**: larghezze, superfici, quote e tolleranze di 
 riferimento al GeoPackage e salva soltanto il progetto. Per questo è leggero (di solito da pochi KB a qualche
 centinaio di KB).
 
+Ogni elemento contiene la sua linea, e si scrive solo ciò che serve: un valore normale (per esempio il marciapiede alto 15 cm)
+non compare. Un marciapiede largo 2 m è tutto qui:
+
+```json
+{
+  "id": 1,
+  "tipo": "Marciapiede",
+  "nome": "Marciapiede 1",
+  "tracciato": "regolare",
+  "larghezza": 2,
+  "linea": [[686000, 4929000], [686040, 4929000.5]]
+}
+```
+
 | Voce | Contenuto |
 |---|---|
-| `GpkgPath` | percorso del GeoPackage usato |
-| `Origin` | origine locale (Est, Nord) |
-| `LayerRoles`, `HiddenLayers` | a che cosa è associato ogni livello gpkg (per nome) e livelli nascosti |
-| `Edges` | le linee disegnate (bordi, interassi, contorni dei poligoni), in coordinate assolute; per ogni punto anche l'aggancio a un altro elemento (`El`, `S`) e l'eventuale curva di Bézier (`Curve`, `Hx`, `Hy`) |
-| `Elements` | gli elementi: nome, tipo, modalità (`Offset` = tracciato regolare, `Fill` = tracciato irregolare, `Polygon` = poligono), linea di riferimento, tratto (`Start`/`End`), lato, larghezza, profilo delle larghezze, larghezza minima degli irregolari (`MinWidth`), variatori di sezione, strisce, stalli, altezza, gruppo |
-| `Groups` | gruppi: nome, colore, visibilità |
-| `Sections` | sezioni stradali: punti A e B, verso |
-| `Photos` | fotoinserimenti: percorso della foto, anche relativo alla cartella del progetto |
-| `Notes` | tratti a penna e note di testo sulla mappa |
-| `ViewRotation`, `NextId`, `Version` | rotazione della vista, contatore degli identificativi, versione del formato |
+| `versione` | versione del formato (3). I file delle versioni precedenti non si aprono: il programma lo dice |
+| `geopackage`, `sistema_di_riferimento`, `origine` | percorso del GeoPackage usato, sistema delle coordinate, origine locale (Est, Nord) |
+| `livelli` | per ogni livello gpkg (per nome) il livello `base`; se serve, `nascosto`, `aggancia` e `oggetti_nascosti` |
+| `elementi` | gli elementi del progetto (sotto) |
+| `linee` | solo le linee che non sono di un elemento preciso e che altri elementi usano |
+| `gruppi`, `sezioni`, `segnaletica`, `passi_carrai`, `manovre`, `note`, `foto` | il resto del disegno; ogni voce c'è solo se non è vuota |
+| `larghezze_minime_stack`, `rotazione_vista`, `prossimo_id` | minimi cambiati dall'utente, rotazione della vista, contatore degli identificativi |
+
+Il campo `tracciato` dice come è fatto un elemento:
+
+| `tracciato` | Geometria |
+|---|---|
+| `regolare` | `linea` è l'interasse (o un bordo, con `linea_sul_bordo`) e `larghezza` la larghezza; se cambia lungo la linea ci sono i `variatori` |
+| `irregolare` | `bordo` e `bordo_opposto`; la larghezza è la distanza tra i due, quindi non si scrive. `larghezza_minima` è quella da rispettare |
+| `poligono` | `linea` è il contorno |
+
+Alberi e rotatorie hanno un `centro`, le giunzioni l'elenco di ciò che `unisce`. Uno **stack** ha dentro i suoi `elementi`, in ordine
+**da sinistra a destra**, ciascuno con la sua `larghezza` e il lato da cui è messo in fila (`dal_lato`).
+
+Un punto è `[Est, Nord]`. Diventa un oggetto solo se ha qualcosa in più: l'aggancio a un altro elemento (`elemento`, `bordo`,
+`progressiva`), una `curva`, un tratto che `segue` un bordo.
 
 Gli elementi sono **parametrici**: nel file non c'è il poligono finale, ma la ricetta per costruirlo (*questa linea,
 questo lato, questa larghezza, questi variatori*). Alla riapertura il programma ricalcola i contorni. Per questo,
@@ -1417,7 +1442,8 @@ Nel repository il codice sta nella cartella `src` e il sito web nella cartella `
 | `Model/StackNodes.cs` | stack: nodi degli elementi e loro distanza minima |
 | `Model/Stack.cs`, `Model/StackVariators.cs` | stack: larghezze degli elementi, cuscinetto e variatori calcolati |
 | `Controls/MapCanvas.cs`, `Controls/MapCanvasInput.cs`, `Controls/MapCanvasNotes.cs` | vista planimetrica: disegno, mouse, note |
-| `Regression.cs` | prove automatiche (`--selftest`) |
+| `IO/ProjectFile.cs` | il file `.ciclo`: scrittura e lettura |
+| `Regression.cs` | prove automatiche (`--selftest`); `RegressionFile.cs` quelle del file `.ciclo` |
 | `Controls/View3D.cs` | vista 3D della mappa (edifici che si nascondono davanti al progetto) |
 | `Controls/View3DUsers.cs` | persone e veicoli nella vista 3D |
 | `Model/CrossSection.cs`, `Controls/SectionView.cs` | sezioni stradali: calcolo e disegno (figure in scala) |
