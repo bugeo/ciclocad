@@ -72,7 +72,7 @@ public static class SectionCheck
                     min = lane; why = $"corsia di almeno {laneRule} (DM 5/11/2001)"; break;
                 case ElementType.CorsiaDoppia when carsAllowed:
                     min = 2 * lane; why = $"due corsie da almeno {laneRule} (DM 5/11/2001)"; break;
-                case ElementType.Ciclabile:
+                case ElementType.CiclabileBidirezionale:
                     min = 2.50; why = "pista bidirezionale: 2,50 m (DM 557/1999, art. 7)"; break;
                 case ElementType.CiclabileMono:
                     min = 1.50; why = "pista monodirezionale: 1,50 m (DM 557/1999, art. 7)"; break;
@@ -98,7 +98,7 @@ public static class SectionCheck
             var p = r.Pieces[i];
             if (p.Element!.Type is not (ElementType.Separatore or ElementType.Aiuola)) continue;
             var a = r.Pieces[i - 1].Element!.Type; var b = r.Pieces[i + 1].Element!.Type;
-            bool bike(ElementType t) => t is ElementType.Ciclabile or ElementType.CiclabileMono;
+            bool bike(ElementType t) => t is ElementType.CiclabileBidirezionale or ElementType.CiclabileMono;
             bool car(ElementType t) => t is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia;
             if ((bike(a) && car(b) || bike(b) && car(a)) && p.Width < 0.495)
                 res.Add(new(p.Element, $"{p.Element.Name}: {M(p.Width)}, minimo 0,50 m — spartitraffico tra pista ciclabile e carreggiata (DM 557/1999, art. 7).", true));

@@ -622,7 +622,7 @@ public partial class MainWindow : Window
     static readonly (string title, ElementType[] types)[] ElementGroups =
     {
         ("STRADALE", new[] { ElementType.Strada, ElementType.Stack, ElementType.Carreggiata, ElementType.Corsia, ElementType.Giunzione, ElementType.Rotatoria }),
-        ("MOBILITÀ DEBOLE", new[] { ElementType.Ciclabile, ElementType.CiclabileMono, ElementType.Ciclopedonale, ElementType.CorsiaCiclabile, ElementType.Marciapiede }),
+        ("MOBILITÀ DEBOLE", new[] { ElementType.CiclabileBidirezionale, ElementType.CiclabileMono, ElementType.Ciclopedonale, ElementType.CorsiaCiclabile, ElementType.Marciapiede }),
         ("SOSTA", new[] { ElementType.ParcheggioInLinea, ElementType.ParcheggioPettine, ElementType.ParcheggioLisca, ElementType.SostaBus }),
         ("VERDE", new[] { ElementType.Aiuola, ElementType.Albero, ElementType.FilareAlberi, ElementType.Arbusto }),
         ("SEGNALETICA", new[] { ElementType.Separatore }),
@@ -1150,7 +1150,7 @@ public partial class MainWindow : Window
                 if (SelGroupCombo.ItemsSource is not List<string> cur || !cur.SequenceEqual(gnames)) SelGroupCombo.ItemsSource = gnames;
                 int gi = s.Group == 0 ? 0 : p.Groups.FindIndex(g => g.Id == s.Group) + 1;
                 if (SelGroupCombo.SelectedIndex != gi) SelGroupCombo.SelectedIndex = gi;
-                DividerPanel.IsVisible = s.SupportsDividers && s.Type != ElementType.Ciclabile;   // la pista bidirezionale ha sempre la sua mezzeria
+                DividerPanel.IsVisible = s.SupportsDividers && s.Type != ElementType.CiclabileBidirezionale;   // la pista bidirezionale ha sempre la sua mezzeria
                 StallPanel.IsVisible = s.IsParking && s.Mode == ElementMode.Offset;
                 if (StallPanel.IsVisible)
                 {

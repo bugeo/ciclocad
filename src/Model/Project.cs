@@ -4,7 +4,7 @@ using NetTopologySuite.Geometries;
 namespace CicloCAD.Model;
 
 /// <summary>Indefinito: poligono appena disegnato, il tipo si sceglie dopo (sempre ultimo nell'elenco).</summary>
-public enum ElementType { Marciapiede, Ciclabile, Carreggiata, Corsia, ParcheggioInLinea, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Giunzione, Arbusto, CiclabileMono, Strada, Stack, Indefinito }
+public enum ElementType { Marciapiede, CiclabileBidirezionale, Carreggiata, Corsia, ParcheggioInLinea, Aiuola, Separatore, CorsiaCiclabile, CorsiaDoppia, Ciclopedonale, SostaBus, Albero, FilareAlberi, Rotatoria, ParcheggioPettine, ParcheggioLisca, Giunzione, Arbusto, CiclabileMono, Strada, Stack, Indefinito }
 
 /// <summary>Offset = larghezza impostata; Fill = riempie lo spazio fino a un secondo bordo.</summary>
 /// <summary>Offset/Fill = elementi «a tracciato» (bordo o interasse / riempimento); Polygon = poligono chiuso disegnato a mano.</summary>
@@ -478,7 +478,7 @@ public partial class Element
 
     /// <summary>Tipi che possono avere strisce di mezzeria.</summary>
     public static bool HasDividers(ElementType t) => t is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia
-        or ElementType.Ciclabile or ElementType.CorsiaCiclabile;
+        or ElementType.CiclabileBidirezionale or ElementType.CorsiaCiclabile;
 
     public bool SupportsDividers => HasDividers(Type) && Mode != ElementMode.Polygon;
 
@@ -487,14 +487,14 @@ public partial class Element
     {
         ElementType.Carreggiata => Metrics.WMean >= 5.5 ? 1 : 0,
         ElementType.CorsiaDoppia => 1,
-        ElementType.Ciclabile => 1,
+        ElementType.CiclabileBidirezionale => 1,
         _ => 0
     };
 
     /// <summary>Pista ciclabile (bidirezionale o monodirezionale): frecce gialle per il verso di marcia.</summary>
-    public bool IsBikeLane => Type is ElementType.Ciclabile or ElementType.CiclabileMono;
+    public bool IsBikeLane => Type is ElementType.CiclabileBidirezionale or ElementType.CiclabileMono;
     public int EffectiveDividers => Type == ElementType.Ciclopedonale ? (Separated && Mode != ElementMode.Polygon ? 1 : 0)
-        : Type == ElementType.Ciclabile ? (SupportsDividers ? 1 : 0)   // bidirezionale: sempre la mezzeria
+        : Type == ElementType.CiclabileBidirezionale ? (SupportsDividers ? 1 : 0)   // bidirezionale: sempre la mezzeria
         : !SupportsDividers ? 0 : Dividers >= 0 ? Dividers : AutoDividers;
 
     /// <summary>Le strisce di mezzeria: linee a k/(n+1) della larghezza, tra i due lati dell'elemento.</summary>
@@ -658,7 +658,7 @@ public partial class Element
     /// le corsie, DM 236/1989 per i marciapiedi accessibili); null dove non ha senso.</summary>
     public static double? MinWidth(ElementType t) => t switch
     {
-        ElementType.Ciclabile => 2.50,
+        ElementType.CiclabileBidirezionale => 2.50,
         ElementType.CiclabileMono => 1.50,
         ElementType.CorsiaCiclabile => 1.50,
         ElementType.Ciclopedonale => 2.50,
@@ -675,7 +675,7 @@ public partial class Element
     public static string TypeLabel(ElementType t) => t switch
     {
         ElementType.Marciapiede => "Marciapiede",
-        ElementType.Ciclabile => "Pista ciclabile bidirezionale",
+        ElementType.CiclabileBidirezionale => "Pista ciclabile bidirezionale",
         ElementType.CiclabileMono => "Pista ciclabile monodirezionale",
         ElementType.Carreggiata => "Carreggiata",
         ElementType.Corsia => "Corsia",
@@ -702,7 +702,7 @@ public partial class Element
     public static double DefaultWidth(ElementType t) => t switch
     {
         ElementType.Marciapiede => 1.50,
-        ElementType.Ciclabile => 2.50,        // larghezza minima della pista bidirezionale (DM 557/1999)
+        ElementType.CiclabileBidirezionale => 2.50,        // larghezza minima della pista bidirezionale (DM 557/1999)
         ElementType.CiclabileMono => 1.50,    // larghezza minima della pista monodirezionale
         ElementType.Carreggiata => 6.00,
         ElementType.Corsia => 3.00,

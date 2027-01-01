@@ -281,7 +281,7 @@ public partial class Editor
     /// <summary>Tipi che lungo il bordo di una carreggiata stanno dentro (sulla strada) o fuori (oltre il bordo).</summary>
     static bool GoesInsideRoad(ElementType t) => t is ElementType.ParcheggioInLinea or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca or ElementType.SostaBus or ElementType.Corsia or ElementType.CorsiaDoppia
         or ElementType.CorsiaCiclabile or ElementType.Separatore;
-    static bool GoesOutsideRoad(ElementType t) => t is ElementType.Marciapiede or ElementType.Ciclabile or ElementType.CiclabileMono or ElementType.Aiuola
+    static bool GoesOutsideRoad(ElementType t) => t is ElementType.Marciapiede or ElementType.CiclabileBidirezionale or ElementType.CiclabileMono or ElementType.Aiuola
         or ElementType.Ciclopedonale;
 
     /// <summary>

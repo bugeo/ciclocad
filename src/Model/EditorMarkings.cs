@@ -31,7 +31,7 @@ public partial class Editor
     public (V2 pos, double angle, double lane) MarkingFrame(V2 w, MarkingKind k)
     {
         var e = Project.Built.Where(x => x.Error == null && x.Polygon.Count >= 3 && x.Mode != ElementMode.Polygon && x.Guide.Count >= 2
-                    && x.Type is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia or ElementType.Ciclabile or ElementType.CiclabileMono or ElementType.CorsiaCiclabile
+                    && x.Type is ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia or ElementType.CiclabileBidirezionale or ElementType.CiclabileMono or ElementType.CorsiaCiclabile
                     && PL.PointInRing(x.Polygon, w)).OrderBy(x => x.Type == ElementType.Carreggiata ? 1 : 0).ThenBy(x => x.Metrics.Area).FirstOrDefault();
         if (e == null) return (w, Math.PI / 2 - Project.ViewRotation * Math.PI / 180, 3.0);
         var pr = PL.Project(e.Guide, w);

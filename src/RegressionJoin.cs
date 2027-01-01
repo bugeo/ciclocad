@@ -93,7 +93,7 @@ public static partial class Regression
                 ed.GroupSel.Clear(); ed.Selected = b; ed.ConvertSelectedToIrregular(); Join(ed, a, 1, b, 0); Ok(ed.Project.Elements.Count == 1 && a.TwoLines, "trasformato in irregolare, si uniscono");
             }
             {
-                var ed = New(); var a = Track(ed, ElementType.Corsia, 3, 0, (0, 0), (30, 0)); var b = Track(ed, ElementType.Ciclabile, 3, 0, (40, 0), (80, 0)); Pick(ed, a, b);
+                var ed = New(); var a = Track(ed, ElementType.Corsia, 3, 0, (0, 0), (30, 0)); var b = Track(ed, ElementType.CiclabileBidirezionale, 3, 0, (40, 0), (80, 0)); Pick(ed, a, b);
                 Ok(!ed.CanJoinSel, "tipi diversi: niente pulsante");
             }
             {

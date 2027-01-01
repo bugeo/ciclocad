@@ -36,7 +36,7 @@ public static partial class Regression
             {
                 var ed = new Editor { Data = new GpkgData(), AutoCommit = true, SnapOn = false }; var p = ed.Project;
                 var a = Track(ed, ElementType.Marciapiede, 2, new(0, 0), new(30, 0)); var b = Track(ed, ElementType.Marciapiede, 2, new(40, 10), new(40, 40)); var c = Track(ed, ElementType.Marciapiede, 2, new(40, -10), new(40, -40));
-                var x = Track(ed, ElementType.Ciclabile, 2.5, new(50, 0), new(80, 0));
+                var x = Track(ed, ElementType.CiclabileBidirezionale, 2.5, new(50, 0), new(80, 0));
                 ed.Selected = null; ed.GroupSel.Clear(); ed.GroupSel.AddRange(new[] { a, x }); Ok(!ed.CanConnectSel, "tipi diversi: niente pulsante");
                 ed.GroupSel.Clear(); ed.GroupSel.AddRange(new[] { a, b, c }); Ok(ed.CanConnectSel, "tre marciapiedi: pulsante");
                 ed.StartConnect(); Ok(ed.JunctionLegs.Select(l => l.End).SequenceEqual(new[] { 1, 0, 0 }) && ed.Message.Contains("proposta"), "proposte le tre testate più vicine");

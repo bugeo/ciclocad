@@ -45,7 +45,7 @@ public class SectionView : Control
     static User UserOf(ElementType t) => t switch
     {
         ElementType.Marciapiede => User.Pedestrian,
-        ElementType.Ciclabile or ElementType.CiclabileMono or ElementType.CorsiaCiclabile => User.Cyclist,
+        ElementType.CiclabileBidirezionale or ElementType.CiclabileMono or ElementType.CorsiaCiclabile => User.Cyclist,
         ElementType.Ciclopedonale => User.Both,
         ElementType.Aiuola => User.Green,
         ElementType.SostaBus => User.Bus,

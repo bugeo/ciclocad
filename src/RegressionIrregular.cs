@@ -38,7 +38,7 @@ public static partial class Regression
             var m = g.Median!; Ok(Off(g) < 0.1 && V2.Dist(m[0], new V2(0, 31.5)) < 0.01 && V2.Dist(m[^1], new V2(18, 50)) < 0.01 && PL.Length(m) is > 34 and < 40, $"gomito: scarto {Off(g):0.000}, lunga {PL.Length(m):0.00}");
             Ok(ed.Project.CheckWidth(g) == null, "aiuola: nessun minimo se non si scrive");
             // bordi che si incrociano
-            var x = Irr(ed, ElementType.Ciclabile, new[] { (0.0, 70.0), (30.0, 72.0) }, new[] { (0.0, 73.0), (30.0, 71.0) });
+            var x = Irr(ed, ElementType.CiclabileBidirezionale, new[] { (0.0, 70.0), (30.0, 72.0) }, new[] { (0.0, 73.0), (30.0, 71.0) });
             Ok(ed.Project.CheckWidth(x) is { Ok: false }, "bordi che si incrociano: non rispettata");
             // regolare: nessuna mediana in più; trasformato in irregolare la prende dove aveva l'interasse
             ed.StartDrawElement(ElementType.Marciapiede, true); ed.TraceClick(new V2(0, 90), 0.01); ed.TraceClick(new V2(30, 90), 0.01); ed.FinishExtend();

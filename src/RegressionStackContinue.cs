@@ -10,7 +10,7 @@ public static partial class Regression
     static void RunStackContinue(Action<string, Action> run, Action<string> log)
     {
         void Ok(bool ok, string what) => log($"  {(ok ? "ok" : "ECCEZIONE prova fallita:")} {what}");
-        var T = new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Separatore, ElementType.Corsia, ElementType.Marciapiede };
+        var T = new[] { ElementType.Marciapiede, ElementType.CiclabileBidirezionale, ElementType.Separatore, ElementType.Corsia, ElementType.Marciapiede };
         Editor.StackRow Row(ElementType t, double w, double? m = null, double? p = null, bool opt = false, bool cus = false) => new(0, t, w, m, p, opt, cus);
         void Trace(Editor ed, IEnumerable<V2> l) { foreach (var q in l) ed.TraceClick(q, 0.01); ed.TraceFinish(); }
         Editor New(out Element s, bool narrowEnd = false)

@@ -117,7 +117,7 @@ public static partial class Regression
         });
         Run("duebordi", () => {
             var ed = new Editor { Data = new GpkgData(), AutoCommit = true, SnapOn = false };
-            ed.StartTwoLines(ElementType.Ciclabile);
+            ed.StartTwoLines(ElementType.CiclabileBidirezionale);
             ed.TraceClick(new V2(0, 0), 0.3); ed.TraceClick(new V2(20, 0), 0.3); ed.TraceFinish();
             ed.TraceClick(new V2(0, 3), 0.3); ed.TraceClick(new V2(20, 4), 0.3); ed.TraceFinish();
             Log($"duebordi: {Sum(ed.Project)}");

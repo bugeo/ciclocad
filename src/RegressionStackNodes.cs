@@ -39,7 +39,7 @@ public static partial class Regression
             foreach (var e in StackCalc.Items(ed.Project, s)) { var g = Project.ToNts(e.Polygon)!.Buffer(0); sum += g.Area; outside += g.Difference(sg).Area; un = un == null ? g : un.Union(g); }
             return (outside, sum - un!.Area, sg.Area - un.Area);
         }
-        var types = new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Corsia, ElementType.Marciapiede };
+        var types = new[] { ElementType.Marciapiede, ElementType.CiclabileBidirezionale, ElementType.Corsia, ElementType.Marciapiede };
         run("stack: distanza minima tra i nodi", () =>
         {
             log("stack: distanza minima tra i nodi");

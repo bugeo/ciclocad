@@ -17,7 +17,7 @@ public static class DxfWriter
     public static string LayerFor(ElementType t) => t switch
     {
         ElementType.Marciapiede => "CD_MARCIAPIEDE",
-        ElementType.Ciclabile or ElementType.CiclabileMono => "CD_PISTA_CICLABILE",
+        ElementType.CiclabileBidirezionale or ElementType.CiclabileMono => "CD_PISTA_CICLABILE",
         ElementType.Carreggiata => "CD_CARREGGIATA",
         ElementType.Corsia => "CD_CORSIA",
         ElementType.ParcheggioInLinea => "CD_PARCHEGGIO",
@@ -41,7 +41,7 @@ public static class DxfWriter
     static int ColorFor(ElementType t) => t switch
     {
         ElementType.Marciapiede => 8,
-        ElementType.Ciclabile or ElementType.CiclabileMono => 1,
+        ElementType.CiclabileBidirezionale or ElementType.CiclabileMono => 1,
         ElementType.Carreggiata => 250,
         ElementType.Corsia => 4,
         ElementType.ParcheggioInLinea or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca => 5,

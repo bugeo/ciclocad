@@ -46,7 +46,7 @@ public static partial class Regression
             var a = Axis(ed, ElementType.Carreggiata, (0, 0), (40, 0), (60, 15)); ed.Selected = a; ed.StartEditLine(); ed.ToggleSmoothAt(1); ed.FinishEditLine();
             a.Variators.Add(new SectionVariator { T1 = 10, T2 = 16, Delta = 1.5, DivDelta = 1 }); a.Dividers = 2; a.DividerStyle = DividerStyle.Continua; a.OneWay = true;
             ed.Selected = a; ed.AddAlongside(true);   // agganciato alla carreggiata
-            var irr = Two(ed, ElementType.Ciclabile, new[] { (0.0, 30.0), (30.0, 30.0) }, new[] { (30.0, 33.0), (0.0, 32.0) }); irr.MinWidthSet = 2.2;
+            var irr = Two(ed, ElementType.CiclabileBidirezionale, new[] { (0.0, 30.0), (30.0, 30.0) }, new[] { (30.0, 33.0), (0.0, 32.0) }); irr.MinWidthSet = 2.2;
             foreach (var (t, x) in new[] { (ElementType.ParcheggioInLinea, 0), (ElementType.ParcheggioPettine, 20), (ElementType.ParcheggioLisca, 40), (ElementType.Corsia, 60), (ElementType.Ciclopedonale, 80), (ElementType.FilareAlberi, 100) })
             {
                 var q = Axis(ed, t, (x, 50), (x + 15, 50)); q.StallAngle = 60; q.StallWidth = 2.4; q.StallLength = 5.5; q.StallColor = StallColor.Giallo; q.Separated = true; q.Height = 0.1; q.TreeSpacing = 6; q.TreeHeight = 5;
@@ -65,6 +65,7 @@ public static partial class Regression
             ed.Project.Elements.Insert(0, new Element { Id = ed.Project.NextId++, Type = ElementType.Aiuola, Name = "Aiuola sul bordo", Base = irr.Other!.Value, ToEnd = true, Side = -1, Width = 1 });
             var (js, _) = Again(ed, "tutti i tipi");
             Ok(js.Contains("\"tipo\": \"ParcheggioInLinea\"") && !js.Contains("\"Parcheggio\""), "parcheggio in linea: tipo «ParcheggioInLinea»");
+            Ok(js.Contains("\"tipo\": \"CiclabileBidirezionale\"") && !js.Contains("\"Ciclabile\""), "pista bidirezionale: tipo «CiclabileBidirezionale»");
             string? bad = null; try { ProjectFile.FromJson(js.Replace("ParcheggioInLinea", "Parcheggio")); } catch (InvalidDataException x) { bad = x.Message; }
             Ok(bad?.Contains(".tipo") == true, $"tipo sconosciuto: rifiutato ({bad})");
             Ok(js.Contains("\"su_linea\": { \"linea\": ") && js.Contains("\"opposto\": true"), "linee condivise: scritte una volta sola");
@@ -80,7 +81,7 @@ public static partial class Regression
         {
             log("file: stack e resto");
             var ed = New(); var s = Two(ed, ElementType.Stack, new[] { (0.0, 0.0), (60.0, 0.0) }, new[] { (0.0, 14.0), (60.0, 16.0) });
-            foreach (var (side, t) in new[] { (1, ElementType.Marciapiede), (1, ElementType.Ciclabile), (-1, ElementType.Marciapiede), (-1, ElementType.Carreggiata) }) ed.AddToStack(s, side, 9, t);
+            foreach (var (side, t) in new[] { (1, ElementType.Marciapiede), (1, ElementType.CiclabileBidirezionale), (-1, ElementType.Marciapiede), (-1, ElementType.Carreggiata) }) ed.AddToStack(s, side, 9, t);
             var k = StackCalc.Items(ed.Project, s); k[0].DeltaPlus = 0; k[0].DeltaMinus = 0; k[1].Optional = true; k[2].Cushion = true; k[3].Straight = true; s.NodeDist = 8; s.Optimized = true;
             var names = k.Select(e => e.Name).ToList();
             var (js, p) = Again(ed, "stack");

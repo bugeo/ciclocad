@@ -827,7 +827,7 @@ public static class Export3D
         var surface = e.Type switch
         {
             ElementType.Marciapiede => Marciapiede,
-            ElementType.Ciclabile or ElementType.CiclabileMono or ElementType.CorsiaCiclabile or ElementType.Ciclopedonale => Ciclabile,
+            ElementType.CiclabileBidirezionale or ElementType.CiclabileMono or ElementType.CorsiaCiclabile or ElementType.Ciclopedonale => Ciclabile,
             ElementType.Separatore => SegnaleticaGialla,
             ElementType.Aiuola => Verde,
             ElementType.ParcheggioInLinea or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca or ElementType.SostaBus => Parcheggio,
@@ -897,7 +897,7 @@ public static class Export3D
             var mk = n.Part(Segnaletica);
             switch (e.Type)
             {
-                case ElementType.Ciclabile or ElementType.CiclabileMono when e.Mode == ElementMode.Offset && !e.CenteredPlain:
+                case ElementType.CiclabileBidirezionale or ElementType.CiclabileMono when e.Mode == ElementMode.Offset && !e.CenteredPlain:
                 {
                     var edge = PL.OffsetProfile(e.RefLine, t => Math.Max(0.1, e.RefWidthAt(t) - W / 2 - 0.05), e.RefSign, e.WidthBreaks, 5);
                     Stripe(mk, edge, W, hm);
@@ -927,7 +927,7 @@ public static class Export3D
         if (o.Markings)
         {
             var mk = n.Part(Segnaletica);
-            bool bike = e.Type is ElementType.Ciclabile or ElementType.CiclabileMono or ElementType.CorsiaCiclabile;
+            bool bike = e.Type is ElementType.CiclabileBidirezionale or ElementType.CiclabileMono or ElementType.CorsiaCiclabile;
             foreach (var line in e.DividerLines())
             {
                 if (line.Count < 2) continue;
@@ -947,11 +947,11 @@ public static class Export3D
         }
 
         // pittogrammi della bicicletta ogni 25 m (due, in versi opposti, se la pista è bidirezionale)
-        if (o.BikeSymbols && e.Type is ElementType.Ciclabile or ElementType.CiclabileMono or ElementType.CorsiaCiclabile && e.Mode == ElementMode.Offset)
+        if (o.BikeSymbols && e.Type is ElementType.CiclabileBidirezionale or ElementType.CiclabileMono or ElementType.CorsiaCiclabile && e.Mode == ElementMode.Offset)
         {
             var sym = n.Part(SimboloBici);
             double L = PL.Length(e.RefLine);
-            bool bidir = e.Type == ElementType.Ciclabile;
+            bool bidir = e.Type == ElementType.CiclabileBidirezionale;
             for (double s = Math.Min(6, L / 2); s < L - 1; s += 25)
             {
                 var t = PL.TangentAt(e.RefLine, s); var nn = t.LeftNormal * e.RefSign;
