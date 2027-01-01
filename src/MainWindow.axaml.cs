@@ -854,7 +854,7 @@ public partial class MainWindow : Window
             UpdateRotationLabel();
             LayersFoundCard.IsVisible = ShowLayersFoundCard && !_startOverlay;
             LayersBody.IsVisible = !_layersConfirmed;
-            LayersSummary.IsVisible = EditLayersBtn.IsVisible = _layersConfirmed;
+            EditLayersBtn.IsVisible = _layersConfirmed;
             HideRow.IsVisible = _layersConfirmed && !Map3D.IsVisible;
             ChangeLayersFileBtn.IsVisible = hasData && !Map3D.IsVisible && _ed.Mode == Mode.Idle;
             HideFeaturesBtn.IsChecked = _ed.Mode == Mode.HideFeatures;
@@ -1006,16 +1006,7 @@ public partial class MainWindow : Window
                 FileText.Text = "File: " + Path.GetFileName(d.Path);
                 CrsText.Text = "Sistema di riferimento: " + (string.IsNullOrWhiteSpace(d.Crs) ? "non indicato" : d.Crs);
                 if (!ReferenceEquals(LayersList.ItemsSource, d.Layers)) LayersList.ItemsSource = d.Layers;
-                int Count(LayerRole r) => d.Layers.Count(l => (LayerRole)l.Role == r);
-                var parts = new List<string>();
-                if (Count(LayerRole.Muri) > 0) parts.Add($"{Count(LayerRole.Muri)} muri");
-                if (Count(LayerRole.Marciapiedi) > 0) parts.Add($"{Count(LayerRole.Marciapiedi)} marciapiedi");
-                if (Count(LayerRole.Edifici3D) > 0) parts.Add($"{Count(LayerRole.Edifici3D)} edifici 3D");
-                if (Count(LayerRole.Recinzioni) > 0) parts.Add($"{Count(LayerRole.Recinzioni)} muretti e recinzioni");
-                if (Count(LayerRole.Sfondo) > 0) parts.Add($"{Count(LayerRole.Sfondo)} sfondo");
-                int hidden = d.Layers.Count(l => l.Role != 0 && !l.Visible);
-                LayersSummary.Text = $"{d.Layers.Count(l => l.Role != 0)} livelli in uso" + (parts.Count > 0 ? ": " + string.Join(", ", parts) : "")
-                                     + (hidden > 0 ? $" · {hidden} non visibili sulla mappa" : "") + ".";
+                UpdateLayerTypes(d);
             }
             if (hasData && !_layersConfirmed && _ed.Mode == Mode.Idle && !_ed.Message.StartsWith("Modifica ruoli"))
                 StatusText.Text = "Controlla i livelli a sinistra (ruolo e visibilità) e premi «Conferma i livelli».";
@@ -1124,7 +1115,6 @@ public partial class MainWindow : Window
             LCntPhotos.Text = $"({p.Photos.Count})";
             LCntSections.Text = $"({p.Sections.Count})";
             LCntElements.Text = $"({p.Elements.Count})";
-            LCntLayers.Text = $"({_ed.Data?.Layers.Count(l => l.Role != 0) ?? 0})";
             UpdateSections();
             UpdateGroups();
             UpdatePhotoList();

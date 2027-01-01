@@ -273,6 +273,19 @@ public static partial class Regression
         RunConnect(Run, Log);
         RunStackShape(Run, Log);
         RunStackNodes(Run, Log);
+        Run("livelli raggruppati per tipo", () =>
+        {
+            void Is(string name, LayerRole role, string type)
+            {
+                string got = LayerTypes.Of(new GpkgLayer { Name = name, Role = (int)role });
+                Log($"  {(got == type ? "ok" : "ECCEZIONE prova fallita:")} {name} ({role}) → {got}");
+            }
+            Is("EDIFC_CR_EDF_IS", LayerRole.Muri, LayerTypes.Edifici); Is("UN_VOL", LayerRole.Edifici3D, LayerTypes.Edifici3D);
+            Is("ALBERO", LayerRole.Sfondo, LayerTypes.Alberi); Is("AC_PED", LayerRole.Marciapiedi, LayerTypes.Marciapiedi);
+            foreach (var n in new[] { "AC_VEI", "AC_VEI_AC_VEI_SUP_SR", "EL_STR", "AR_STR", "MAR_STR", "AR_VMS", "OSM_strade", "assi_stradali" }) Is(n, LayerRole.Sfondo, LayerTypes.Strade);
+            Is("AC_CIC", LayerRole.Sfondo, LayerTypes.Ciclabili); Is("OSM_ciclabili", LayerRole.Sfondo, LayerTypes.Ciclabili); Is("EL_DIV", LayerRole.Sfondo, LayerTypes.Recinzioni);
+            Is("EL_IDR", LayerRole.Sfondo, LayerTypes.Acqua); Is("SD_FER", LayerRole.Sfondo, LayerTypes.Ferrovie); Is("AR_VRD", LayerRole.Sfondo, LayerTypes.Verde); Is("PT_QUO", LayerRole.Sfondo, LayerTypes.Altro);
+        });
         RunStackContinue(Run, Log);
         if (a.Length > 0) File.WriteAllLines(a[0], outp);
         return outp.Any(l => l.Contains("ECCEZIONE")) ? 1 : 0;

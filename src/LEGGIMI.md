@@ -118,7 +118,7 @@ e gli strumenti penna e testo.
    accesa, i punti si agganciano alle sue linee e la calamita del bordo le segue; spenta (calamita barrata), il livello
    si vede ma non attira i punti. È accesa per tutti i livelli tranne gli *Edifici 3D* (i volumi dividono gli edifici con
    linee interne) e cambia da sola con il ruolo, finché non la tocchi. Premi
-   **Conferma i livelli**: il riquadro si chiude in una riga di riepilogo (con *Modifica* per riaprirlo) e in alto sulla
+   **Conferma i livelli**: il riquadro si chiude (*Modifica*, nella linguetta *Livelli*, lo riapre) e in alto sulla
    mappa compare **Inizia a disegnare**. Ruoli, visibilità e aggancio si salvano nel progetto.
    **Inizia a disegnare**: finché nel progetto non c'è nessun elemento, al posto di *+ Elemento* e *+ Stack* c'è questo solo pulsante verde. Apre al centro
    il riquadro *Scegli come iniziare a progettare*, con una piccola animazione per ognuno dei due modi: **Disegno libero** (*Disegna il
@@ -129,6 +129,11 @@ e gli strumenti penna e testo.
    linee diventano muri spessi 25 cm. Sulla mappa si vedono come lo sfondo; la *Manovra mezzo* li considera ostacoli.
    Nei progetti già salvati il ruolo resta quello di prima: per averli in 3D si cambia con *Modifica*.
 
+   **Livelli per tipo**: confermati i ruoli, la linguetta *Livelli* mostra i livelli del file raggruppati per tipo: *Edifici*, *Edifici 3D*, *Strade*, *Marciapiedi*,
+   *Piste ciclabili*, *Alberi*, *Verde*, *Muretti e recinzioni*, *Acqua*, *Ferrovie* e *Altro* (solo quelli presenti). Un clic spegne o riaccende sulla mappa tutti i
+   livelli di quel tipo (spenti non attirano nemmeno i punti); con il mouse sopra si leggono i loro nomi. Il tipo viene dal ruolo; i livelli con ruolo *Sfondo* si dividono secondo il
+   nome. Per i singoli livelli c'è *Modifica*.
+
    **Cambia il file dei livelli** (sotto *Nascondi oggetti*): il progetto prende i livelli da un altro file, per esempio un
    ritaglio più largo, uno con i livelli che erano stati lasciati fuori o una versione aggiornata. Un GeoPackage piccolo si
    usa subito; un file grande (oltre 25 MB) o in un altro formato (shapefile, zip della Regione, GeoJSON, KML, GML, DXF) si
@@ -136,7 +141,7 @@ e gli strumenti penna e testo.
    progetto senza cambiare niente). Il disegno resta com'è: elementi, foto e vista non cambiano; ruoli e oggetti nascosti
    restano per i livelli con lo stesso nome, gli altri si controllano con *Modifica*. Il file deve essere nello stesso
    sistema di riferimento del progetto, altrimenti il programma lo dice e non cambia niente. Il cambio vale dopo *Salva*.
-   **Nascondi oggetti** (sotto il riepilogo dei livelli): per togliere dalla scena singoli oggetti del GeoPackage, per
+   **Nascondi oggetti** (nel riquadro *Livelli*): per togliere dalla scena singoli oggetti del GeoPackage, per
    esempio alcuni alberi del livello alberi o un edificio da demolire. Premuto il pulsante, il puntatore evidenzia l'oggetto
    sotto di sé (prima i punti, come gli alberi, poi il poligono più piccolo, poi le linee); un **clic lo nasconde**. Gli
    oggetti nascosti restano visibili in rosso (una crocetta per gli alberi, il contorno tratteggiato per i poligoni) finché

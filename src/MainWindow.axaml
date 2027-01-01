@@ -1254,7 +1254,6 @@
               </StackPanel>
               <TextBlock x:Name="FileText" Classes="note" Foreground="{StaticResource TextPrimary}" />
               <TextBlock x:Name="CrsText" Classes="note" />
-              <TextBlock x:Name="LayersSummary" Classes="note" IsVisible="False" />
               <StackPanel Spacing="8">
               <StackPanel x:Name="HideRow" Orientation="Horizontal" Spacing="8" IsVisible="False">
                 <ToggleButton x:Name="HideFeaturesBtn" FontSize="12" Padding="12,5"
@@ -1275,6 +1274,11 @@
               </Button>
               </StackPanel>
             </StackPanel>
+              <Panel>
+              <!-- livelli confermati: i tipi, da accendere e spegnere (MainWindowLayers.cs) -->
+              <ScrollViewer x:Name="LayerTypesScroll" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" IsVisible="False">
+                <StackPanel x:Name="LayerTypesList" Spacing="6" />
+              </ScrollViewer>
               <DockPanel x:Name="LayersBody" Margin="0,8,0,0">
                 <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="Per ogni livello scegli il ruolo, se vederlo sulla mappa e se agganciarti alle sue linee. Il programma propone i ruoli dai nomi: controllali e conferma." />
                 <Button x:Name="ConfirmLayersBtn" DockPanel.Dock="Bottom" Classes="primary" HorizontalAlignment="Right" Content="Conferma i livelli" Margin="0,8,0,0" />
@@ -1323,6 +1327,7 @@
                 </ItemsControl>
                 </ScrollViewer>
               </DockPanel>
+              </Panel>
             </DockPanel>
             <Button x:Name="LeftBoxClose" Classes="transparent" Content="✕" Padding="8,2" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip.Tip="Chiudi" />
           </Panel>
