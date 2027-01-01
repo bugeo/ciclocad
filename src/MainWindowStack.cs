@@ -225,7 +225,9 @@ public partial class MainWindow
         var kids = StackCalc.Items(_ed.Project, st);
         var rows = new List<OptRow>(); var gaps = new List<Border>();
         (OptRow row, int at)? removed = null; int dragFrom = -1, dragTo = -1;
-        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,118,152,70,70,68,72,164,34"), ColumnSpacing = 6, RowSpacing = 0, Background = Brushes.Transparent };
+        // le intestazioni stanno in una griglia a parte, con le stesse colonne: restano ferme mentre le righe scorrono
+        Grid Columns() => new() { ColumnDefinitions = new ColumnDefinitions("28,*,118,152,70,70,68,72,164,34"), ColumnSpacing = 6, RowSpacing = 0, Background = Brushes.Transparent };
+        var table = Columns(); var head = Columns();
         var msg = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left };
         var warn = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Left, Foreground = Amber, IsVisible = false };
         var go = new Button { Content = "Conferma", MinWidth = 110, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
@@ -393,7 +395,7 @@ public partial class MainWindow
         void Put(Control c, int r, int col) { Grid.SetRow(c, r); Grid.SetColumn(c, col); table.Children.Add(c); }
         void Rebuild()
         {
-            table.Children.Clear(); table.RowDefinitions.Clear(); gaps.Clear(); Light(-1); bands.Clear();
+            head.Children.Clear(); table.Children.Clear(); table.RowDefinitions.Clear(); gaps.Clear(); Light(-1); bands.Clear();
             for (int i = 0; i < 2 + 2 * rows.Count; i++) table.RowDefinitions.Add(new RowDefinition(GridLength.Auto) { MinHeight = i > 0 && i % 2 == 0 ? 36 : 0 });
             (string name, string tip)[] heads =
             {
@@ -411,7 +413,7 @@ public partial class MainWindow
                 // fondo trasparente: il suggerimento esce su tutta l'intestazione, non solo sulle lettere
                 var h = new Border { Background = Brushes.Transparent, Padding = new Thickness(0, 2), Child = new TextBlock { Text = heads[i].name, Foreground = Res("TextSecondary"), FontSize = 12, HorizontalAlignment = i == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Center } };
                 ToolTip.SetTip(h, heads[i].tip); ToolTip.SetShowDelay(h, 200);
-                Put(h, 0, i + 1);
+                Grid.SetColumn(h, i + 1); head.Children.Add(h);
             }
             for (int g = 0; g <= rows.Count; g++)
             {
@@ -674,7 +676,7 @@ public partial class MainWindow
         DockPanel.SetDock(left, Dock.Left); foot.Children.Add(left);
         // il messaggio sta tra i pulsanti: una riga in meno sopra la mappa
         foot.Children.Add(new StackPanel { Spacing = 2, Margin = new Thickness(16, 0), VerticalAlignment = VerticalAlignment.Center, Children = { msg, warn } });
-        page.Children.Add(new ScrollViewer { MaxHeight = room, Content = table }); page.Children.Add(foot);
+        page.Children.Add(new StackPanel { Children = { head, new ScrollViewer { MaxHeight = room - 20, Content = table } } }); page.Children.Add(foot);
         var card = new Border { Margin = new Thickness(0), Padding = new Thickness(14, 10), Child = new Panel { MaxWidth = 1400, Children = { page, pickPage } } };
         card.Classes.Add("card");
         foreach (var e in kids) rows.Add(NewRow(e, e.Type));
