@@ -125,7 +125,8 @@ public partial class MapCanvas : Control
         ElementType.Albero or ElementType.FilareAlberi => "#4E8A3A", ElementType.Arbusto => "#8DBF5A", ElementType.Rotatoria => "#6B7280", ElementType.Giunzione => "#93A3B8", ElementType.Strada => "#B8C4D6", ElementType.Stack => "#C8B8E0", _ => "#999999"
     };
 
-    StreamGeometry? _gBuild, _gSide, _gOther;
+    /// <summary>I livelli accesi, dal basso all'alto. Pieni gli ostacoli, chiari i livelli bassi del 3D (marciapiedi), il resto solo linee.</summary>
+    readonly List<(GpkgLayer Layer, StreamGeometry Shape, int Kind)> _gLayers = new();
     bool _bgDirty = true;
 
     public MapCanvas()
@@ -152,15 +153,13 @@ public partial class MapCanvas : Control
         using (ctx.PushOpacity(HasWebLayers && !Print ? 0.55 : 1))
         using (ctx.PushTransform(WorldToScreen))
         {
-            if (_gOther != null) ctx.DrawGeometry(null, P(OtherStroke, 1), _gOther);
-            if (_gSide != null) ctx.DrawGeometry(SidewalkFill, P(SidewalkStroke, 1, new DashStyle(new double[] { 4, 3 }, 0), PenLineCap.Flat), _gSide);
-            if (_gBuild != null) ctx.DrawGeometry(BuildingFill, P(BuildingStroke, 1), _gBuild);
-            if (ed?.Data is { } dd)
+            var treeBrush = TreeBrush;
+            foreach (var (l, g, kind) in _gLayers)
             {
-                var treeBrush = TreeBrush;
-                foreach (var l in dd.Layers)
-                    if (l.Visible && l.Points.Count > 0)
-                        foreach (var tp in l.Points) ctx.DrawEllipse(treeBrush, null, new Point(tp.X, tp.Y), 1.6, 1.6);
+                if (kind == 2) ctx.DrawGeometry(BuildingFill, P(BuildingStroke, 1), g);
+                else if (kind == 1) ctx.DrawGeometry(SidewalkFill, P(SidewalkStroke, 1, new DashStyle(new double[] { 4, 3 }, 0), PenLineCap.Flat), g);
+                else ctx.DrawGeometry(null, P(OtherStroke, 1), g);
+                foreach (var tp in l.Points) ctx.DrawEllipse(treeBrush, null, new Point(tp.X, tp.Y), 1.6, 1.6);
             }
         }
     }
@@ -292,14 +291,14 @@ public partial class MapCanvas : Control
     void BuildBackground()
     {
         _bgDirty = false;
-        _gBuild = _gSide = _gOther = null;
+        _gLayers.Clear();
         var d = _ed?.Data;
         if (d == null) return;
-        // pieni gli ostacoli, chiari i livelli bassi del 3D (marciapiedi), il resto solo linee
-        IEnumerable<Ring> Of(Func<GpkgLayer, bool> f) => d.Layers.Where(l => l.Visible && f(l)).SelectMany(l => l.Rings);
-        _gBuild = Geo(Of(l => l.Obstacle), true);
-        _gSide = Geo(Of(l => !l.Obstacle && l.Look == Look3D.Slab), true);
-        _gOther = Geo(Of(l => !l.Obstacle && l.Look != Look3D.Slab), false);
+        foreach (var l in Enumerable.Reverse(d.Layers).Where(l => l.Visible))
+        {
+            int kind = l.Obstacle ? 2 : l.Look == Look3D.Slab ? 1 : 0;
+            _gLayers.Add((l, Geo(l.Rings, kind > 0), kind));
+        }
     }
 
     static StreamGeometry Geo(IEnumerable<Ring> rings, bool fill)

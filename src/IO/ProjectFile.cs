@@ -20,6 +20,7 @@ public static class ProjectFile
     /// <summary>Impostazioni dei livelli salvate nel progetto; quelle che mancano restano come proposte.</summary>
     public static void ApplyLayerFlags(Dto dto, GpkgData d)
     {
+        d.ApplyOrder(dto.LayerOrder);
         foreach (var l in d.Layers)
         {
             var p = l.Proposed; var s = dto.Layers?.GetValueOrDefault(l.Name);
@@ -51,6 +52,8 @@ public static class ProjectFile
         [JsonPropertyName("rotazione_vista")] public double? ViewRotation { get; set; }
         /// <summary>Livelli del GeoPackage con impostazioni diverse da quelle proposte, per nome nel file.</summary>
         [JsonPropertyName("livelli")] public Dictionary<string, LayerDto>? Layers { get; set; }
+        /// <summary>Ordine dei livelli (nomi nel file, dall'alto), solo se diverso da quello proposto.</summary>
+        [JsonPropertyName("ordine_livelli")] public List<string>? LayerOrder { get; set; }
         /// <summary>Minimi per tipo di elemento degli stack, solo quelli cambiati dall'utente.</summary>
         [JsonPropertyName("larghezze_minime_stack")] public Dictionary<string, double>? StackMins { get; set; }
         /// <summary>Linee che non sono di nessun elemento, usate da più elementi.</summary>
@@ -445,6 +448,7 @@ public static class ProjectFile
             Version = FormatVersion, GpkgPath = data?.Path, Crs = string.IsNullOrEmpty(data?.Crs) ? null : data.Crs.Split(" (attenzione")[0], Origin = new[] { o.X, o.Y },
             ViewRotation = p.ViewRotation == 0 ? null : p.ViewRotation,
             Layers = data?.Layers.Select(l => (l.Name, dto: LayerOut(l))).Where(x => x.dto != null).ToDictionary(x => x.Name, x => x.dto!) is { Count: > 0 } ls ? ls : null,
+            LayerOrder = data is { Reordered: true, ProposedOrder.Count: > 0 } ? data.Layers.Select(l => l.Name).ToList() : null,
             StackMins = p.StackMins.Count == 0 ? null : p.StackMins.OrderBy(m => m.Key).ToDictionary(m => m.Key.ToString(), m => R(m.Value)),
             Lines = Some(p.Edges.Where(e => !own.ContainsKey(e.Id) && (e.Owner == -1 || used.Contains(e.Id))).Select(e => new LineDto { Id = e.Id, Name = e.Name, Points = Points(e) })),
             // gli elementi di uno stack sono scritti nello stack

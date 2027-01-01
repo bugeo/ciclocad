@@ -129,7 +129,7 @@ public class PickMapCanvas : Control
     {
         ctx.FillRectangle(Bg, new Rect(Bounds.Size));
         if (Data != null)
-            foreach (var l in Data.Layers.Where(l => l.Visible))
+            foreach (var l in Enumerable.Reverse(Data.Layers).Where(l => l.Visible))
             {
                 bool slab = !l.Obstacle && l.Look == Look3D.Slab;
                 foreach (var r in l.Rings)

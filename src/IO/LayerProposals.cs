@@ -14,6 +14,9 @@ public static class LayerProposals
         // le impronte degli edifici vanno in 3D solo se nel file non ci sono i volumi con le altezze, che sono più precisi
         bool volumes = d.Layers.Any(IsVolumes);
         foreach (var l in d.Layers) { l.Proposed = For(l, volumes); l.Settings = l.Proposed; }
+        // dall'alto: alberi, ostacoli, marciapiedi, il resto, i livelli spenti; a parità come nel file
+        d.Layers = d.Layers.OrderBy(l => !l.Visible ? 4 : l.Look == Look3D.Trees ? 0 : l.Obstacle ? 1 : l.Look == Look3D.Slab ? 2 : 3).ToList();
+        d.ProposedOrder = d.Layers.Select(l => l.Name).ToList();
     }
 
     /// <summary>Unità volumetriche del DBGT, con la colonna delle altezze.</summary>

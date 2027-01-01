@@ -42,7 +42,7 @@ public partial class MainWindow
     void AttachLayers(GpkgData d)
     {
         foreach (var l in d.Layers)
-            l.PropertyChanged += (_, _) => { Map.InvalidateBackground(); d.HiddenVersion++; };   // anche la vista 3D si rifà
+            l.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(GpkgLayer.Dragging)) return; Map.InvalidateBackground(); d.HiddenVersion++; };   // anche la vista 3D si rifà
     }
 
     string BaseName => _ed.Data != null ? Path.GetFileNameWithoutExtension(_ed.Data.Path) : "ciclocad";

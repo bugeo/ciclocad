@@ -1286,18 +1286,21 @@
                 <StackPanel x:Name="LayerRows" Spacing="6" />
               </ScrollViewer>
               <DockPanel x:Name="LayersBody" Margin="0,8,0,0">
-                <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="I livelli del file, con le impostazioni proposte dal nome. 3D: il livello ha un'altezza nella vista 3D. Ostacolo: conta per «Manovra mezzo» e per le distanze nelle sezioni." />
+                <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="I livelli del file, con le impostazioni proposte dal nome. 3D: il livello ha un'altezza nella vista 3D. Ostacolo: conta per «Manovra mezzo» e per le distanze nelle sezioni. Trascina un livello per cambiare l'ordine: chi sta più in alto copre gli altri sulla mappa." />
                 <Button x:Name="ConfirmLayersBtn" DockPanel.Dock="Bottom" Classes="primary" HorizontalAlignment="Right" Content="Conferma i livelli" Margin="0,8,0,0" />
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="LayersScroll" VerticalScrollBarVisibility="Auto">
                 <ItemsControl x:Name="LayersList">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="io:GpkgLayer">
-                      <Border Classes="inset" Margin="0,0,0,8">
+                      <Border Classes="inset" Classes.special="{Binding Dragging}" Margin="0,0,0,8">
                         <StackPanel Spacing="4">
-                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <TextBox Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" FontWeight="SemiBold" FontSize="12.5" Padding="8,4" MinHeight="0" VerticalAlignment="Center"
+                          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                            <Border Classes="layergrip" Background="Transparent" Focusable="True" Cursor="SizeNorthSouth" Padding="2,7" CornerRadius="4" ToolTip.Tip="Trascina per cambiare l'ordine (o frecce su e giù)">
+                              <PathIcon Data="{StaticResource IconGrip}" Width="16" Height="16" IsHitTestVisible="False" />
+                            </Border>
+                            <TextBox Grid.Column="1" Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" FontWeight="SemiBold" FontSize="12.5" Padding="8,4" MinHeight="0" VerticalAlignment="Center"
                                      ToolTip.Tip="Nome del livello: scrivi quello che vuoi. Vuoto = torna quello proposto" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                               <!-- occhio: livello visibile sulla mappa -->
                               <ToggleButton Classes="layerflag" IsChecked="{Binding Visible, Mode=TwoWay}"
                                             ToolTip.Tip="Visibile: il livello si vede sulla mappa (3D e ostacolo valgono anche se è spento)">
@@ -1316,6 +1319,7 @@
                               </ToggleButton>
                             </StackPanel>
                           </Grid>
+                          <StackPanel Classes="layerdetail" Spacing="4">
                           <TextBlock Text="{Binding Info}" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextTertiary}" />
                           <StackPanel IsVisible="{Binding Drawable}">
                             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" MinHeight="32">
@@ -1327,6 +1331,7 @@
                             <CheckBox IsVisible="{Binding AsksSource}" IsChecked="{Binding HeightFromFile, Mode=TwoWay}" FontSize="12" MinHeight="0" ToolTip.Tip="Ogni oggetto ha l'altezza scritta nel file">
                               <TextBlock Text="{Binding SourceLabel}" FontSize="12" TextWrapping="Wrap" />
                             </CheckBox>
+                          </StackPanel>
                           </StackPanel>
                         </StackPanel>
                       </Border>

@@ -199,6 +199,8 @@
       <Setter Property="Background" Value="{StaticResource AccentBrush}" />
       <Setter Property="Foreground" Value="White" />
     </Style>
+    <!-- mentre si trascina un livello le righe si riducono al nome -->
+    <Style Selector="ItemsControl.sorting StackPanel.layerdetail"><Setter Property="IsVisible" Value="False" /></Style>
     <!-- interruttori a icona dell'elenco dei livelli (occhio, calamita): acceso verde, spento grigio -->
     <Style Selector="ToggleButton.layerflag">
       <Setter Property="Background" Value="Transparent" />

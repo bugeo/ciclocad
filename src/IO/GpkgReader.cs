@@ -74,6 +74,9 @@ public class GpkgLayer : INotifyPropertyChanged
     public string Info => $"{Name} · {GeomType.ToLowerInvariant()} · {FeatureCount} elementi" + (Drawable ? "" : " · punti: non si disegnano");
 
     public bool IsPoints => GeomType.ToUpperInvariant().Contains("POINT");
+    bool _dragging;
+    /// <summary>Lo si sta trascinando nell'elenco.</summary>
+    public bool Dragging { get => _dragging; set => Set(ref _dragging, value, nameof(Dragging)); }
     /// <summary>I punti che non sono alberi si contano soltanto.</summary>
     public bool Drawable => !IsPoints || IsTrees;
 
@@ -155,7 +158,18 @@ public class GpkgLayer : INotifyPropertyChanged
 public class GpkgData
 {
     public string Path = "";
+    /// <summary>Nell'ordine scelto dall'utente: sulla mappa chi sta prima copre gli altri.</summary>
     public List<GpkgLayer> Layers = new();
+    /// <summary>L'ordine proposto all'apertura (nomi).</summary>
+    public List<string> ProposedOrder = new();
+    public bool Reordered => !Layers.Select(l => l.Name).SequenceEqual(ProposedOrder);
+
+    /// <summary>Ordine salvato; i livelli che non ci sono (file dei livelli cambiato) vanno dopo, nell'ordine proposto.</summary>
+    public void ApplyOrder(IReadOnlyList<string>? names)
+    {
+        int At(IReadOnlyList<string> l, GpkgLayer x) { for (int i = 0; i < l.Count; i++) if (l[i] == x.Name) return i; return int.MaxValue; }
+        Layers = Layers.OrderBy(l => names == null ? 0 : At(names, l)).ThenBy(l => At(ProposedOrder, l)).ToList();
+    }
     /// <summary>Origine locale: coordinate assolute = locali + Origin.</summary>
     public V2 Origin;
     public string Crs = "";

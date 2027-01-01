@@ -118,6 +118,10 @@ e gli strumenti penna e testo.
      edificio; le linee diventano muri di 25 cm. Gli alberi non chiedono l'altezza;
    - **Ostacolo**: conta per la *Manovra mezzo* e per la distanza tra gli ostacoli nelle sezioni; sulla mappa è pieno. Una linea vale come un muro di 25 cm.
 
+   **Ordine**: trascina un livello dalla maniglia a puntini (o frecce su e giù, dopo averla cliccata). Mentre trascini le schede si riducono al nome; vicino al
+   bordo l'elenco scorre da solo. L'ordine vale anche nella linguetta *Livelli* e sulla mappa: chi sta più in alto copre gli altri. All'apertura
+   vengono prima gli alberi, poi gli ostacoli, i marciapiedi, il resto e in fondo i livelli spenti.
+
    Proposte per i nomi riconosciuti (codici del DBGT, OpenStreetMap, parole come «edifici», «marciapiedi», «muretti»):
 
    | Livello | 3D | Ostacolo |
@@ -1350,6 +1354,7 @@ non compare. Un marciapiede largo 2 m è tutto qui:
 | `versione` | versione del formato (3). I file delle versioni precedenti non si aprono: il programma lo dice |
 | `geopackage`, `sistema_di_riferimento`, `origine` | percorso del GeoPackage usato, sistema delle coordinate, origine locale (Est, Nord) |
 | `livelli` | solo i livelli cambiati rispetto alle proposte, per nome nel file: `nome`, `nascosto`, `aggancia`, `3d`, `altezza_dal_file`, `altezza`, `ostacolo`, `oggetti_nascosti` |
+| `ordine_livelli` | nomi dei livelli dall'alto in basso, solo se l'ordine è diverso da quello proposto |
 | `elementi` | gli elementi del progetto (sotto) |
 | `linee` | solo le linee che non sono di un elemento preciso e che altri elementi usano |
 | `gruppi`, `sezioni`, `segnaletica`, `passi_carrai`, `manovre`, `note`, `foto` | il resto del disegno; ogni voce c'è solo se non è vuota |

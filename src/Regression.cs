@@ -280,6 +280,10 @@ public static partial class Regression
             GpkgData D(params GpkgLayer[] ls) { var d = new GpkgData(); d.Layers.AddRange(ls); LayerProposals.Apply(d); return d; }
             // proposte: nome, aspetto 3D, altezza, ostacolo, occhio
             var lo = D(L("UN_VOL", height: "UN_VOL_AV"), L("EDIFC_CR_EDF_IS"), L("EDI_MIN_CR_EDF_IS"), L("AC_PED"), L("MU_SOS"), L("EL_DIV", "LINESTRING"), L("AC_VEI"), L("ALBERO", "POINT"), L("PT_QUO", "POINT"), L("AC_VEI_AC_VEI_SUP_SR"), L("EDIFC_IS_ME"));
+            var src = new[] { "UN_VOL", "EDIFC_CR_EDF_IS", "EDI_MIN_CR_EDF_IS", "AC_PED", "MU_SOS", "EL_DIV", "AC_VEI", "ALBERO", "PT_QUO", "AC_VEI_AC_VEI_SUP_SR", "EDIFC_IS_ME" };
+            var order = string.Join(" ", lo.Layers.Select(l => l.Name));
+            Ok(order == "ALBERO EDIFC_CR_EDF_IS EDI_MIN_CR_EDF_IS MU_SOS AC_PED UN_VOL EL_DIV AC_VEI PT_QUO AC_VEI_AC_VEI_SUP_SR EDIFC_IS_ME", "ordine proposto: " + order);
+            lo.Layers = src.Select(n => lo.Layers.First(l => l.Name == n)).ToList(); lo.ProposedOrder = src.ToList();   // sotto si guarda per posizione nel file
             void Is(int i, string title, Look3D look, double? h, bool obstacle, bool visible, bool snap = true)
             {
                 var l = lo.Layers[i];
@@ -299,7 +303,12 @@ public static partial class Regression
             var js = ProjectFile.ToJson("x.ciclo", new Project(), lo); var dto = ProjectFile.FromJson(js);
             Ok(dto.Layers!.Count == 3 && dto.Layers["UN_VOL"] is { HeightFromFile: false, Title: null, Is3D: null, Height: null }, "solo i tre livelli cambiati, solo i campi cambiati");
             var re = D(lo.Layers.Select(l => L(l.Name, l.GeomType, l.HeightColumn)).ToArray()); ProjectFile.ApplyLayerFlags(dto, re);
-            Ok(re.Layers.Select(l => l.Settings).SequenceEqual(lo.Layers.Select(l => l.Settings)), "riaperto uguale");
+            Ok(re.Layers.All(l => l.Settings == lo.Layers.First(x => x.Name == l.Name).Settings), "riaperto uguale");
+            // ordine: scritto solo se cambiato; con un altro file i livelli nuovi vanno dopo
+            re.ApplyOrder(null); Ok(!ProjectFile.ToJson("x.ciclo", new Project(), re).Contains("ordine_livelli"), "ordine proposto: non si scrive");
+            re.Layers.Reverse(); var ord = ProjectFile.FromJson(ProjectFile.ToJson("x.ciclo", new Project(), re));
+            var re2 = D(re.Layers.Where(l => l.Name != "ALBERO").Select(l => L(l.Name, l.GeomType, l.HeightColumn)).Append(L("nuovo")).ToArray()); ProjectFile.ApplyLayerFlags(ord, re2);
+            Ok(re2.Layers.Select(l => l.Name).SequenceEqual(re.Layers.Where(l => l.Name != "ALBERO").Select(l => l.Name).Append("nuovo")), "ordine cambiato: riaperto uguale, il livello nuovo in fondo");
             v.Title = "  "; Ok(v.Title == "Carreggiate", "nome vuoto: torna quello proposto");
 
             // ostacoli: un poligono e una linea (muro di 25 cm)

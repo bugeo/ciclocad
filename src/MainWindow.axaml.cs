@@ -187,6 +187,7 @@ public partial class MainWindow : Window
             _ed.Message = "Scegli nome, 3D e ostacolo dei livelli, poi conferma.";
             _ed.NotifyAll();
         };
+        InitLayerDrag();
         EditLayersBtn.Click += (_, _) =>
         {
             if (_ed.Mode != Mode.Idle) { if (_ed.Mode == Mode.Trace) _ed.TraceCancel(); else if (_ed.Mode == Mode.EditLine) _ed.FinishEditLine(); else _ed.CancelDraft(); }
@@ -1007,7 +1008,7 @@ public partial class MainWindow : Window
             {
                 FileText.Text = "File: " + Path.GetFileName(d.Path);
                 CrsText.Text = "Sistema di riferimento: " + (string.IsNullOrWhiteSpace(d.Crs) ? "non indicato" : d.Crs);
-                if (!ReferenceEquals(LayersList.ItemsSource, d.Layers)) LayersList.ItemsSource = d.Layers;
+                SyncLayerList(d);
                 UpdateLayerRows(d);
             }
             if (hasData && !_layersConfirmed && _ed.Mode == Mode.Idle && !_ed.Message.StartsWith("Scegli nome, 3D"))
