@@ -853,9 +853,42 @@ public partial class Project
         return name;
     }
 
+    /// <summary>Millesimo di millimetro: la precisione con cui si tengono punti e misure.</summary>
+    public static double Micron(double v) => Math.Round(v, 6);
+    public static V2 Micron(V2 v) => new(Micron(v.X), Micron(v.Y));
+
+    /// <summary>
+    /// Toglie dai dati di partenza il rumore sotto il millesimo di millimetro. Nel file le coordinate sono assolute e perdono le ultime cifre:
+    /// gli stack scelgono nodi e variatori con delle soglie, e anche un miliardesimo di metro in più o in meno poteva dare larghezze diverse
+    /// alla riapertura. Così i dati riletti sono esattamente gli stessi.
+    /// </summary>
+    void Clean()
+    {
+        foreach (var e in Edges)
+        {
+            for (int i = 0; i < e.Points.Count; i++) e.Points[i] = Micron(e.Points[i]);
+            foreach (var a in e.Anchors ?? new())
+            {
+                a.X = Micron(a.X); a.Y = Micron(a.Y); a.Fx = Micron(a.Fx); a.Fy = Micron(a.Fy); a.Hx = Micron(a.Hx); a.Hy = Micron(a.Hy); a.S = Micron(a.S);
+                for (int i = 0; i < (a.Bg?.Count ?? 0); i++) a.Bg![i] = Micron(a.Bg[i]);
+            }
+        }
+        foreach (var e in Elements)
+        {
+            e.Width = Micron(e.Width); e.Start = Micron(e.Start); if (e.End < 1e9) e.End = Micron(e.End);
+            if (e.DeltaPlus is { } dp) e.DeltaPlus = Micron(dp);
+            if (e.DeltaMinus is { } dm) e.DeltaMinus = Micron(dm);
+            foreach (var w in e.Profile) { w.T = Micron(w.T); w.W = Micron(w.W); }
+            if (!e.InStack) foreach (var v in e.Variators) { v.T1 = Micron(v.T1); v.T2 = Micron(v.T2); v.Delta = Micron(v.Delta); }
+            foreach (var l in e.Legs) { l.X = Micron(l.X); l.Y = Micron(l.Y); }
+        }
+        foreach (var s in Sections) { s.T = Micron(s.T); s.OffA = Micron(s.OffA); s.OffB = Micron(s.OffB); }
+    }
+
     /// <summary>Ricalcola tutti gli elementi nell'ordine di creazione (gli agganci puntano sempre a elementi precedenti).</summary>
     public void Regenerate()
     {
+        Clean();
         // elementi rimasti senza il loro stack: restano tracciati da un bordo, dove sono
         foreach (var e in Elements)
             if (e.InStack && Find(e.StackId) is not { IsStack: true })
@@ -1125,7 +1158,7 @@ public partial class Project
                 var onEl = el != null ? AnchorPoint(el, a.S, a.Sd) : null;
                 // l'elemento a cui è agganciato non ha più un bordo da seguire (irregolare, con un errore): il punto resta dov'è
                 bool lost = el != null && onEl == null;
-                var p = onEl ?? new V2(a.X, a.Y);
+                var p = onEl is { } oe ? Micron(oe) : new V2(a.X, a.Y);
                 V2? side = a.Vs != 0 && !lost ? (el == null ? new V2(a.Fx, a.Fy) : p) : null;
                 // vertebra agganciata con un nodo di bordo: il punto dell'interasse sta a metà larghezza dal nodo
                 if (a.Vs != 0 && !lost && edge.Owner >= 0 && Find(edge.Owner) is { Mode: ElementMode.Offset, Centered: true } own && own.Guide.Count >= 2)
@@ -1134,7 +1167,7 @@ public partial class Project
                     var (vt, vm, vk) = own.Miter(new V2(a.X, a.Y));
                     p -= vm * (a.Vs * own.WidthAt(vt) / 2 * vk);
                 }
-                a.X = p.X; a.Y = p.Y;
+                p = Micron(p); a.X = p.X; a.Y = p.Y;
                 if (i > 0 && (an[i - 1].Curve || a.Curve) && !an[i - 1].Follow)
                 {
                     // tratto curvo (Bézier) verso un punto in curva o da un punto in curva
@@ -1205,7 +1238,7 @@ public partial class Project
             if (an.Count >= 3 && (an[^1].Curve || an[0].Curve) && !an[^1].Follow && edge.Owner >= 0 && Find(edge.Owner) is { Mode: ElementMode.Polygon })
                 pts.AddRange(BezierSeg(an[^1], an[0], false));
             pts = PL.Dedup(pts);
-            if (pts.Count >= 2 && (pts.Count != edge.Points.Count || pts.Zip(edge.Points).Any(z => V2.Dist(z.First, z.Second) > 1e-4)))
+            if (pts.Count >= 2 && (pts.Count != edge.Points.Count || pts.Zip(edge.Points).Any(z => V2.Dist(z.First, z.Second) > 1e-6)))
             {
                 edge.Points = pts; changed = true;
             }

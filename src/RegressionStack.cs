@@ -10,6 +10,27 @@ public static partial class Regression
 {
     static void RunStack(Action<string, Action> run, Action<string> log)
     {
+        // con coordinate reali il file perde le ultime cifre: gli stack a caso, dai bordi irregolari e stretti, devono uscire uguali lo stesso
+        run("stack: riaperto uguale", () =>
+        {
+            log("stack: riaperto uguale");
+            var rnd = new Random(7); int bad = 0, n = 0; string? first = null;
+            for (int k = 0; k < 150; k++)
+            {
+                var ed = new Editor { Data = new GpkgData { Origin = new V2(686000, 4929000) }, AutoCommit = true, SnapOn = false };
+                List<V2> Side(double y) { var l = new List<V2>(); for (double x = 0; x <= 60; x += 4 + rnd.NextDouble() * 9) l.Add(new V2(x + rnd.NextDouble(), y + rnd.NextDouble() * 3)); return l; }
+                ed.StartTwoLines(ElementType.Stack);
+                foreach (var side in new[] { Side(0), Side(9) }) { foreach (var q in side) ed.TraceClick(q, 0.01); ed.TraceFinish(); }
+                var s = ed.Project.Elements.Last();
+                foreach (var (sd, t) in new[] { (1, ElementType.Marciapiede), (-1, ElementType.Marciapiede), (1, ElementType.Corsia), (-1, ElementType.Ciclabile) }) ed.AddToStack(s, sd, 9, t);
+                foreach (var e in StackCalc.Items(ed.Project, s)) { e.Width *= 0.8 + rnd.NextDouble() * 0.5; if (rnd.Next(2) == 0) e.DeltaMinus = rnd.NextDouble(); if (rnd.Next(2) == 0) e.DeltaPlus = rnd.NextDouble(); e.Optional = rnd.Next(4) == 0; e.Cushion = rnd.Next(4) == 0; }
+                s.Optimized = true; ed.Project.Regenerate();
+                var js = ProjectFile.ToJson("x.ciclo", ed.Project, ed.Data); var p = ProjectFile.ToProject(ProjectFile.FromJson(js), ed.Data.Origin); n++;
+                bool same = ProjectFile.ToJson("x.ciclo", p, ed.Data) == js && ed.Project.Elements.All(e => p.Find(e.Id) is { } f && e.Error == f.Error && e.Inner.SequenceEqual(f.Inner) && e.Outer.SequenceEqual(f.Outer));
+                if (!same) { bad++; first ??= $"n. {k}: {Differences(ed.Project, p)}"; }
+            }
+            log($"  {(bad == 0 ? "ok" : "ECCEZIONE prova fallita:")} {n} stack a caso con coordinate reali: {bad} cambiano alla riapertura {first}");
+        });
         string F(double v) => v.ToString("0.000");
         void Ok(bool ok, string what) => log($"  {(ok ? "ok" : "ECCEZIONE prova fallita:")} {what}");
         Editor New(params (double x, double y)[] right) => new() { Data = new GpkgData(), AutoCommit = true, SnapOn = false };

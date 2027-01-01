@@ -313,10 +313,9 @@ public static class ProjectFile
     public static string ToJson(string path, Project p, GpkgData? data) => Serialize(ToDto(path, p, data));
 
     /// <summary>
-    /// Toglie solo il rumore dei calcoli. Arrotondare di più non si può: gli stack scelgono nodi e variatori con soglie di pochi
-    /// millimetri, e un progetto riaperto (o rimesso con «Annulla») potrebbe uscire diverso.
+    /// La stessa precisione dei dati nel programma (vedi Project.Clean): quello che si rilegge è esattamente quello che c'era.
     /// </summary>
-    static double R(double v) => Math.Round(v, 9);
+    static double R(double v) => Project.Micron(v);
     static double? Unless(double v, double normal) => Math.Abs(v - normal) < 5e-10 ? null : R(v);
     static bool? Flag(bool v) => v ? true : null;
     static List<T>? Some<T>(IEnumerable<T> l) => l.ToList() is { Count: > 0 } r ? r : null;

@@ -612,7 +612,7 @@ public static class StackCalc
             first = false;
         }
         if (!first) return;
-        c.Error = "Soppresso: nello stack non c'è spazio in nessun punto";
+        c.Error = "Soppresso: nello stack non c'è spazio in nessun punto"; c.Variators = new();
         if (p.FindEdge(c.Base.Id) is { } none) { none.Points = new(); none.Anchors = null; }
     }
 
