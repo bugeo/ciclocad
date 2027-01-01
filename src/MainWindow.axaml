@@ -16,7 +16,7 @@
           <Border Width="22" Height="22" CornerRadius="11" Background="#D6603F">
             <TextBlock Text="C" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
-          <TextBlock Text="CicloCAD" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+          <TextBlock x:Name="AppTitle" Text="CicloCAD" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
         </StackPanel>
         <Menu x:Name="MainMenu" DockPanel.Dock="Left" VerticalAlignment="Center">
           <MenuItem x:Name="FileMenu" Header="_File">
