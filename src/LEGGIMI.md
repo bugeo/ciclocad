@@ -132,7 +132,7 @@ e gli strumenti penna e testo.
    **Livelli per tipo**: confermati i ruoli, la linguetta *Livelli* mostra i livelli del file raggruppati per tipo: *Edifici*, *Edifici 3D*, *Strade*, *Marciapiedi*,
    *Piste ciclabili*, *Alberi*, *Verde*, *Muretti e recinzioni*, *Acqua*, *Ferrovie* e *Altro* (solo quelli presenti). Un clic spegne o riaccende sulla mappa tutti i
    livelli di quel tipo (spenti non attirano nemmeno i punti); con il mouse sopra si leggono i loro nomi. Il tipo viene dal ruolo; i livelli con ruolo *Sfondo* si dividono secondo il
-   nome. Per i singoli livelli c'è *Modifica*.
+   nome. Per i singoli livelli c'è il pulsante *Modifica*, accanto al titolo; in fondo al riquadro ci sono il nome del file, il sistema di riferimento, *Nascondi oggetti* e *Cambia il file dei livelli*.
 
    **Cambia il file dei livelli** (sotto *Nascondi oggetti*): il progetto prende i livelli da un altro file, per esempio un
    ritaglio più largo, uno con i livelli che erano stati lasciati fuori o una versione aggiornata. Un GeoPackage piccolo si

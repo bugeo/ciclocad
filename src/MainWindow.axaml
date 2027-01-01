@@ -1242,15 +1242,22 @@
                   </ListBox>
           </DockPanel>
             <DockPanel x:Name="LayersCard" IsVisible="False">
-            <StackPanel DockPanel.Dock="Top" Spacing="8">
-              <StackPanel Orientation="Horizontal" Spacing="14">
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="14">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <PathIcon Width="17" Height="17" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}"
                             Data="M12,16L19.36,10.27L21,9L12,2L3,9L4.63,10.27M12,18.54L4.62,12.81L3,14.07L12,21.07L21,14.07L19.37,12.8L12,18.54Z" />
                   <TextBlock Classes="sectionTitle" Text="Livelli" VerticalAlignment="Center" />
                 </StackPanel>
-                <Button x:Name="EditLayersBtn" Classes="link" Content="Modifica" IsVisible="False" VerticalAlignment="Center" />
+                <Button x:Name="EditLayersBtn" FontSize="12" Padding="12,5" IsVisible="False" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource IconPencil}" Width="13" Height="13" />
+                    <TextBlock Text="Modifica" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
+            <!-- in fondo: il file, il sistema di riferimento e i comandi meno usati -->
+            <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+              <Border Height="1" Background="{StaticResource CardBorder}" />
               <TextBlock x:Name="FileText" Classes="note" Foreground="{StaticResource TextPrimary}" />
               <TextBlock x:Name="CrsText" Classes="note" />
               <StackPanel Spacing="8">
