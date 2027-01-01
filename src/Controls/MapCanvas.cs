@@ -98,7 +98,7 @@ public partial class MapCanvas : Control
         ElementType.Ciclabile or ElementType.CiclabileMono => (B("#D6603F", alpha), B("#94381F")),
         ElementType.Carreggiata => (B("#6B7280", alpha), B("#3F4550")),
         ElementType.Corsia => (B("#93A3B8", alpha), B("#56667A")),
-        ElementType.ParcheggioFilare => (B("#6E9BC9", alpha), B("#3C6A98")),
+        ElementType.ParcheggioInLinea => (B("#6E9BC9", alpha), B("#3C6A98")),
         ElementType.ParcheggioPettine => (B("#5A86BF", alpha), B("#2F5A8C")),
         ElementType.ParcheggioLisca => (B("#86AED8", alpha), B("#4A78A8")),
         ElementType.Aiuola => (B("#86B068", alpha), B("#527B37")),
@@ -120,7 +120,7 @@ public partial class MapCanvas : Control
     public static string Hex(ElementType t) => t switch
     {
         ElementType.Marciapiede => "#BBA781", ElementType.Ciclabile or ElementType.CiclabileMono => "#D6603F", ElementType.Carreggiata => "#6B7280",
-        ElementType.Corsia => "#93A3B8", ElementType.ParcheggioFilare => "#6E9BC9", ElementType.ParcheggioPettine => "#5A86BF", ElementType.ParcheggioLisca => "#86AED8", ElementType.Aiuola => "#86B068",
+        ElementType.Corsia => "#93A3B8", ElementType.ParcheggioInLinea => "#6E9BC9", ElementType.ParcheggioPettine => "#5A86BF", ElementType.ParcheggioLisca => "#86AED8", ElementType.Aiuola => "#86B068",
         ElementType.Separatore => "#F2C318", ElementType.CorsiaCiclabile => "#E8906F", ElementType.CorsiaDoppia => "#7D8696", ElementType.Indefinito => "#C9C2D6", ElementType.Ciclopedonale => "#C99A7C", ElementType.SostaBus => "#8C7BB8",
         ElementType.Albero or ElementType.FilareAlberi => "#4E8A3A", ElementType.Arbusto => "#8DBF5A", ElementType.Rotatoria => "#6B7280", ElementType.Giunzione => "#93A3B8", ElementType.Strada => "#B8C4D6", ElementType.Stack => "#C8B8E0", _ => "#999999"
     };

@@ -162,7 +162,7 @@ e gli strumenti penna e testo.
    anche riaprendo lo stesso GeoPackage) e si annullano con Ctrl+Z.
 3. **+ Elemento** – il pulsante in alto sulla mappa (il riquadro si apre con il titolo *Seleziona il tipo di elemento*) (o **+ Elemento** nel riquadro *Elementi*) apre al centro della mappa il riquadro con tutto ciò
    che si può aggiungere, in gruppi (in ordine alfabetico per colonna): **Stradale** (strada, carreggiata, corsia, giunzione, rotatoria),
-   **Mobilità debole** (pista ciclabile, ciclopedonale, corsia ciclabile, marciapiede), **Sosta** (parcheggio filare, a pettine,
+   **Mobilità debole** (pista ciclabile, ciclopedonale, corsia ciclabile, marciapiede), **Sosta** (parcheggio in linea, a pettine,
    a lisca), **Verde** (aiuola, albero, filare di
    alberi), **Segnaletica** (striscia gialla, stop, frecce, strisce pedonali), **Ingombri** (passo carraio a senso unico o a
    doppio senso, manovra mezzo). ✕ lo chiude; dopo «Salva» si chiude da solo. Fotoinserimenti e sezioni non sono
@@ -285,7 +285,7 @@ e gli strumenti penna e testo.
    - *Aiuola / verde*, *Carreggiata*, *Corsia*, *Marciapiede*;
    - Accanto a *Larghezza* c'è la **larghezza minima suggerita** (es. «minima 2,50 m»): un clic e l'elemento prende
      quella larghezza. Valori: pista ciclabile bidirezionale 2,50, monodirezionale 1,50, corsia ciclabile 1,50,
-     ciclopedonale 2,50, marciapiede 1,50, corsia 2,75, carreggiata 5,50, parcheggio filare 2,00, a pettine 5,00, a lisca
+     ciclopedonale 2,50, marciapiede 1,50, corsia 2,75, carreggiata 5,50, parcheggio in linea 2,00, a pettine 5,00, a lisca
      4,80, sosta bus 3,00 m;
    - *Pista ciclabile bidirezionale* (predefinita 2,50 m, la larghezza minima per i due sensi) e *Pista ciclabile
      monodirezionale* (predefinita 1,50 m): in sede propria, in resina rossa, rialzabili nel 3D. Sulla mappa piccole
@@ -298,7 +298,7 @@ e gli strumenti penna e testo.
      ciclabile e carreggiata o tra due corsie;
    - *Ciclopedonale* (predefinita 3,00 m): percorso per bici e pedoni, **misto** oppure **separato** (striscia
      continua a metà: da una parte le bici, dall'altra i pedoni), da scegliere nella scheda *Opzioni*;
-   - **Parcheggi**, tre tipi: *Parcheggio filare* (stalli lungo la strada, uno dietro l'altro; profondo 2,00 m, stalli
+   - **Parcheggi**, tre tipi: *Parcheggio in linea* (stalli lungo la strada, uno dietro l'altro; profondo 2,00 m, stalli
      lunghi 5 m), *Parcheggio a pettine* (stalli perpendicolari alla strada; profondo 5,00 m, stalli larghi 2,50 m) e
      *Parcheggio a lisca* (stalli inclinati, 45° se non lo cambi; profondo 5,30 m, stalli larghi 2,50 m misurati di
      traverso all'auto). Nel pettine e nella lisca ogni stallo ha la sua linea d'inizio e di fine e c'è la linea di fondo verso
@@ -388,7 +388,7 @@ numero) e **Info** (estensione, superficie e larghezze).
   pista ciclabile bidirezionale da 2,5 m). Compaiono sulla mappa, nel 3D, nel
   fotoinserimento e nel DXF (layer `CD_SEGNALETICA`).
 - Sulla mappa l'etichetta di un parcheggio porta anche il numero dei **posti auto**, per esempio «Parcheggio 3 (P17)».
-- **Opzioni → Parcheggio** (filare, pettine e lisca; per il pettine e la lisca al posto della lunghezza c'è la **larghezza
+- **Opzioni → Parcheggio** (in linea, pettine e lisca; per il pettine e la lisca al posto della lunghezza c'è la **larghezza
   degli stalli**, e per la lisca anche l'**angolo degli stalli**, da 20° a 90°): la casella *Linee degli stalli di sosta* (attiva in modo predefinito) mostra o
   nasconde le linee degli stalli e le due linee continue lungo i lati lunghi; **Colore** sceglie il colore delle linee:
   **Blu** (sosta a pagamento, predefinito, anche per i progetti fatti prima), **Bianco** (sosta libera) o **Giallo** (sosta riservata); *Lunghezza degli stalli* (5,00 m
@@ -1355,7 +1355,7 @@ non compare. Un marciapiede largo 2 m è tutto qui:
 | `geopackage`, `sistema_di_riferimento`, `origine` | percorso del GeoPackage usato, sistema delle coordinate, origine locale (Est, Nord) |
 | `livelli` | solo i livelli cambiati rispetto alle proposte, per nome nel file: `nome`, `nascosto`, `aggancia`, `3d`, `altezza_dal_file`, `altezza`, `ostacolo`, `oggetti_nascosti` |
 | `ordine_livelli` | nomi dei livelli dall'alto in basso, solo se l'ordine è diverso da quello proposto |
-| `elementi` | gli elementi del progetto (sotto). Il `tipo` si scrive tutto attaccato: i parcheggi sono `ParcheggioFilare`, `ParcheggioPettine` e `ParcheggioLisca` |
+| `elementi` | gli elementi del progetto (sotto). Il `tipo` si scrive tutto attaccato: i parcheggi sono `ParcheggioInLinea`, `ParcheggioPettine` e `ParcheggioLisca` |
 | `linee` | solo le linee che non sono di un elemento preciso e che altri elementi usano |
 | `gruppi`, `sezioni`, `segnaletica`, `passi_carrai`, `manovre`, `note`, `foto` | il resto del disegno; ogni voce c'è solo se non è vuota |
 | `larghezze_minime_stack`, `rotazione_vista`, `prossimo_id` | minimi cambiati dall'utente, rotazione della vista, contatore degli identificativi |

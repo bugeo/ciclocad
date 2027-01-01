@@ -150,7 +150,7 @@ public partial class MainWindow : Window
         StallLenBox.ValueChanged += (_, _) =>
         {
             if (_updating || _ed.Selected is not { } se || StallLenBox.Value is not { } v) return;
-            if (se.Type == ElementType.ParcheggioFilare) _ed.SetSelectedStalls(se.StallLines, (double)v);
+            if (se.Type == ElementType.ParcheggioInLinea) _ed.SetSelectedStalls(se.StallLines, (double)v);
             else _ed.SetSelectedStallShape((double)v, null);
         };
         StallAngleBox.ValueChanged += (_, _) =>
@@ -623,7 +623,7 @@ public partial class MainWindow : Window
     {
         ("STRADALE", new[] { ElementType.Strada, ElementType.Stack, ElementType.Carreggiata, ElementType.Corsia, ElementType.Giunzione, ElementType.Rotatoria }),
         ("MOBILITÀ DEBOLE", new[] { ElementType.Ciclabile, ElementType.CiclabileMono, ElementType.Ciclopedonale, ElementType.CorsiaCiclabile, ElementType.Marciapiede }),
-        ("SOSTA", new[] { ElementType.ParcheggioFilare, ElementType.ParcheggioPettine, ElementType.ParcheggioLisca, ElementType.SostaBus }),
+        ("SOSTA", new[] { ElementType.ParcheggioInLinea, ElementType.ParcheggioPettine, ElementType.ParcheggioLisca, ElementType.SostaBus }),
         ("VERDE", new[] { ElementType.Aiuola, ElementType.Albero, ElementType.FilareAlberi, ElementType.Arbusto }),
         ("SEGNALETICA", new[] { ElementType.Separatore }),
     };
@@ -1155,9 +1155,9 @@ public partial class MainWindow : Window
                 if (StallPanel.IsVisible)
                 {
                     StallCheck.IsChecked = s.StallLines;
-                    bool filare = s.Type == ElementType.ParcheggioFilare;
-                    StallLenLabel.Text = filare ? "Lunghezza degli stalli (m)" : "Larghezza degli stalli (m)";
-                    StallLenBox.Value = (decimal)Math.Round(filare ? s.StallLength : s.StallWidth, 2);
+                    bool inLine = s.Type == ElementType.ParcheggioInLinea;
+                    StallLenLabel.Text = inLine ? "Lunghezza degli stalli (m)" : "Larghezza degli stalli (m)";
+                    StallLenBox.Value = (decimal)Math.Round(inLine ? s.StallLength : s.StallWidth, 2);
                     StallLenBox.IsEnabled = s.StallLines;
                     StallAngleRow.IsVisible = s.Type == ElementType.ParcheggioLisca;
                     StallAngleBox.Value = (decimal)Math.Round(s.StallAngle);

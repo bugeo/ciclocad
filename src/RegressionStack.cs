@@ -182,8 +182,8 @@ public static partial class Regression
                 // con la curva dolce i due bordi sono smussati ognuno per conto suo: lo stack in curva è davvero un po' più largo
                 double dv = StackCalc.Frame(s.Inner, s.Outer, 0).Rungs.Max(r => Math.Max(PL.Project(s.Inner, r.P).Distance, PL.Project(s.Inner, r.Q).Distance));
                 Ok(Math.Abs(s.Stack.WMin - 14) < 0.01 && s.Stack.WMax <= (curve ? dv : 14) + 0.01, "larghezza giusta anche in curva e sugli spigoli");
-                foreach (var t in new[] { ElementType.Marciapiede, ElementType.ParcheggioFilare, ElementType.Carreggiata, ElementType.CorsiaCiclabile, ElementType.SostaBus }) ed.AddToStack(s, 1, 99, t);
-                ed.ApplyStack(s, Kids(ed, s).Select(e => (e.Id, e.Width, (double?)(e.Type == ElementType.ParcheggioFilare ? 0 : null), (double?)(e.Type == ElementType.ParcheggioFilare ? 0 : null))), true);
+                foreach (var t in new[] { ElementType.Marciapiede, ElementType.ParcheggioInLinea, ElementType.Carreggiata, ElementType.CorsiaCiclabile, ElementType.SostaBus }) ed.AddToStack(s, 1, 99, t);
+                ed.ApplyStack(s, Kids(ed, s).Select(e => (e.Id, e.Width, (double?)(e.Type == ElementType.ParcheggioInLinea ? 0 : null), (double?)(e.Type == ElementType.ParcheggioInLinea ? 0 : null))), true);
                 log("  " + Desc(ed, s)); Full(ed, s, "interasse"); Deltas(ed, s, "interasse");
                 int before = Kids(ed, s).Count;
                 ed.Selected = s; ed.SetSelectedWidth(16); Full(ed, s, "stack allargato"); Ok(Kids(ed, s).Count == before, "elementi conservati");
@@ -243,7 +243,7 @@ public static partial class Regression
                 var xs = Enumerable.Range(0, 41).Select(i => i * 3.0).ToArray();
                 var ed = New(); var s = Two(ed, xs.Select(x => (x, Y(x))).ToArray(), xs.Select(x => (x, Y(x) + Wd(x))).ToArray());
                 foreach (var t in new[] { ElementType.Marciapiede, ElementType.Carreggiata, ElementType.Aiuola }) ed.AddToStack(s, 1, 99, t);
-                ed.AddToStack(s, -1, 0, ElementType.Marciapiede); ed.AddToStack(s, -1, 1, ElementType.ParcheggioFilare);
+                ed.AddToStack(s, -1, 0, ElementType.Marciapiede); ed.AddToStack(s, -1, 1, ElementType.ParcheggioInLinea);
                 foreach (var e in Kids(ed, s)) { e.Width = e.Type switch { ElementType.Carreggiata => 6, ElementType.Aiuola => 1.5, _ => 2 }; }
                 var pk = Kids(ed, s).First(e => e.IsParking); var au = Kids(ed, s).First(e => e.Type == ElementType.Aiuola);
                 ed.ApplyStack(s, Kids(ed, s).Select(e => (e.Id, e.Width, (double?)(e.Type == ElementType.Aiuola ? null : 0.2), (double?)null, e == pk || e == au)), true);
@@ -463,7 +463,7 @@ public static partial class Regression
                 for (int i = 0; i <= m; i++) { var nn = new V2(-Math.Sin(a), Math.Cos(a)); double w = 9 + rnd.NextDouble() * 4; r.Add((p.X, p.Y)); l.Add((p.X + nn.X * w, p.Y + nn.Y * w)); p += new V2(Math.Cos(a), Math.Sin(a)) * step; a += bend; }
                 var ed = New(); NoMins(ed); var s = Two(ed, r.ToArray(), l.ToArray()); if (s.Error != null) continue;
                 double? D() => rnd.Next(3) switch { 0 => null, 1 => 0, _ => rnd.NextDouble() };
-                ed.ApplyStackRows(s, new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Corsia, ElementType.ParcheggioFilare }.Select((t, i) => { bool o = i == 3 && q % 2 == 0, cu = !o && rnd.Next(3) == 0; return new Editor.StackRow(0, t, 2 + rnd.NextDouble(), D(), D(), o, cu, !cu && rnd.Next(4) == 0); }).ToList(), true);
+                ed.ApplyStackRows(s, new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Corsia, ElementType.ParcheggioInLinea }.Select((t, i) => { bool o = i == 3 && q % 2 == 0, cu = !o && rnd.Next(3) == 0; return new Editor.StackRow(0, t, 2 + rnd.NextDouble(), D(), D(), o, cu, !cu && rnd.Next(4) == 0); }).ToList(), true);
                 var ks = Kids(ed, s).SelectMany(e => (e.Parts ?? new()).Prepend(e)).ToList(); count += ks.Sum(e => e.Variators.Count);
                 if (!Regular(ks)) { all = false; log($"  caso {q}: " + string.Join(" | ", ks.Select(e => $"{e.Name} {string.Join(", ", e.Variators.Select(v => $"{F(v.T1)}-{F(v.T2)}"))}"))); }
             }
@@ -476,7 +476,7 @@ public static partial class Regression
             foreach (bool cus in new[] { true, false })
             {
                 var ed = New(); var s = Two(ed, new[] { (0.0, 0.0), (160, 0) }, new[] { (0.0, 17.0), (160, 10.5) });
-                var t = new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Separatore, ElementType.ParcheggioFilare, ElementType.Corsia, ElementType.ParcheggioFilare, ElementType.Marciapiede };
+                var t = new[] { ElementType.Marciapiede, ElementType.Ciclabile, ElementType.Separatore, ElementType.ParcheggioInLinea, ElementType.Corsia, ElementType.ParcheggioInLinea, ElementType.Marciapiede };
                 var k = t.Select(q => ed.AddToStack(s, 1, 99, q)!).ToList(); double[] w = { 1.5, 2.5, 0.5, 2, 3.5, 2, 1.5 };
                 ed.ApplyStackRows(s, k.Select((e, i) => new Editor.StackRow(e.Id, e.Type, w[i], e.Type == ElementType.Corsia ? 3.5 : null, null, e.IsParking, cus && e.Type == ElementType.Marciapiede)).ToList(), true);
                 log("  " + Desc(ed, s)); Full(ed, s, "via stretta"); double mn = ed.Project.StackMin(k[4]);
@@ -540,12 +540,12 @@ public static partial class Regression
             {
                 var ed = New(); NoMins(ed);
                 var s = Two(ed, new[] { (0.0, 0.0), (150.0, 0.0) }, new[] { (0.0, 9.0), (50.0, 9.0), (56.0, 7.0), (94.0, 7.0), (100.0, 9.0), (150.0, 9.0) });
-                foreach (var t in new[] { ElementType.Marciapiede, ElementType.ParcheggioFilare, ElementType.Corsia }) ed.AddToStack(s, 1, 99, t);
+                foreach (var t in new[] { ElementType.Marciapiede, ElementType.ParcheggioInLinea, ElementType.Corsia }) ed.AddToStack(s, 1, 99, t);
                 var k = Kids(ed, s); k[1].Optional = true; k[2].Cushion = true; Set(ed, s, (2, 0, 0), (2, 0, 0), (5, 0.5, 0.5));
                 int n = 1 + (k[1].Parts?.Count ?? 0); int posti = k[1].AllStalls;
                 Ok(n == 2, "l'opzionale è interrotto in due tratti");
                 Split(ed, s, "opzionale interrotto", 1.6, 2 + n);
-                var pk = ed.Project.Elements.Where(e => e.Type == ElementType.ParcheggioFilare).ToList();
+                var pk = ed.Project.Elements.Where(e => e.Type == ElementType.ParcheggioInLinea).ToList();
                 Ok(pk.All(e => e.Width == 2 && e.Variators.Count > 0), "i tratti hanno la larghezza scritta e i raccordi come variatori");
                 log($"  posti {posti} prima, {pk.Sum(e => e.StallCount)} dopo");
             }

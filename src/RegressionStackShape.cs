@@ -43,12 +43,12 @@ public static partial class Regression
             }
             {
                 var (ed, s) = Make(wobbly.Item1, wobbly.Item2);
-                var k = Fill(ed, s, Row(ElementType.Marciapiede, 2), Row(ElementType.Carreggiata, 6, dritto: true), Row(ElementType.ParcheggioFilare, 2));
+                var k = Fill(ed, s, Row(ElementType.Marciapiede, 2), Row(ElementType.Carreggiata, 6, dritto: true), Row(ElementType.ParcheggioInLinea, 2));
                 Ok(k[1].StackBends == 0 && Bow(k[1].Inner) < 0.01 && Bow(k[1].Outer) < 0.01 && k[0].Variators.Count > 0 && k[2].Variators.Count > 0, "senza cuscinetti si adattano gli altri"); Full(s, k, "senza cuscinetti");
                 (ed, s) = Make(wobbly.Item1, wobbly.Item2.Select(q => (q.Item1, q.Item2 + 3)).ToArray());
                 k = Fill(ed, s, Row(ElementType.Marciapiede, 2, true), Row(ElementType.Corsia, 3, dritto: true), Row(ElementType.Ciclabile, 2.5), Row(ElementType.Corsia, 2.8, dritto: true), Row(ElementType.Marciapiede, 2, true));
                 Ok(k[1].StackBends == 0 && k[3].StackBends == 0 && Bow(k[1].Inner) < 0.01 && Bow(k[3].Outer) < 0.01, $"due dritti staccati: ciclabile in mezzo {F(k[2].Metrics.WMin)}-{F(k[2].Metrics.WMax)}"); Full(s, k, "due dritti staccati");
-                k = Fill(ed, s, Row(ElementType.Marciapiede, 2, true), Row(ElementType.Corsia, 3, dritto: true), Row(ElementType.ParcheggioFilare, 2, dritto: true, opt: true), Row(ElementType.Marciapiede, 4, true));
+                k = Fill(ed, s, Row(ElementType.Marciapiede, 2, true), Row(ElementType.Corsia, 3, dritto: true), Row(ElementType.ParcheggioInLinea, 2, dritto: true, opt: true), Row(ElementType.Marciapiede, 4, true));
                 Ok(k[1].StackBends == 0 && Bow(k[1].Inner) < 0.01, "con un opzionale dritto accanto"); Full(s, k, "con un opzionale dritto accanto");
                 k = Fill(ed, s, Row(ElementType.Marciapiede, 2) with { Minus = 0, Plus = 0 }, Row(ElementType.Carreggiata, 6, dritto: true), Row(ElementType.Marciapiede, 2) with { Minus = 0, Plus = 0 });
                 Ok(k[1].StackBends != 0, "marciapiedi bloccati: la carreggiata non può stare dritta"); Full(s, k, "marciapiedi bloccati");

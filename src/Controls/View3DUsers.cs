@@ -488,7 +488,7 @@ public partial class View3D
         {
             if (e.Error != null || e.Polygon.Count < 3) continue;
             if (e.Type is not (ElementType.Carreggiata or ElementType.Corsia or ElementType.CorsiaDoppia or ElementType.Ciclabile or ElementType.CiclabileMono
-                or ElementType.CorsiaCiclabile or ElementType.Ciclopedonale or ElementType.Marciapiede or ElementType.ParcheggioFilare or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca or ElementType.SostaBus)) continue;
+                or ElementType.CorsiaCiclabile or ElementType.Ciclopedonale or ElementType.Marciapiede or ElementType.ParcheggioInLinea or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca or ElementType.SostaBus)) continue;
             Zone zone;
             try { zone = new Zone(e, p); } catch { continue; }
             var rnd = new Random(e.Id * 7919 + 13);
@@ -620,7 +620,7 @@ public partial class View3D
                     }
                     break;
                 }
-                case ElementType.ParcheggioFilare when e.Mode == ElementMode.Offset && e.RefLine.Count >= 2:
+                case ElementType.ParcheggioInLinea when e.Mode == ElementMode.Offset && e.RefLine.Count >= 2:
                 {
                     double G = PL.Length(e.RefLine), step = Math.Max(4.5, e.StallLength);
                     for (double s = 0; s + step <= G + 0.01; s += step)

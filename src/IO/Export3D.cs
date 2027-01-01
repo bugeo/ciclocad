@@ -830,7 +830,7 @@ public static class Export3D
             ElementType.Ciclabile or ElementType.CiclabileMono or ElementType.CorsiaCiclabile or ElementType.Ciclopedonale => Ciclabile,
             ElementType.Separatore => SegnaleticaGialla,
             ElementType.Aiuola => Verde,
-            ElementType.ParcheggioFilare or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca or ElementType.SostaBus => Parcheggio,
+            ElementType.ParcheggioInLinea or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca or ElementType.SostaBus => Parcheggio,
             _ => Asfalto
         };
         // la carreggiata sta sempre sotto agli altri elementi a quota strada (anche se disegnata per ultima)
@@ -908,7 +908,7 @@ public static class Export3D
                     Stripe(mk, PL.OffsetProfile(e.RefLine, t => Math.Max(0.1, e.RefWidthAt(t) - W / 2), e.RefSign, e.WidthBreaks, 5), W, hm);
                     break;
                 // corsie: nessuna striscia sul bordo; le strisce si scelgono nella scheda Opzioni (come sulla mappa 2D)
-                case ElementType.ParcheggioFilare or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca when e.HasStalls:
+                case ElementType.ParcheggioInLinea or ElementType.ParcheggioPettine or ElementType.ParcheggioLisca when e.HasStalls:
                 {
                     var sm = e.StallColor switch { StallColor.Bianco => mk, StallColor.Giallo => n.Part(SegnaleticaGialla), _ => n.Part(SegnaleticaBlu) };
                     foreach (var line in e.StallMarkings(o.FullStallsOnly)) if (line.Count >= 2) Stripe(sm, line, W, hm);

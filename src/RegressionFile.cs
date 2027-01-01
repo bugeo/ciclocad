@@ -47,11 +47,11 @@ public static partial class Regression
             a.Variators.Add(new SectionVariator { T1 = 10, T2 = 16, Delta = 1.5, DivDelta = 1 }); a.Dividers = 2; a.DividerStyle = DividerStyle.Continua; a.OneWay = true;
             ed.Selected = a; ed.AddAlongside(true);   // agganciato alla carreggiata
             var irr = Two(ed, ElementType.Ciclabile, new[] { (0.0, 30.0), (30.0, 30.0) }, new[] { (30.0, 33.0), (0.0, 32.0) }); irr.MinWidthSet = 2.2;
-            foreach (var (t, x) in new[] { (ElementType.ParcheggioFilare, 0), (ElementType.ParcheggioPettine, 20), (ElementType.ParcheggioLisca, 40), (ElementType.Corsia, 60), (ElementType.Ciclopedonale, 80), (ElementType.FilareAlberi, 100) })
+            foreach (var (t, x) in new[] { (ElementType.ParcheggioInLinea, 0), (ElementType.ParcheggioPettine, 20), (ElementType.ParcheggioLisca, 40), (ElementType.Corsia, 60), (ElementType.Ciclopedonale, 80), (ElementType.FilareAlberi, 100) })
             {
                 var q = Axis(ed, t, (x, 50), (x + 15, 50)); q.StallAngle = 60; q.StallWidth = 2.4; q.StallLength = 5.5; q.StallColor = StallColor.Giallo; q.Separated = true; q.Height = 0.1; q.TreeSpacing = 6; q.TreeHeight = 5;
                 if (t == ElementType.Corsia) q.OneWay = false;
-                if (t == ElementType.ParcheggioFilare) { q.StallLines = false; q.RefSide = 1; }
+                if (t == ElementType.ParcheggioInLinea) { q.StallLines = false; q.RefSide = 1; }
             }
             var half = Axis(ed, ElementType.Marciapiede, (0, 70), (40, 70)); half.Start = 5; half.End = 30; half.ToEnd = false; half.Reverse = true;
             var late = Axis(ed, ElementType.Marciapiede, (0, 75), (40, 75)); late.Start = 12;
@@ -64,8 +64,8 @@ public static partial class Regression
             foreach (var side in new[] { 1, -1 }) ed.Project.Elements.Add(new Element { Id = ed.Project.NextId++, Type = ElementType.Aiuola, Name = "Aiuola su cordolo " + side, Base = new EdgeRef(EdgeKind.Road, free.Id), ToEnd = true, Side = side, Width = 1.25 });
             ed.Project.Elements.Insert(0, new Element { Id = ed.Project.NextId++, Type = ElementType.Aiuola, Name = "Aiuola sul bordo", Base = irr.Other!.Value, ToEnd = true, Side = -1, Width = 1 });
             var (js, _) = Again(ed, "tutti i tipi");
-            Ok(js.Contains("\"tipo\": \"ParcheggioFilare\"") && !js.Contains("\"Parcheggio\""), "parcheggio filare: tipo «ParcheggioFilare»");
-            string? bad = null; try { ProjectFile.FromJson(js.Replace("ParcheggioFilare", "Parcheggio")); } catch (InvalidDataException x) { bad = x.Message; }
+            Ok(js.Contains("\"tipo\": \"ParcheggioInLinea\"") && !js.Contains("\"Parcheggio\""), "parcheggio in linea: tipo «ParcheggioInLinea»");
+            string? bad = null; try { ProjectFile.FromJson(js.Replace("ParcheggioInLinea", "Parcheggio")); } catch (InvalidDataException x) { bad = x.Message; }
             Ok(bad?.Contains(".tipo") == true, $"tipo sconosciuto: rifiutato ({bad})");
             Ok(js.Contains("\"su_linea\": { \"linea\": ") && js.Contains("\"opposto\": true"), "linee condivise: scritte una volta sola");
             // rotatoria e albero
