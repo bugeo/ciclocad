@@ -13,11 +13,12 @@ public partial class MainWindow
     int _leftBox = -1;
 
     bool LeftShown => _ed.Data != null && !PhotoHost.IsVisible && !_ed.Previewing;
-    /// <summary>Finché i livelli non sono confermati il loro riquadro resta aperto.</summary>
-    bool LeftBoxOpen => LeftShown && !ShowLayersFoundCard && (!_layersConfirmed || _leftBox >= 0);
+    bool LeftBoxOpen => LeftShown && _layersConfirmed && _leftBox >= 0;
+    /// <summary>«Edit livelli», in basso: resta aperto finché i livelli non sono confermati.</summary>
+    bool EditLayersOpen => LeftShown && !_layersConfirmed && !ShowLayersFoundCard;
 
     /// <summary>Altezza della mappa coperta in basso da un riquadro, o dai pulsanti.</summary>
-    double BottomSpace => OptimizeHost.IsVisible ? OptimizeHost.Bounds.Height + 12 : SectionOpen ? SectionSpace : 64;
+    double BottomSpace => OptimizeHost.IsVisible ? OptimizeHost.Bounds.Height + 12 : EditLayersOpen ? EditLayersHost.Bounds.Height + 12 : SectionOpen ? SectionSpace : 64;
     /// <summary>Larghezza della mappa coperta a sinistra dalle linguette e dal riquadro aperto.</summary>
     double LeftSpace => LeftBoxOpen ? LeftBox.Margin.Left + LeftBox.Width : 0;
 
@@ -54,15 +55,11 @@ public partial class MainWindow
 
     void ApplyLeftBox()
     {
-        int tab = _layersConfirmed ? _leftBox : 4;
         LeftBox.IsVisible = LeftBoxOpen;
-        // accanto alle linguette; sotto restano in vista i pulsanti e la scala. Scegliendo i ruoli le linguette non ci sono ancora
-        LeftBox.Margin = _layersConfirmed ? new Thickness(78, 14, 0, 112) : new Thickness(12, 14, 0, 60);
-        LeftBox.Width = _layersConfirmed ? 300 : 360;
-        LeftBoxClose.IsVisible = _layersConfirmed;
-        SetActive(LeftBoxCard, !_layersConfirmed);
+        // accanto alle linguette; sotto restano in vista i pulsanti e la scala
+        LeftBox.Margin = new Thickness(78, 14, 0, 112); LeftBox.Width = 300;
         var boxes = new Control[] { GroupsBox, PhotosBox, SectionsBox, ElementsBox, LayersCard };
-        for (int i = 0; i < boxes.Length; i++) { boxes[i].IsVisible = i == tab; RailTabs[i].Classes.Set("on", i == tab); }
+        for (int i = 0; i < boxes.Length; i++) { boxes[i].IsVisible = i == _leftBox; RailTabs[i].Classes.Set("on", i == _leftBox); }
         LeftRail.IsVisible = LeftShown && _layersConfirmed;
     }
 

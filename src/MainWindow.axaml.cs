@@ -228,6 +228,7 @@ public partial class MainWindow : Window
         };
         ShowAllFeaturesBtn.Click += (_, _) => { _ed.ShowAllFeatures(); Map.InvalidateBackground(); };
         ChangeLayersFileBtn.Click += async (_, _) => await ChangeLayersFile();
+        EditLayersFileBtn.Click += async (_, _) => await ChangeLayersFile();
         VrBtn.Click += (_, _) => OpenVr();
         Export3DMenu.Click += async (_, _) =>
         {
@@ -856,9 +857,8 @@ public partial class MainWindow : Window
             Top3DBtns.IsVisible = Map3D.IsVisible;
             UpdateRotationLabel();
             LayersFoundCard.IsVisible = ShowLayersFoundCard && !_startOverlay;
-            LayersBody.IsVisible = !_layersConfirmed;
-            EditLayersBtn.IsVisible = _layersConfirmed;
-            HideRow.IsVisible = _layersConfirmed && !Map3D.IsVisible;
+            EditLayersHost.IsVisible = EditLayersOpen && !_startOverlay;
+            HideRow.IsVisible = !Map3D.IsVisible;
             ChangeLayersFileBtn.IsVisible = hasData && !Map3D.IsVisible && _ed.Mode == Mode.Idle;
             HideFeaturesBtn.IsChecked = _ed.Mode == Mode.HideFeatures;
             int nHidden = _ed.Data?.Layers.Sum(l => l.HiddenCount) ?? 0;
@@ -1008,11 +1008,12 @@ public partial class MainWindow : Window
             {
                 FileText.Text = "File: " + Path.GetFileName(d.Path);
                 CrsText.Text = "Sistema di riferimento: " + (string.IsNullOrWhiteSpace(d.Crs) ? "non indicato" : d.Crs);
+                EditLayersFile.Text = $"{FileText.Text} · {CrsText.Text}";
                 SyncLayerList(d);
                 UpdateLayerRows(d);
             }
             if (hasData && !_layersConfirmed && _ed.Mode == Mode.Idle && !_ed.Message.StartsWith("Scegli nome, 3D"))
-                StatusText.Text = "Controlla i livelli a sinistra e premi «Conferma i livelli».";
+                StatusText.Text = "Controlla i livelli in basso e premi «Conferma i livelli».";
 
             // Disegno della linea
             DrawPanel.IsVisible = _ed.Mode == Mode.Trace;
@@ -1109,9 +1110,9 @@ public partial class MainWindow : Window
             NoteTools.IsVisible = hasData && !_ed.Previewing;
             PenBtn.IsVisible = TextBtn.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible;
             // i pulsanti in basso a destra restano fermi (il riquadro di destra si ferma sopra di loro) e lasciano il posto al riquadro della sezione
-            bool under = SectionOpen; NoteRow.Opacity = under ? 0 : 1; NoteRow.IsHitTestVisible = !under;
+            bool under = SectionOpen || EditLayersOpen; NoteRow.Opacity = under ? 0 : 1; NoteRow.IsHitTestVisible = !under;
             RightHintText.Text = !hasData ? "Apri un progetto o dei dati per iniziare."
-                : !_layersConfirmed ? "Conferma i livelli a sinistra: poi qui potrai aggiungere e modificare gli elementi."
+                : !_layersConfirmed ? "Conferma i livelli in basso: poi qui potrai aggiungere e modificare gli elementi."
                 : "Nessun elemento selezionato. Clicca un elemento sulla mappa o nell'elenco Elementi per modificarlo, oppure premi «+ Elemento».";
             // sulle linguette, il numero di voci
             LCntGroups.Text = $"({p.Groups.Count})";
@@ -1496,7 +1497,7 @@ public partial class MainWindow : Window
         bool editGroup = hasData && _ed.FindGroup(_ed.AssignGroup) != null;
         (string text, string color) st =
             !hasData ? ("nessun progetto", "#FF7D8593")
-            : !_layersConfirmed ? ("modifica livelli", "#FFFFB547")
+            : !_layersConfirmed ? ("edit livelli", "#FFFFB547")
             : PhotoHost.IsVisible ? ("edit fotoinserimento", "#FFC792EA")
             : Map3D.IsVisible ? ("vista 3D", "#FF7D8593")
             : _ed.Previewing ? ("ottimizza stack", "#FFA78BFA")

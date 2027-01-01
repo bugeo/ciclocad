@@ -117,16 +117,15 @@ public class GpkgLayer : INotifyPropertyChanged
     bool _is3D, _fromFile, _obstacle; double _height = 3;
     public bool Is3D { get => _is3D; set => Set(ref _is3D, value, nameof(Is3D), nameof(AsksHeight), nameof(AsksSource)); }
     /// <summary>Altezza di ogni oggetto da <see cref="HeightColumn"/>; dove manca vale <see cref="Height3D"/>.</summary>
-    public bool HeightFromFile { get => _fromFile && HeightColumn != null; set => Set(ref _fromFile, value, nameof(HeightFromFile), nameof(HeightLabel)); }
-    public double Height3D { get => _height; set => Set(ref _height, Math.Clamp(value, 0.01, 400), nameof(Height3D), nameof(HeightValue)); }
+    public bool HeightFromFile { get => _fromFile && HeightColumn != null; set => Set(ref _fromFile, value, nameof(HeightFromFile), nameof(SourceLabel)); }
+    public double Height3D { get => _height; set => Set(ref _height, Math.Clamp(value, 0.01, 400), nameof(Height3D), nameof(HeightValue), nameof(SourceLabel)); }
     /// <summary>Ostacolo per «Manovra mezzo» e per la distanza tra gli ostacoli nelle sezioni; sulla mappa è pieno.</summary>
     public bool Obstacle { get => _obstacle; set => Set(ref _obstacle, value, nameof(Obstacle)); }
 
     // per l'elenco
     public bool AsksHeight => Is3D && !IsPoints;
     public bool AsksSource => AsksHeight && HeightColumn != null;
-    public string SourceLabel => $"Altezza dal file ({HeightColumn})";
-    public string HeightLabel => HeightFromFile ? "m se manca" : "m";
+    public string SourceLabel => HeightFromFile ? $"Dal file ({HeightColumn}), {Height3D:0.##} m se manca" : $"Altezza dal file ({HeightColumn})";
     public decimal? HeightValue { get => (decimal)Math.Round(Height3D, 3); set { if (value is { } v) Height3D = (double)v; } }
 
     static bool Valid(double h) => h is > 0.3 and < 400;

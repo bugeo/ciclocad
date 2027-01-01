@@ -21,7 +21,6 @@ public partial class MainWindow
     {
         IBrush Res(string k) => (IBrush)this.FindResource(k)!;
         LCntLayers.Text = $"({d.Layers.Count})";
-        LayerRowsScroll.IsVisible = _layersConfirmed;
         string sig = string.Join("|", d.Layers.Select(l => l.Name + l.Settings));
         if (sig == _layerSig && ReferenceEquals(d, _layersOf)) return;   // riaperto lo stesso file, i livelli sono altri oggetti
         _layerSig = sig; _layersOf = d;
@@ -52,10 +51,10 @@ public partial class MainWindow
         }
     }
 
-    // ───────────── «Modifica»: ordine dei livelli, trascinando la maniglia ─────────────
+    // ───────────── «Edit livelli»: griglia in basso, ordine trascinando la maniglia ─────────────
 
     readonly ObservableCollection<GpkgLayer> _layerItems = new();
-    GpkgLayer? _layerDrag; double _layerDragY; DispatcherTimer? _layerScroll;
+    GpkgLayer? _layerDrag; Point _layerDragAt; DispatcherTimer? _layerScroll;
 
     void SyncLayerList(GpkgData d)
     {
@@ -65,31 +64,38 @@ public partial class MainWindow
         LayersList.ItemsSource = _layerItems;
     }
 
+    /// <summary>Quante schede ci stanno in larghezza; l'elenco occupa al massimo due quinti della mappa, che resta in vista sopra.</summary>
+    void FitLayerGrid()
+    {
+        LayersScroll.MaxHeight = Math.Max(130, Map.Bounds.Height * 0.4);
+        double w = LayersScroll.Bounds.Width - 14;   // posto per la barra di scorrimento
+        if (w > 0 && LayersList.ItemsPanelRoot is WrapPanel p) p.ItemWidth = Math.Floor(w / Math.Max(1, Math.Floor(w / 280)));
+    }
+
     void InitLayerDrag()
     {
+        LayersScroll.SizeChanged += (_, _) => FitLayerGrid();
+        Map.SizeChanged += (_, _) => FitLayerGrid();
+        EditLayersHost.SizeChanged += (_, e) => { if (EditLayersOpen) Map.Covered = new Thickness(0, 56, 0, e.NewSize.Height + 12); };
         static Border? Grip(object? o) => (o as Visual)?.GetSelfAndVisualAncestors().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("layergrip"));
         LayersList.AddHandler(PointerPressedEvent, (_, e) =>
         {
             if (Grip(e.Source) is not { DataContext: GpkgLayer l } g || !e.GetCurrentPoint(g).Properties.IsLeftButtonPressed) return;
             e.Handled = true; g.Focus();
-            _layerDragY = e.GetPosition(LayersScroll).Y; _layerDrag = l; l.Dragging = true;
+            _layerDragAt = e.GetPosition(LayersScroll); _layerDrag = l; l.Dragging = true;
             e.Pointer.Capture(LayersList);
-            // righe ridotte al nome, così l'elenco intero sta quasi tutto in vista; quella presa resta sotto il puntatore
-            LayersList.Classes.Add("sorting");
-            LayersList.Margin = new Thickness(0, LayersScroll.Viewport.Height);
-            LayersScroll.UpdateLayout();
-            if (LayersList.ContainerFromItem(l) is { } c) LayersScroll.Offset = new Vector(0, LayersScroll.Viewport.Height + c.Bounds.Center.Y - _layerDragY);
             _layerScroll = new DispatcherTimer(TimeSpan.FromMilliseconds(30), DispatcherPriority.Input, (_, _) => ScrollLayerDrag());
             _layerScroll.Start();
         }, RoutingStrategies.Tunnel);
-        LayersList.PointerMoved += (_, e) => { if (_layerDrag == null) return; _layerDragY = e.GetPosition(LayersScroll).Y; PlaceLayerDrag(); };
+        LayersList.PointerMoved += (_, e) => { if (_layerDrag == null) return; _layerDragAt = e.GetPosition(LayersScroll); PlaceLayerDrag(); };
         LayersList.PointerReleased += (_, e) => { if (_layerDrag == null) return; EndLayerDrag(); e.Pointer.Capture(null); };
         LayersList.PointerCaptureLost += (_, _) => EndLayerDrag();
         LayersList.AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (e.Key is not (Key.Up or Key.Down) || _layerDrag != null || Grip(e.Source) is not { DataContext: GpkgLayer l }) return;
+            int step = e.Key is Key.Left or Key.Up ? -1 : e.Key is Key.Right or Key.Down ? 1 : 0;
+            if (step == 0 || _layerDrag != null || Grip(e.Source) is not { DataContext: GpkgLayer l }) return;
             e.Handled = true;
-            int i = _layerItems.IndexOf(l), to = i + (e.Key == Key.Up ? -1 : 1);
+            int i = _layerItems.IndexOf(l), to = i + step;
             if (to < 0 || to >= _layerItems.Count) return;
             _layerItems.Move(i, to); CommitLayerOrder();
             LayersScroll.UpdateLayout();
@@ -97,32 +103,36 @@ public partial class MainWindow
         }, RoutingStrategies.Tunnel);
     }
 
-    /// <summary>Il livello preso va al posto della riga sotto il puntatore.</summary>
+    /// <summary>Il livello preso va al posto della scheda sotto il puntatore, o della più vicina.</summary>
     void PlaceLayerDrag()
     {
-        if (_layerDrag == null || LayersList.ContainerFromIndex(0) is not { Bounds.Height: > 1 } c) return;
-        double y = _layerDragY + LayersScroll.Offset.Y - LayersList.Margin.Top;
-        int from = _layerItems.IndexOf(_layerDrag), to = Math.Clamp((int)Math.Floor(y / c.Bounds.Height), 0, _layerItems.Count - 1);
-        if (from >= 0 && from != to) { _layerItems.Move(from, to); LayersScroll.UpdateLayout(); }
+        if (_layerDrag == null) return;
+        var q = _layerDragAt + LayersScroll.Offset;
+        int from = _layerItems.IndexOf(_layerDrag), to = -1; double best = double.MaxValue;
+        for (int i = 0; i < _layerItems.Count; i++)
+        {
+            if (LayersList.ContainerFromIndex(i) is not { } c) continue;
+            var b = c.Bounds;
+            double dx = Math.Max(0, Math.Max(b.Left - q.X, q.X - b.Right)), dy = Math.Max(0, Math.Max(b.Top - q.Y, q.Y - b.Bottom)), d = dx * dx + 9 * dy * dy;   // prima la fila giusta
+            if (d < best) { best = d; to = i; }
+        }
+        if (from >= 0 && to >= 0 && from != to) { _layerItems.Move(from, to); LayersScroll.UpdateLayout(); }
     }
 
-    /// <summary>Vicino al bordo dell'elenco si scorre da soli, fino alla prima o all'ultima riga.</summary>
+    /// <summary>Vicino al bordo della griglia si scorre da soli.</summary>
     void ScrollLayerDrag()
     {
         if (_layerDrag == null) return;
-        double view = LayersScroll.Viewport.Height, top = LayersScroll.Offset.Y, first = LayersList.Margin.Top, last = first + LayersList.Bounds.Height;
-        double step = _layerDragY < 40 && top > first ? -Math.Min(12, top - first) : _layerDragY > view - 40 && top + view < last ? Math.Min(12, last - top - view) : 0;
-        if (step == 0) return;
-        LayersScroll.Offset = new Vector(0, top + step); PlaceLayerDrag();
+        double view = LayersScroll.Viewport.Height, top = LayersScroll.Offset.Y, max = Math.Max(0, LayersScroll.Extent.Height - view);
+        double to = Math.Clamp(top + (_layerDragAt.Y < 24 ? -10 : _layerDragAt.Y > view - 24 ? 10 : 0), 0, max);
+        if (to == top) return;
+        LayersScroll.Offset = new Vector(0, to); PlaceLayerDrag();
     }
 
     void EndLayerDrag()
     {
         if (_layerDrag is not { } l) return;
         _layerDrag = null; l.Dragging = false; _layerScroll?.Stop(); _layerScroll = null;
-        LayersList.Classes.Remove("sorting"); LayersList.Margin = default;
-        LayersScroll.UpdateLayout();
-        if (LayersList.ContainerFromItem(l) is { } c) LayersScroll.Offset = new Vector(0, Math.Max(0, c.Bounds.Center.Y - _layerDragY));
         CommitLayerOrder();
     }
 

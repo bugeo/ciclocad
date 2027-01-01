@@ -1248,7 +1248,7 @@
                             Data="M12,16L19.36,10.27L21,9L12,2L3,9L4.63,10.27M12,18.54L4.62,12.81L3,14.07L12,21.07L21,14.07L19.37,12.8L12,18.54Z" />
                   <TextBlock Classes="sectionTitle" Text="Livelli" VerticalAlignment="Center" />
                 </StackPanel>
-                <Button x:Name="EditLayersBtn" FontSize="12" Padding="12,5" IsVisible="False" VerticalAlignment="Center">
+                <Button x:Name="EditLayersBtn" FontSize="12" Padding="12,5" VerticalAlignment="Center">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <PathIcon Data="{StaticResource IconPencil}" Width="13" Height="13" />
                     <TextBlock Text="Modifica" VerticalAlignment="Center" />
@@ -1282,64 +1282,9 @@
             </StackPanel>
               <Panel>
               <!-- livelli confermati: l'elenco, da accendere e spegnere (MainWindowLayers.cs) -->
-              <ScrollViewer x:Name="LayerRowsScroll" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" IsVisible="False">
+              <ScrollViewer x:Name="LayerRowsScroll" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
                 <StackPanel x:Name="LayerRows" Spacing="6" />
               </ScrollViewer>
-              <DockPanel x:Name="LayersBody" Margin="0,8,0,0">
-                <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="I livelli del file, con le impostazioni proposte dal nome. 3D: il livello ha un'altezza nella vista 3D. Ostacolo: conta per «Manovra mezzo» e per le distanze nelle sezioni. Trascina un livello per cambiare l'ordine: chi sta più in alto copre gli altri sulla mappa." />
-                <Button x:Name="ConfirmLayersBtn" DockPanel.Dock="Bottom" Classes="primary" HorizontalAlignment="Right" Content="Conferma i livelli" Margin="0,8,0,0" />
-                <ScrollViewer x:Name="LayersScroll" VerticalScrollBarVisibility="Auto">
-                <ItemsControl x:Name="LayersList">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="io:GpkgLayer">
-                      <Border Classes="inset" Classes.special="{Binding Dragging}" Margin="0,0,0,8">
-                        <StackPanel Spacing="4">
-                          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-                            <Border Classes="layergrip" Background="Transparent" Focusable="True" Cursor="SizeNorthSouth" Padding="2,7" CornerRadius="4" ToolTip.Tip="Trascina per cambiare l'ordine (o frecce su e giù)">
-                              <PathIcon Data="{StaticResource IconGrip}" Width="16" Height="16" IsHitTestVisible="False" />
-                            </Border>
-                            <TextBox Grid.Column="1" Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" FontWeight="SemiBold" FontSize="12.5" Padding="8,4" MinHeight="0" VerticalAlignment="Center"
-                                     ToolTip.Tip="Nome del livello: scrivi quello che vuoi. Vuoto = torna quello proposto" />
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                              <!-- occhio: livello visibile sulla mappa -->
-                              <ToggleButton Classes="layerflag" IsChecked="{Binding Visible, Mode=TwoWay}"
-                                            ToolTip.Tip="Visibile: il livello si vede sulla mappa (3D e ostacolo valgono anche se è spento)">
-                                <Panel Width="18" Height="18">
-                                  <PathIcon Data="{StaticResource IconEye}" Width="18" Height="18" IsVisible="{Binding Visible}" />
-                                  <PathIcon Data="{StaticResource IconEyeOff}" Width="18" Height="18" IsVisible="{Binding !Visible}" />
-                                </Panel>
-                              </ToggleButton>
-                              <!-- calamita: «Aggancia bordi» -->
-                              <ToggleButton Classes="layerflag" IsChecked="{Binding Snap, Mode=TwoWay}" IsEnabled="{Binding Visible}"
-                                            ToolTip.Tip="Aggancia bordi: i punti si agganciano alle linee di questo livello e la calamita le segue (solo se il livello è visibile)">
-                                <Panel Width="18" Height="18">
-                                  <PathIcon Data="{StaticResource IconMagnet}" Width="16" Height="16" />
-                                  <Line StartPoint="1,17" EndPoint="17,1" Stroke="{StaticResource TextTertiary}" StrokeThickness="2" IsVisible="{Binding !SnapActive}" />
-                                </Panel>
-                              </ToggleButton>
-                            </StackPanel>
-                          </Grid>
-                          <StackPanel Classes="layerdetail" Spacing="4">
-                          <TextBlock Text="{Binding Info}" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextTertiary}" />
-                          <StackPanel IsVisible="{Binding Drawable}">
-                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" MinHeight="32">
-                              <CheckBox IsChecked="{Binding Is3D, Mode=TwoWay}" Content="3D" FontSize="12" MinHeight="0" ToolTip.Tip="Il livello si vede nella vista 3D: fino a 50 cm come un marciapiede, fino a 3 m come un muretto, oltre come un edificio" />
-                              <NumericUpDown Grid.Column="1" IsVisible="{Binding AsksHeight}" Value="{Binding HeightValue, Mode=TwoWay}" Minimum="0.01" Maximum="400" FormatString="0.##" ShowButtonSpinner="False" Width="58" MinWidth="0" FontSize="12" Padding="6,3" MinHeight="0" Height="32" VerticalContentAlignment="Center" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="2" IsVisible="{Binding AsksHeight}" Text="{Binding HeightLabel}" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" />
-                              <CheckBox Grid.Column="3" IsVisible="{Binding !IsPoints}" IsChecked="{Binding Obstacle, Mode=TwoWay}" Content="Ostacolo" FontSize="12" MinHeight="0" ToolTip.Tip="Conta per «Manovra mezzo» e per la distanza tra gli ostacoli nelle sezioni" />
-                            </Grid>
-                            <CheckBox IsVisible="{Binding AsksSource}" IsChecked="{Binding HeightFromFile, Mode=TwoWay}" FontSize="12" MinHeight="0" ToolTip.Tip="Ogni oggetto ha l'altezza scritta nel file">
-                              <TextBlock Text="{Binding SourceLabel}" FontSize="12" TextWrapping="Wrap" />
-                            </CheckBox>
-                          </StackPanel>
-                          </StackPanel>
-                        </StackPanel>
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                </ScrollViewer>
-              </DockPanel>
               </Panel>
             </DockPanel>
             <Button x:Name="LeftBoxClose" Classes="transparent" Content="✕" Padding="8,2" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip.Tip="Chiudi" />
@@ -1348,6 +1293,72 @@
       </Border>
       <!-- «Ottimizza stack»: riquadro in basso, la mappa resta libera (MainWindowStack.cs) -->
       <Border x:Name="OptimizeHost" Classes="floating" VerticalAlignment="Bottom" Margin="12,0,12,12" IsVisible="False" />
+      <!-- «Edit livelli»: in basso come «Ottimizza stack», con i livelli a griglia (MainWindowLayers.cs) -->
+      <Border x:Name="EditLayersHost" Classes="floating" VerticalAlignment="Bottom" Margin="12,0,12,12" IsVisible="False">
+        <Border Classes="card active" Margin="0" Padding="14,10">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+              <Button x:Name="ConfirmLayersBtn" DockPanel.Dock="Right" Classes="primary" Content="Conferma i livelli" VerticalAlignment="Center" />
+              <Button x:Name="EditLayersFileBtn" DockPanel.Dock="Right" FontSize="12" Padding="12,5" Margin="12,0" VerticalAlignment="Center" Content="Cambia il file dei livelli" />
+              <PathIcon Width="17" Height="17" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}"
+                        Data="M12,16L19.36,10.27L21,9L12,2L3,9L4.63,10.27M12,18.54L4.62,12.81L3,14.07L12,21.07L21,14.07L19.37,12.8L12,18.54Z" />
+              <TextBlock Classes="sectionTitle" Text="Edit livelli" VerticalAlignment="Center" Margin="8,0,16,0" />
+              <TextBlock x:Name="EditLayersFile" Classes="note" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="3D: il livello ha un'altezza nella vista 3D. Ostacolo: conta per «Manovra mezzo» e per le distanze nelle sezioni. Trascina un livello per cambiare l'ordine, da sinistra a destra e dall'alto in basso: chi viene prima copre gli altri sulla mappa." />
+            <ScrollViewer x:Name="LayersScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl x:Name="LayersList">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="io:GpkgLayer">
+                  <Border Classes="inset" Classes.special="{Binding Dragging}" Margin="0,0,8,8">
+                    <StackPanel Spacing="4">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                        <Border Classes="layergrip" Background="Transparent" Focusable="True" Cursor="SizeAll" Padding="2,7" CornerRadius="4" ToolTip.Tip="Trascina per cambiare l'ordine (o frecce)">
+                          <PathIcon Data="{StaticResource IconGrip}" Width="16" Height="16" IsHitTestVisible="False" />
+                        </Border>
+                        <TextBox Grid.Column="1" Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" FontWeight="SemiBold" FontSize="12.5" Padding="8,4" MinHeight="0" VerticalAlignment="Center"
+                                 ToolTip.Tip="Nome del livello: scrivi quello che vuoi. Vuoto = torna quello proposto" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                          <!-- occhio: livello visibile sulla mappa -->
+                          <ToggleButton Classes="layerflag" IsChecked="{Binding Visible, Mode=TwoWay}"
+                                        ToolTip.Tip="Visibile: il livello si vede sulla mappa (3D e ostacolo valgono anche se è spento)">
+                            <Panel Width="18" Height="18">
+                              <PathIcon Data="{StaticResource IconEye}" Width="18" Height="18" IsVisible="{Binding Visible}" />
+                              <PathIcon Data="{StaticResource IconEyeOff}" Width="18" Height="18" IsVisible="{Binding !Visible}" />
+                            </Panel>
+                          </ToggleButton>
+                          <!-- calamita: «Aggancia bordi» -->
+                          <ToggleButton Classes="layerflag" IsChecked="{Binding Snap, Mode=TwoWay}" IsEnabled="{Binding Visible}"
+                                        ToolTip.Tip="Aggancia bordi: i punti si agganciano alle linee di questo livello e la calamita le segue (solo se il livello è visibile)">
+                            <Panel Width="18" Height="18">
+                              <PathIcon Data="{StaticResource IconMagnet}" Width="16" Height="16" />
+                              <Line StartPoint="1,17" EndPoint="17,1" Stroke="{StaticResource TextTertiary}" StrokeThickness="2" IsVisible="{Binding !SnapActive}" />
+                            </Panel>
+                          </ToggleButton>
+                        </StackPanel>
+                      </Grid>
+                      <TextBlock Text="{Binding Info}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Info}" Foreground="{StaticResource TextTertiary}" />
+                      <StackPanel IsVisible="{Binding Drawable}">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" MinHeight="32">
+                          <CheckBox IsChecked="{Binding Is3D, Mode=TwoWay}" Content="3D" FontSize="12" MinHeight="0" ToolTip.Tip="Il livello si vede nella vista 3D: fino a 50 cm come un marciapiede, fino a 3 m come un muretto, oltre come un edificio" />
+                          <NumericUpDown Grid.Column="1" IsVisible="{Binding AsksHeight}" Value="{Binding HeightValue, Mode=TwoWay}" Minimum="0.01" Maximum="400" FormatString="0.##" ShowButtonSpinner="False" Width="58" MinWidth="0" FontSize="12" Padding="6,3" MinHeight="0" Height="32" VerticalContentAlignment="Center" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" IsVisible="{Binding AsksHeight}" Text="m" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" />
+                          <CheckBox Grid.Column="3" IsVisible="{Binding !IsPoints}" IsChecked="{Binding Obstacle, Mode=TwoWay}" Content="Ostacolo" FontSize="12" MinHeight="0" ToolTip.Tip="Conta per «Manovra mezzo» e per la distanza tra gli ostacoli nelle sezioni" />
+                        </Grid>
+                        <CheckBox IsVisible="{Binding AsksSource}" IsChecked="{Binding HeightFromFile, Mode=TwoWay}" FontSize="12" MinHeight="0" ToolTip.Tip="Ogni oggetto ha l'altezza scritta nel file">
+                          <TextBlock Text="{Binding SourceLabel}" FontSize="12" TextWrapping="Wrap" />
+                        </CheckBox>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </Border>
       <Border x:Name="PhotoHost" IsVisible="False" Background="{StaticResource WindowBackground}" />
       <!-- scelta del tipo di elemento (aggiungi a sinistra/destra, cambia tipo): stessi gruppi di «Aggiungi» -->
       <Border x:Name="TypePickVeil" Background="#99151820" IsVisible="False" />

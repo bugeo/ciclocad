@@ -83,7 +83,7 @@ si chiude con ✕, Esc o un altro clic sulla linguetta, e quando si apre una sez
 aggiungere o modificare un elemento compaiono a destra, sopra la mappa, solo quando servono: la mappa
 resta sempre a tutta larghezza. La scelta del tipo e della modalità di *+ Elemento* si apre al centro; quando si
 comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra dei menu, il badge colorato dice lo **stato** della
-finestra (*inizio*, *navigazione*, *aggiunta elemento*, *modifica elemento*, *ottimizza stack*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
+finestra (*inizio*, *navigazione*, *aggiunta elemento*, *modifica elemento*, *ottimizza stack*, *edit sezione*, *edit fotoinserimento*, *edit livelli*…): da
 lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Passando
 con il mouse sul badge si legge il **messaggio di stato** (l'esito dell'ultima azione o le istruzioni del comando in corso); se qualcosa non riesce, per esempio un salvataggio, compare una finestra. Le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Sulla mappa: **+ Elemento** e **+ Stack** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
 e gli strumenti penna e testo.
@@ -109,7 +109,7 @@ e gli strumenti penna e testo.
    progetto salvato i livelli sono già impostati e il loro riquadro resta chiuso (*Modifica* lo riapre).
 2. **Livelli** – sono quelli del file GeoPackage, così come sono. Aperta una mappa, al centro compare quanti sono, quali andranno *In 3D*, quali
    sono *Ostacoli* e quali sono *Spenti*: sono proposte, lette dal nome dei livelli. **Prosegui** (verde) le accetta e si comincia a disegnare;
-   **Modifica** apre a sinistra l'elenco, dove ogni livello ha:
+   **Modifica** apre in basso il riquadro **Edit livelli**, con i livelli a griglia e la mappa in vista sopra. Ogni livello ha:
    - il **nome**: scrivi quello che vuoi (vuoto = torna quello proposto); sotto resta il codice del file, es. `AC_VEI`;
    - l'**occhio**: si vede o no sulla mappa e nel DXF. 3D e ostacolo valgono anche se è spento;
    - la **calamita** (*Aggancia bordi*): i punti si agganciano alle sue linee e la calamita del bordo le segue. Un livello spento non aggancia;
@@ -118,8 +118,8 @@ e gli strumenti penna e testo.
      edificio; le linee diventano muri di 25 cm. Gli alberi non chiedono l'altezza;
    - **Ostacolo**: conta per la *Manovra mezzo* e per la distanza tra gli ostacoli nelle sezioni; sulla mappa è pieno. Una linea vale come un muro di 25 cm.
 
-   **Ordine**: trascina un livello dalla maniglia a puntini (o frecce su e giù, dopo averla cliccata). Mentre trascini le schede si riducono al nome; vicino al
-   bordo l'elenco scorre da solo. L'ordine vale anche nella linguetta *Livelli* e sulla mappa: chi sta più in alto copre gli altri. All'apertura
+   **Ordine**: trascina un livello dalla maniglia a puntini (o frecce, dopo averla cliccata). Si legge da sinistra a destra e dall'alto in basso; vicino al
+   bordo la griglia scorre da sola. L'ordine vale anche nella linguetta *Livelli* e sulla mappa: chi viene prima copre gli altri. All'apertura
    vengono prima gli alberi, poi gli ostacoli, i marciapiedi, il resto e in fondo i livelli spenti.
 
    Proposte per i nomi riconosciuti (codici del DBGT, OpenStreetMap, parole come «edifici», «marciapiedi», «muretti»):
