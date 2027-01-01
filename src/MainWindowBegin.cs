@@ -19,10 +19,12 @@ public partial class MainWindow
     void InitBegin()
     {
         BeginFreeBtn.Click += (_, _) => OpenAddCard();
-        // come + Elemento › Stack: resta da scegliere solo se regolare o irregolare
-        BeginStackBtn.Click += (_, _) => { OpenAddCard(); ChooseType(Model.ElementType.Stack); };
+        BeginStackBtn.Click += (_, _) => StartNewStack();
         BeginCloseBtn.Click += (_, _) => { _beginClosed = _ed.Project; Map.Focus(); UpdatePanels(); };
     }
+
+    /// <summary>Come «+ Elemento» › Stack: resta da scegliere solo se regolare o irregolare.</summary>
+    void StartNewStack() { OpenAddCard(); ChooseType(Model.ElementType.Stack); }
 
     void UpdateBegin() => BeginCard.IsVisible = BeginFreeAnim.Playing = BeginStackAnim.Playing = BeginOpen;
 }

@@ -86,7 +86,7 @@ comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra d
 finestra (*inizio*, *navigazione*, *aggiunta elemento*, *modifica elemento*, *ottimizza stack*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
 lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Passando
 con il mouse sul badge si legge il **messaggio di stato** (l'esito dell'ultima azione o le istruzioni del comando in corso); se qualcosa non riesce, per esempio un salvataggio, compare una finestra. Le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Nell'elenco
-dei livelli i riquadri dei livelli con un ruolo attivo (muri, marciapiedi, edifici 3D) sono più chiari di quelli di sfondo. Sulla mappa: **+ Elemento** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
+dei livelli i riquadri dei livelli con un ruolo attivo (muri, marciapiedi, edifici 3D) sono più chiari di quelli di sfondo. Sulla mappa: **+ Elemento** e **+ Stack** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
 e gli strumenti penna e testo.
 
 1. **Avvio** – al centro della mappa due pulsanti: a sinistra **Apri progetto** (un `.ciclo`, oppure un
@@ -145,14 +145,15 @@ e gli strumenti penna e testo.
    tutti** li rimette tutti. Gli oggetti nascosti spariscono dalla mappa, dagli agganci, dalle sezioni, dalla vista 3D,
    dall'esportazione 3D, dai fotoinserimenti, dalla VR e dal DXF; si salvano nel progetto (per posizione, quindi valgono
    anche riaprendo lo stesso GeoPackage) e si annullano con Ctrl+Z.
-3. **+ Elemento** – il pulsante in alto sulla mappa (il riquadro si apre con il titolo *Seleziona il tipo di elemento*) (o **+ Nuovo** nel riquadro *Elementi*, verde
+3. **+ Elemento** – il pulsante in alto sulla mappa (il riquadro si apre con il titolo *Seleziona il tipo di elemento*) (o **+ Elemento** nel riquadro *Elementi*, verde
    con il riquadro incorniciato finché non c'è ancora nessun elemento) apre al centro della mappa il riquadro con tutto ciò
    che si può aggiungere, in gruppi (in ordine alfabetico per colonna): **Stradale** (strada, carreggiata, corsia, giunzione, rotatoria),
    **Mobilità debole** (pista ciclabile, ciclopedonale, corsia ciclabile, marciapiede), **Sosta** (parcheggio filare, a pettine,
    a lisca), **Verde** (aiuola, albero, filare di
    alberi), **Segnaletica** (striscia gialla, stop, frecce, strisce pedonali), **Ingombri** (passo carraio a senso unico o a
    doppio senso, manovra mezzo). ✕ lo chiude; dopo «Salva» si chiude da solo. Fotoinserimenti e sezioni non sono
-   qui: in navigazione (niente selezionato), accanto a *+ Elemento*, ci sono i pulsanti **+ Fotoinserimento** e **+ Sezione**.
+   qui: **+ Gruppo**, **+ Fotoinserimento** e **+ Sezione** stanno nei riquadri delle loro linguette, a sinistra. In navigazione (niente selezionato), accanto a *+ Elemento*, c'è
+   **+ Stack**, che va dritto alla scelta tra stack regolare e irregolare.
    Scelto un elemento della strada o del verde, chiede come crearlo, con quattro voci: **Disegna tracciato
    regolare**, **Disegna tracciato irregolare**, **Disegna poligono** o **Seleziona poligoni esistenti**; un clic e si
    parte (lo stack ha solo le prime due). In cima al riquadro il pulsante **Aggiungi di nuovo:** con tipo e modalità, per
@@ -669,8 +670,8 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
     insieme racchiudono un vuoto non si possono unire. Ctrl+Z annulla.
   Un clic semplice o Esc annullano la scelta.
 - I riquadri delle linguette Gruppi, Foto ins., Sezioni ed Elementi hanno una casella **Cerca…**
-  accanto a *+ Nuovo*: filtra l'elenco per nome (per gli elementi anche per tipo).
-- **+ Nuovo** crea un gruppo vuoto con un nome predefinito (*Gruppo 1*, *Gruppo 2*…); l'elemento selezionato, se
+  sotto al pulsante per aggiungere: filtra l'elenco per nome (per gli elementi anche per tipo).
+- **+ Gruppo** crea un gruppo vuoto con un nome predefinito (*Gruppo 1*, *Gruppo 2*…); l'elemento selezionato, se
   c'è, ci entra subito, e il nome è subito pronto da scrivere. Per cambiarlo dopo c'è la **matita** (oppure doppio clic sul nome)
   (Invio conferma, Esc annulla).
 - **Gruppi** (in basso a sinistra sulla mappa, con l'occhio aperto o chiuso): mostra o nasconde i
@@ -686,7 +687,7 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
 - **(+)** nella riga attiva la **modifica del gruppo**: clicca sulla mappa gli elementi da mettere nel gruppo (un
   altro clic su un elemento lo toglie); i bordi del gruppo diventano più spessi. In alto, al posto di *Aggiungi
   elemento*, c'è solo **Salva gruppo «nome»**: premilo (o Esc) per finire. Un elemento sta in un solo gruppo.
-- I pulsanti in alto sulla mappa cambiano con la modalità: normale → *+ Elemento*; modifica di un gruppo →
+- I pulsanti in alto sulla mappa cambiano con la modalità: normale → *+ Elemento* e *+ Stack*; modifica di un gruppo →
   *Salva gruppo*; elementi scelti con Maiusc/Ctrl+clic → *Crea gruppo* e *Aggiungi a gruppo*; aree della mappa
   scelte → *Crea elemento*.
 - **Clic sul gruppo** (sul nome o sulla riga): la mappa lo **inquadra per intero** e mostra **solo i bordi dei suoi
@@ -712,7 +713,7 @@ strada, e a tenerne **più versioni** nello stesso progetto, da accendere e speg
 
 Il riquadro **Sezioni** (linguetta a sinistra) raccoglie le sezioni del progetto.
 
-- **+ Nuova** (o **+ Sezione**, in alto sulla mappa quando non c'è niente selezionato): clic su un **elemento tracciato** (carreggiata, marciapiede, ciclabile…; non sui poligoni): la sezione
+- **+ Sezione**: clic su un **elemento tracciato** (carreggiata, marciapiede, ciclabile…; non sui poligoni): la sezione
   nasce **perpendicolare** alla sua linea in quel punto. Se sotto il punto c'è una **carreggiata**, A e B si mettono
   ai suoi bordi, altrimenti ai bordi dell'elemento cliccato. Prima del clic, sotto il puntatore si vede l'anteprima.
   Il programma disegna la strada in sezione lungo la linea A–B.
@@ -844,7 +845,7 @@ Mantova con due marciapiedi, pista ciclabile bidirezionale, parcheggio in linea 
 Il fotoinserimento disegna il progetto in prospettiva su una foto reale della via.
 
 **Riquadro Fotoinserimenti** (linguetta *Foto ins.* a sinistra):
-- **+ Nuovo** (o **+ Fotoinserimento**, in alto sulla mappa quando non c'è niente selezionato): scegli la foto; subito una finestra chiede da che altezza è stata scattata (*a piedi* 1,7 m, *da Street
+- **+ Fotoinserimento**: scegli la foto; subito una finestra chiede da che altezza è stata scattata (*a piedi* 1,7 m, *da Street
   View* 2,5 m, *da una finestra* 6 m: un clic e si prosegue; si cambia poi in *Foto scattata*). Il fotoinserimento si apre al posto della mappa centrale
   e la foto entra nell'elenco del progetto. **✕ Chiudi**, in alto a sinistra accanto al nome della foto, riporta alla mappa.
 - Ogni riga mostra il nome della foto e lo stato (*da iniziare*, *N punti · fotocamera da calcolare*,
@@ -885,7 +886,7 @@ centro quelli che valgono per tutto.
 
 Nel fotoinserimento:
 
-1. **La foto** – si sceglie con *+ Nuovo* nel riquadro Fotoinserimenti e si apre alla massima larghezza:
+1. **La foto** – si sceglie con *+ Fotoinserimento* nel riquadro Fotoinserimenti e si apre alla massima larghezza:
    una foto scattata ad altezza d'uomo (o uno screenshot di Street View solo per
    studio: per pubblicarlo valgono le condizioni d'uso di Google). Indica a destra se è stata scattata
    a piedi (1,7 m), da Street View (2,5 m) o da una finestra.

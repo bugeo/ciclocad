@@ -116,8 +116,7 @@ public partial class MainWindow : Window
         };
         TypePickCloseBtn.Click += (_, _) => CloseTypePicker();
         TypePickVeil.PointerPressed += (_, e) => { CloseTypePicker(); e.Handled = true; };
-        MapAddPhotoBtn.Click += (_, _) => _ = NewPhoto();
-        MapAddSectionBtn.Click += (_, _) => { _ed.StartSection(); Map.Focus(); UpdatePanels(); };
+        MapAddStackBtn.Click += (_, _) => StartNewStack();
         DivCountBox.ValueChanged += (_, _) =>
         {
             if (_updating || _ed.Selected is not { } se || DivCountBox.Value is not { } v) return;
@@ -843,7 +842,7 @@ public partial class MainWindow : Window
             if (hasData && !_startOverlay && (StartClipsPage.IsVisible || StartNewPage.IsVisible || StartComunePage.IsVisible || StartUploadPage.IsVisible)) ShowStartPage(false);
             if (!hasData) UpdateRecentList();
             UpdateUndoMenu();
-            // nessun elemento ancora: «+ Nuovo» verde nel riquadro Elementi
+            // nessun elemento ancora: «+ Elemento» verde nel riquadro Elementi
             bool noElems = hasData && _layersConfirmed && p.Elements.Count == 0 && !_addOpen && _ed.Mode == Mode.Idle;
             NewElemListBtn.Classes.Set("primary", noElems);
             NewElemListBtn.IsEnabled = hasData && _layersConfirmed && _ed.Mode == Mode.Idle;
@@ -937,8 +936,8 @@ public partial class MainWindow : Window
             UndoPointBtn.IsVisible = _ed.Mode == Mode.Trace && _ed.TracePts.Count > 0 || _ed.CanDrawUndo;
             MapAddBtn.IsVisible = hasData && _layersConfirmed && !_addOpen && _ed.Mode == Mode.Idle && !groupSel && !editGroup && _ed.SelectedMarking == null && _ed.SelectedDriveway == null && _ed.SelectedManeuver == null && !_ed.HasPick
                 && (!SectionOpen || _ed.PinnedSection != null);   // con il riquadro della sezione no, salvo la puntina: serve a lavorare sugli elementi
-            // in navigazione (niente selezionato): anche fotoinserimento e sezione
-            MapAddPhotoBtn.IsVisible = MapAddSectionBtn.IsVisible = MapAddBtn.IsVisible && _ed.Selected == null && _ed.SelectedSection == null && !Map3D.IsVisible;
+            // in navigazione (niente selezionato): anche lo stack
+            MapAddStackBtn.IsVisible = MapAddBtn.IsVisible && _ed.Selected == null && _ed.SelectedSection == null && !Map3D.IsVisible;
             MapDriveBtn.IsVisible = false;   // segnaletica e ingombri stanno nel riquadro «Aggiungi»
             // in basso a sinistra: che cosa mostrare (sempre, con i dati aperti e la mappa in 2D)
             ViewToggles.IsVisible = hasData && _layersConfirmed && !Map3D.IsVisible && !_ed.Previewing && !SectionOpen;

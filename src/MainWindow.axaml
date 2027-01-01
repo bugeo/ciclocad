@@ -125,9 +125,8 @@
       <!-- in alto al centro: apre il riquadro «Aggiungi elemento» -->
       <StackPanel x:Name="TopBtns" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0">
         <Button x:Name="MapAddBtn" Classes="primary" Content="＋  Elemento" IsVisible="False" Padding="16,9" FontSize="13.5" />
-        <!-- in navigazione: fotoinserimento e sezione, che non sono elementi -->
-        <Button x:Name="MapAddPhotoBtn" Classes="mapbtn" Content="＋  Fotoinserimento" IsVisible="False" Padding="14,9" FontSize="13.5" ToolTip.Tip="Nuovo fotoinserimento: scegli la foto" />
-        <Button x:Name="MapAddSectionBtn" Classes="mapbtn" Content="＋  Sezione" IsVisible="False" Padding="14,9" FontSize="13.5" ToolTip.Tip="Nuova sezione: clic su un elemento tracciato" />
+        <!-- in navigazione: anche lo stack. Gruppi, fotoinserimenti e sezioni si aggiungono dai riquadri delle linguette -->
+        <Button x:Name="MapAddStackBtn" Classes="primary" Content="＋  Stack" IsVisible="False" Padding="16,9" FontSize="13.5" ToolTip.Tip="Nuovo stack: uno spazio da dividere tra più elementi affiancati" />
         <!-- mentre si disegna una linea (dal primo punto): toglie l'ultimo punto messo (anche Backspace) -->
         <Button x:Name="UndoPointBtn" Classes="mapbtn" IsVisible="False" Padding="14,9" ToolTip.Tip="Toglie l'ultimo punto (anche con Backspace)">
           <StackPanel Orientation="Horizontal" Spacing="7">
@@ -1183,15 +1182,10 @@
           <Panel>
           <DockPanel x:Name="GroupsBox" IsVisible="False">
             <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
-              <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,40,0">
+              <StackPanel Margin="0,0,40,0">
                 <TextBlock Classes="sectionTitle" Text="Gruppi" VerticalAlignment="Center" />
-                <Button x:Name="NewGroupBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Nuovo gruppo (l'elemento selezionato ci entra)">
-                      <StackPanel Orientation="Horizontal" Spacing="5">
-                        <TextBlock Text="+" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Text="Nuovo" VerticalAlignment="Center" />
-                      </StackPanel>
-                    </Button>
               </StackPanel>
+              <Button x:Name="NewGroupBtn" Classes="wide" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Gruppo" ToolTip.Tip="Nuovo gruppo (l'elemento selezionato ci entra)" />
               <TextBox x:Name="GroupSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
             
@@ -1201,54 +1195,39 @@
           </DockPanel>
           <DockPanel x:Name="PhotosBox" IsVisible="False">
             <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
-              <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,40,0">
+              <StackPanel Margin="0,0,40,0">
                 <TextBlock Classes="sectionTitle" Text="Fotoinserimenti" VerticalAlignment="Center" />
-                <Button x:Name="NewPhotoBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Nuovo fotoinserimento: scegli la foto">
-                      <StackPanel Orientation="Horizontal" Spacing="5">
-                        <TextBlock Text="+" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Text="Nuovo" VerticalAlignment="Center" />
-                      </StackPanel>
-                    </Button>
               </StackPanel>
+              <Button x:Name="NewPhotoBtn" Classes="wide" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Fotoinserimento" ToolTip.Tip="Nuovo fotoinserimento: scegli la foto" />
               <TextBox x:Name="PhotoSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
-            <TextBlock x:Name="NoPhotoText" DockPanel.Dock="Top" Classes="note" Text="Nessun fotoinserimento. Premi «Nuovo» e scegli una foto della via." />
+            <TextBlock x:Name="NoPhotoText" DockPanel.Dock="Top" Classes="note" Text="Nessun fotoinserimento. Premi «+ Fotoinserimento» e scegli una foto della via." />
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel x:Name="PhotoList" />
             </ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="SectionsBox" IsVisible="False">
             <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
-              <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,40,0">
+              <StackPanel Margin="0,0,40,0">
                 <TextBlock Classes="sectionTitle" Text="Sezioni" VerticalAlignment="Center" />
-                <Button x:Name="NewSectionBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Nuova sezione: clic sul punto A e sul punto B sulla mappa">
-                      <StackPanel Orientation="Horizontal" Spacing="5">
-                        <TextBlock Text="+" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Text="Nuova" VerticalAlignment="Center" />
-                      </StackPanel>
-                    </Button>
               </StackPanel>
+              <Button x:Name="NewSectionBtn" Classes="wide" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Sezione" ToolTip.Tip="Nuova sezione: clic sul punto A e sul punto B sulla mappa" />
               <TextBox x:Name="SectionSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
-            <TextBlock x:Name="NoSectionText" DockPanel.Dock="Top" Classes="note" Text="Nessuna sezione. Premi «+ Nuova» e clicca due punti A e B sulla mappa, da un lato all'altro della strada." />
+            <TextBlock x:Name="NoSectionText" DockPanel.Dock="Top" Classes="note" Text="Nessuna sezione. Premi «+ Sezione» e clicca due punti A e B sulla mappa, da un lato all'altro della strada." />
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel x:Name="SectionList" />
             </ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="ElementsBox" IsVisible="False">
             <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
-              <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,40,0">
+              <StackPanel Margin="0,0,40,0">
                 <TextBlock Classes="sectionTitle" Text="Elementi" VerticalAlignment="Center" />
-                <Button x:Name="NewElemListBtn" Padding="10,4" VerticalAlignment="Center" ToolTip.Tip="Aggiungi un nuovo elemento">
-                      <StackPanel Orientation="Horizontal" Spacing="5">
-                        <TextBlock Text="+" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Text="Nuovo" VerticalAlignment="Center" />
-                      </StackPanel>
-                    </Button>
               </StackPanel>
+              <Button x:Name="NewElemListBtn" Classes="wide" Padding="10,8" HorizontalContentAlignment="Center" Content="＋  Elemento" ToolTip.Tip="Aggiungi un nuovo elemento" />
               <TextBox x:Name="ElemSearch" Watermark="Cerca…" FontSize="12" Padding="8,4" MinHeight="28" />
             </StackPanel>
-            <TextBlock x:Name="NoElemText" DockPanel.Dock="Top" Classes="note" Text="Nessun elemento. Premi «+ Nuovo» (o «+ Elemento» in alto sulla mappa) per disegnare il primo." />
+            <TextBlock x:Name="NoElemText" DockPanel.Dock="Top" Classes="note" Text="Nessun elemento. Premi «+ Elemento», qui o in alto sulla mappa, per disegnare il primo." />
             <ListBox x:Name="ElementsList" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                       <DataTemplate x:DataType="local:ElementRow">
