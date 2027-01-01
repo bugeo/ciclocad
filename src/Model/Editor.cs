@@ -109,7 +109,7 @@ public partial class Editor
         Mode = Mode.Idle; Selected = null; Preview = null; TracePts.Clear(); TraceSnaps.Clear(); TraceAuto.Clear();
         Message = d.Geographic
             ? "Il file è in coordinate geografiche: è stato proiettato in metri locali. Per un DXF georiferito usa un GeoPackage in coordinate proiettate (es. EPSG:6707, 32632, 3003)."
-            : "GeoPackage caricato. Assegna il ruolo ai livelli e confermali, poi scegli l'elemento da disegnare.";
+            : "GeoPackage caricato. Associa i livelli gpkg ai livelli base e conferma, poi scegli l'elemento da disegnare.";
         NotifyAll();
     }
 

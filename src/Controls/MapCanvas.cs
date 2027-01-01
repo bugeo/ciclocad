@@ -297,7 +297,7 @@ public partial class MapCanvas : Control
         if (d == null) return;
         _gBuild = Geo(d.RingsWithRole(LayerRole.Muri).Where(x => x.layer.Visible).Select(x => x.ring), true);
         _gSide = Geo(d.RingsWithRole(LayerRole.Marciapiedi).Where(x => x.layer.Visible).Select(x => x.ring), true);
-        _gOther = Geo(d.RingsWithRole(LayerRole.Sfondo, LayerRole.Edifici3D, LayerRole.Recinzioni).Where(x => x.layer.Visible).Select(x => x.ring), false);
+        _gOther = Geo(d.RingsWithRole(LayerRole.Sfondo, LayerRole.Strada, LayerRole.Edifici3D, LayerRole.Recinzioni).Where(x => x.layer.Visible).Select(x => x.ring), false);
     }
 
     static StreamGeometry Geo(IEnumerable<Ring> rings, bool fill)

@@ -23,10 +23,10 @@ public partial class Export3DWindow : Window
         int withH = src.Sum(l => l.Polys.Count(p => p.Height is > 0.5 and < 400));
         int tot = src.Sum(l => l.Polys.Count);
         HeightsText.Text = tot == 0
-            ? "Nessun livello con ruolo «Edifici 3D» o «Muri abitazioni»: la scena avrà solo il progetto."
+            ? "Nessun livello gpkg associato a «Edifici»: la scena avrà solo il progetto."
             : (vol.Count > 0 ? "Volumi dal livello " : "Volumi dai muri delle abitazioni: ") + string.Join(", ", src.Select(l => l.Name))
               + (withH > 0 ? $". {withH.ToString("N0", It)} su {tot.ToString("N0", It)} hanno l'altezza nei dati ({string.Join(", ", src.Where(l => l.HeightColumn != null).Select(l => l.HeightColumn).Distinct())})."
-                           : $". Nessuna altezza nei dati: si usa il valore qui sotto. Se hai il livello delle unità volumetriche (DBGT: UN_VOL), aggiungilo nel ritaglio e dagli il ruolo «Edifici 3D».");
+                           : $". Nessuna altezza nei dati: si usa il valore qui sotto. Se hai il livello delle unità volumetriche (DBGT: UN_VOL), aggiungilo nel ritaglio e associalo a «Edifici».");
         BuildingsCheck.IsChecked = tot > 0;
         int trees = data?.Layers.Where(l => l.Role != 0 && l.IsTrees).Sum(l => l.Points.Count) ?? 0;
         TreesText.Text = trees > 0

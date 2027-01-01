@@ -252,9 +252,9 @@ public static class McpServer
             }, new[] { "percorso" }),
         Tool("progetti_recenti", "Progetti recenti", "I progetti e i GeoPackage aperti di recente nel programma CicloCAD (il primo è l'ultimo aperto): utile per trovare il file su cui l'utente sta lavorando.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
-        Tool("apri_geopackage", "Apri GeoPackage", "Inizia un progetto nuovo e vuoto su un GeoPackage (ruoli dei livelli proposti dal nome).",
+        Tool("apri_geopackage", "Apri GeoPackage", "Inizia un progetto nuovo e vuoto su un GeoPackage (livelli gpkg associati da soli ai livelli base, dal nome).",
             new JsonObject { ["percorso"] = Prop("string", "Percorso del file .gpkg") }, new[] { "percorso" }),
-        Tool("elenco_livelli", "Livelli", "Livelli del GeoPackage aperto: nome, tipo di geometria, numero di elementi, ruolo e visibilità.",
+        Tool("elenco_livelli", "Livelli", "Livelli del GeoPackage aperto: nome, tipo di geometria, numero di elementi, livello base (strada, marciapiede, edifici, muretti, sfondo) e visibilità.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
         Tool("elenco_elementi", "Elementi", "Tutti gli elementi del progetto con tipo, modalità, larghezza, estensione, superficie e larghezze minima/massima/media.",
             new JsonObject(), Array.Empty<string>(), readOnly: true),
@@ -835,7 +835,7 @@ public static class McpServer
     static object Layers() => Ed.Data!.Layers.Select(l => new
     {
         nome = l.Name, geometria = l.GeomType, elementi = l.FeatureCount,
-        ruolo = ((LayerRole)l.Role).ToString(), visibile = l.Visible
+        livello_base = BaseLevels.Name(BaseLevels.Of(l.Role)), ruolo = ((LayerRole)l.Role).ToString(), visibile = l.Visible
     }).ToList();
 
     static object Extent()

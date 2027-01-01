@@ -182,7 +182,7 @@ public partial class MainWindow : Window
         LayersFoundEditBtn.Click += (_, _) =>
         {
             _layersFound = false;
-            _ed.Message = "Modifica ruoli e visibilità dei livelli, poi conferma.";
+            _ed.Message = "Associa i livelli gpkg ai livelli base, poi conferma.";
             _ed.NotifyAll();
         };
         EditLayersBtn.Click += (_, _) =>
@@ -194,7 +194,7 @@ public partial class MainWindow : Window
             _addOpen = false;
             _ed.Selected = null; _ed.SelectedSection = null; _ed.SelectedMarking = null; _ed.SelectedDriveway = null; _ed.SelectedManeuver = null; _ed.ClearPick();
             _layersConfirmed = false; _layersFound = false;
-            _ed.Message = "Modifica ruoli e visibilità dei livelli, poi conferma.";
+            _ed.Message = "Associa i livelli gpkg ai livelli base, poi conferma.";
             _ed.NotifyAll();
         };
         NewPhotoBtn.Click += async (_, _) => await NewPhoto();
@@ -1006,10 +1006,10 @@ public partial class MainWindow : Window
                 FileText.Text = "File: " + Path.GetFileName(d.Path);
                 CrsText.Text = "Sistema di riferimento: " + (string.IsNullOrWhiteSpace(d.Crs) ? "non indicato" : d.Crs);
                 if (!ReferenceEquals(LayersList.ItemsSource, d.Layers)) LayersList.ItemsSource = d.Layers;
-                UpdateLayerTypes(d);
+                UpdateBaseLevels(d);
             }
-            if (hasData && !_layersConfirmed && _ed.Mode == Mode.Idle && !_ed.Message.StartsWith("Modifica ruoli"))
-                StatusText.Text = "Controlla i livelli a sinistra (ruolo e visibilità) e premi «Conferma i livelli».";
+            if (hasData && !_layersConfirmed && _ed.Mode == Mode.Idle && !_ed.Message.StartsWith("Associa i livelli"))
+                StatusText.Text = "Controlla a sinistra a quale livello base è associato ogni livello gpkg e premi «Conferma i livelli».";
 
             // Disegno della linea
             DrawPanel.IsVisible = _ed.Mode == Mode.Trace;

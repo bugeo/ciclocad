@@ -529,7 +529,7 @@ public partial class Editor
         SnapInfo? bestV = null; double dv = tol;
         SnapInfo? bestS = null; double ds = tol * 0.8;
         // linee su cui agganciarsi: muri e livelli dei dati, poi i contorni degli elementi disegnati e gli altri bordi
-        var sources = Data.RingsWithRole(LayerRole.Muri, LayerRole.Marciapiedi, LayerRole.Sfondo, LayerRole.Edifici3D, LayerRole.Recinzioni)
+        var sources = Data.RingsWithRole(LayerRole.Muri, LayerRole.Marciapiedi, LayerRole.Sfondo, LayerRole.Strada, LayerRole.Edifici3D, LayerRole.Recinzioni)
             .Where(x => x.layer.Snap && x.layer.Visible)   // «Aggancia bordi» del livello (un livello che non si vede non aggancia)
             .Select(x => (x.layer, x.idx, x.ring, key: (string?)null))
             .Concat((bgOnly ? Enumerable.Empty<(Ring ring, string key)>() : ProjectSnapLines()).Select(x => ((GpkgLayer?)null, -1, x.ring, key: (string?)x.key)));

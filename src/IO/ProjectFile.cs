@@ -13,7 +13,9 @@ public static class ProjectFile
     {
         foreach (var l in d.Layers)
         {
-            if (dto.LayerRoles.TryGetValue(l.Name, out var r)) l.Role = r;
+            if (dto.LayerRoles.TryGetValue(l.Name, out var r))
+                // prima della versione 2 il livello base «Strada» non c'era, e strade e recinzioni del DBGT finivano nello sfondo
+                if (dto.Version >= 2 || r != (int)LayerRole.Sfondo || BaseLevels.Guess(l) is not (BaseLevel.Strada or BaseLevel.Muretti)) l.Role = r;
             l.Visible = !dto.HiddenLayers.Contains(l.Name);
             l.Snap = dto.NoSnapLayers != null ? !dto.NoSnapLayers.Contains(l.Name) : GpkgLayer.DefaultSnap(l.Role);
         }
@@ -21,7 +23,8 @@ public static class ProjectFile
 
     public class Dto
     {
-        public int Version { get; set; } = 1;
+        /// <summary>2: livello base «Strada».</summary>
+        public int Version { get; set; } = 2;
         public string? GpkgPath { get; set; }
         public double[]? Origin { get; set; }
         public Dictionary<string, int> LayerRoles { get; set; } = new();

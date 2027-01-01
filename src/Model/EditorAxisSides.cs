@@ -496,7 +496,7 @@ public partial class Editor
         var res = new List<SnapInfo>();
         if (Data == null) return res;
         var w = new V2(x, y); const double tol = 0.02;
-        foreach (var (layer, idx, r) in Data.RingsWithRole(CicloCAD.IO.LayerRole.Muri, CicloCAD.IO.LayerRole.Marciapiedi, CicloCAD.IO.LayerRole.Sfondo, CicloCAD.IO.LayerRole.Edifici3D, CicloCAD.IO.LayerRole.Recinzioni))
+        foreach (var (layer, idx, r) in Data.RingsWithRole(CicloCAD.IO.LayerRole.Muri, CicloCAD.IO.LayerRole.Marciapiedi, CicloCAD.IO.LayerRole.Sfondo, CicloCAD.IO.LayerRole.Strada, CicloCAD.IO.LayerRole.Edifici3D, CicloCAD.IO.LayerRole.Recinzioni))
         {
             if (!layer.Snap || !layer.Visible) continue;   // «Aggancia bordi» spento, o livello nascosto alla vista
             if (!r.Box.Contains(w, tol)) continue;
@@ -545,14 +545,15 @@ public partial class Editor
         return best;
     }
 
-    /// <summary>Ordine di preferenza tra linee sovrapposte: muri, marciapiedi, recinzioni, sfondo, volumi 3D.</summary>
+    /// <summary>Ordine di preferenza tra linee sovrapposte: muri, marciapiedi, recinzioni, strade, sfondo, volumi 3D.</summary>
     static int BgPriority(CicloCAD.IO.GpkgLayer? l) => (CicloCAD.IO.LayerRole?)l?.Role switch
     {
         CicloCAD.IO.LayerRole.Muri => 0,
         CicloCAD.IO.LayerRole.Marciapiedi => 1,
         CicloCAD.IO.LayerRole.Recinzioni => 2,
-        CicloCAD.IO.LayerRole.Sfondo => 3,
-        _ => 4
+        CicloCAD.IO.LayerRole.Strada => 3,
+        CicloCAD.IO.LayerRole.Sfondo => 4,
+        _ => 5
     };
 
     /// <summary>Due nodi consecutivi dello stesso lato fermi sulla mappa, sulla stessa linea dello sfondo.</summary>

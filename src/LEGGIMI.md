@@ -86,7 +86,7 @@ comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra d
 finestra (*inizio*, *navigazione*, *aggiunta elemento*, *modifica elemento*, *ottimizza stack*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
 lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Passando
 con il mouse sul badge si legge il **messaggio di stato** (l'esito dell'ultima azione o le istruzioni del comando in corso); se qualcosa non riesce, per esempio un salvataggio, compare una finestra. Le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Nell'elenco
-dei livelli i riquadri dei livelli con un ruolo attivo (muri, marciapiedi, edifici 3D) sono più chiari di quelli di sfondo. Sulla mappa: **+ Elemento** e **+ Stack** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
+dei livelli i riquadri dei livelli associati a strada, marciapiede, edifici o muretti sono più chiari di quelli di sfondo. Sulla mappa: **+ Elemento** e **+ Stack** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
 e gli strumenti penna e testo.
 
 1. **Avvio** – al centro della mappa due pulsanti: a sinistra **Apri progetto** (un `.ciclo`, oppure un
@@ -108,37 +108,41 @@ e gli strumenti penna e testo.
    Ctrl+O apre un progetto, Ctrl+S salva. Sotto il riquadro,
    il pulsante centrato *Se questo programma ti piace supportaci* (icona della tazzina). Aprendo una mappa il primo passo sono i livelli; aprendo un
    progetto salvato i livelli sono già impostati e il loro riquadro resta chiuso (*Modifica* lo riapre).
-2. **Livelli** – aperta una mappa, al centro compare il riepilogo dei **livelli riconosciuti** dal nome (es. «Livelli
-   riconosciuti (2/10)»: *Muri abitazioni (2)*, *Marciapiedi (1)*…, con muri, edifici 3D, marciapiedi, muretti e alberi).
-   **Prosegui** (verde) li conferma così e si comincia a disegnare; **Modifica** apre a sinistra l'elenco dei livelli. Lì, per ogni livello, sotto al nome, scegli il ruolo (*Muri abitazioni*, *Marciapiedi*,
-   *Sfondo*, *Edifici 3D*, *Muretti e recinzioni* o *Nascosto*; il programma lo propone dal nome). Accanto al ruolo due
+2. **Livelli** – il file contiene i suoi **livelli gpkg**, con nomi codificati (es. `AC_VEI`, `EL_STR`); il programma ha cinque **livelli base**:
+   *Strada*, *Marciapiede*, *Edifici*, *Muretti* e *Sfondo*. Aperta una mappa, associa da solo ogni livello gpkg a un livello base leggendone
+   il nome, e al centro compare il riepilogo (es. «Livelli gpkg associati ai livelli base (11 di 12)»: *Strada (4)*, *Marciapiede (2)*…).
+   **Prosegui** (verde) li conferma così e si comincia a disegnare; **Modifica** apre a sinistra l'elenco dei livelli. Lì, per ogni livello, sotto al nome, scegli il livello base
+   (*Strada*, *Marciapiede*, *Edifici*, *Muretti*, *Sfondo* o *Non usato*). Accanto due
    interruttori (verdi se accesi, grigi se spenti): l'**occhio** per vedere o no il livello sulla mappa (un livello non
-   visibile conserva il suo ruolo, per esempio per il 3D, ma **non serve per l'aggancio**: la sua calamita diventa grigia e
+   visibile conserva il suo livello base, per esempio per il 3D, ma **non serve per l'aggancio**: la sua calamita diventa grigia e
    barrata finché non lo rimetti visibile) e la **calamita** (*Aggancia bordi*):
    accesa, i punti si agganciano alle sue linee e la calamita del bordo le segue; spenta (calamita barrata), il livello
-   si vede ma non attira i punti. È accesa per tutti i livelli tranne gli *Edifici 3D* (i volumi dividono gli edifici con
-   linee interne) e cambia da sola con il ruolo, finché non la tocchi. Premi
+   si vede ma non attira i punti. È accesa per tutti i livelli tranne i volumi degli edifici (`UN_VOL`: dividono gli edifici con
+   linee interne) e cambia da sola con il livello base, finché non la tocchi. Premi
    **Conferma i livelli**: il riquadro si chiude (*Modifica*, nella linguetta *Livelli*, lo riapre) e in alto sulla
-   mappa compare **Inizia a disegnare**. Ruoli, visibilità e aggancio si salvano nel progetto.
+   mappa compare **Inizia a disegnare**. Livelli base, visibilità e aggancio si salvano nel progetto.
    **Inizia a disegnare**: finché nel progetto non c'è nessun elemento, al posto di *+ Elemento* e *+ Stack* c'è questo solo pulsante verde. Apre al centro
    il riquadro *Scegli come iniziare a progettare*, con una piccola animazione per ognuno dei due modi: **Disegno libero** (*Disegna il
    tuo primo elemento* è come **+ Elemento**) e **Disegno a stack** (*Crea il primo stack* è come **+ Stack**: resta da scegliere
    se regolare o irregolare). I due modi si possono mescolare. Si chiude con ✕ o Esc. Dal primo elemento o stack in poi ci sono **+ Elemento** e **+ Stack**.
-   *Muretti e recinzioni* (proposto per i livelli DBGT MN_MAU e MU_SOS, e per i nomi con «recinz», «muret»,
+   *Muretti* (proposto per i livelli DBGT MN_MAU, MU_SOS, MU_DIV ed EL_DIV, e per i nomi con «recinz», «muret»,
    «sostegn»): nel 3D diventano muri alti quanto dice l'attributo dell'altezza, altrimenti 1,5 m; quelli disegnati come
    linee diventano muri spessi 25 cm. Sulla mappa si vedono come lo sfondo; la *Manovra mezzo* li considera ostacoli.
-   Nei progetti già salvati il ruolo resta quello di prima: per averli in 3D si cambia con *Modifica*.
+   Nei progetti salvati prima del livello base *Strada*, le strade e le recinzioni del DBGT che erano nello *Sfondo* passano da sole a *Strada* e *Muretti*.
 
-   **Livelli per tipo**: confermati i ruoli, la linguetta *Livelli* mostra i livelli del file raggruppati per tipo: *Edifici*, *Edifici 3D*, *Strade*, *Marciapiedi*,
-   *Piste ciclabili*, *Alberi*, *Verde*, *Muretti e recinzioni*, *Acqua*, *Ferrovie* e *Altro* (solo quelli presenti). Un clic spegne o riaccende sulla mappa tutti i
-   livelli di quel tipo (spenti non attirano nemmeno i punti); con il mouse sopra si leggono i loro nomi. Il tipo viene dal ruolo; i livelli con ruolo *Sfondo* si dividono secondo il
-   nome. Per i singoli livelli c'è il pulsante *Modifica*, accanto al titolo; in fondo al riquadro ci sono il nome del file, il sistema di riferimento, *Nascondi oggetti* e *Cambia il file dei livelli*.
+   Che cosa va dove: in *Strada* carreggiate, aree e assi stradali, viabilità mista e piste ciclabili; in *Marciapiede* le aree pedonali; in *Edifici* i
+   muri da ricalcare e i volumi con le altezze per il 3D (`UN_VOL`); in *Sfondo* tutto il resto (alberi, verde, acqua, ferrovie…). Restano *Non usati* i
+   doppioni del DBGT (`…_SR`, `EDIFC…_ME`) e i punti che non sono alberi.
+
+   **Accendere e spegnere**: la linguetta *Livelli* mostra i cinque livelli base, ognuno con sotto i livelli gpkg associati. Un clic spegne o riaccende sulla
+   mappa tutti i livelli gpkg di quel livello base (spenti non attirano nemmeno i punti); con il mouse sopra si legge che cosa contengono i codici del DBGT.
+   Per i singoli livelli gpkg c'è il pulsante *Modifica*, accanto al titolo; in fondo al riquadro ci sono il nome del file, il sistema di riferimento, *Nascondi oggetti* e *Cambia il file dei livelli*.
 
    **Cambia il file dei livelli** (sotto *Nascondi oggetti*): il progetto prende i livelli da un altro file, per esempio un
    ritaglio più largo, uno con i livelli che erano stati lasciati fuori o una versione aggiornata. Un GeoPackage piccolo si
    usa subito; un file grande (oltre 25 MB) o in un altro formato (shapefile, zip della Regione, GeoJSON, KML, GML, DXF) si
    apre nel ritaglio, e il GeoPackage salvato con *Salva e apri in CicloCAD* diventa il file dei livelli (*Annulla* torna al
-   progetto senza cambiare niente). Il disegno resta com'è: elementi, foto e vista non cambiano; ruoli e oggetti nascosti
+   progetto senza cambiare niente). Il disegno resta com'è: elementi, foto e vista non cambiano; livelli base e oggetti nascosti
    restano per i livelli con lo stesso nome, gli altri si controllano con *Modifica*. Il file deve essere nello stesso
    sistema di riferimento del progetto, altrimenti il programma lo dice e non cambia niente. Il cambio vale dopo *Salva*.
    **Nascondi oggetti** (nel riquadro *Livelli*): per togliere dalla scena singoli oggetti del GeoPackage, per
@@ -212,7 +216,7 @@ e gli strumenti penna e testo.
        recinzioni e gli altri livelli della mappa): se i due nodi dello stesso lato sono fermi sulla stessa linea della
        mappa, tra loro il bordo ne segue il percorso (spigoli compresi), con la stessa calamita per sganciarlo. Dove più
        linee della mappa si sovrappongono (succede spesso nei dati regionali: edifici e loro volumi, marciapiedi e aree
-       stradali) vale quella del livello più adatto: muri, poi marciapiedi, recinzioni, sfondo, edifici 3D. Si seguono solo i
+       stradali) vale quella del livello più adatto: edifici, poi marciapiede, muretti, strada, sfondo, volumi degli edifici. Si seguono solo i
        livelli con la calamita (*Aggancia bordi*) accesa (vedi *Livelli*). Le icone
        si vedono solo in *Modifica linea*. Il «+» a lato del tracciato crea un elemento con due sole vertebre, ai capi, che segue tutto il
        bordo dell'elemento di partenza.
@@ -642,7 +646,7 @@ il mezzo parte allineato al primo tratto e le ruote posteriori lo inseguono, qui
 disegnate anche la sagoma di partenza e quella di arrivo.
 
 In **rosso** le parti che finiscono fuori dalla strada: marciapiedi, piste ciclabili, parcheggi, aiuole e gli **edifici**
-(livelli con ruolo *Muri abitazioni*). Alberi e filari non contano: le chiome stanno sopra il mezzo. Un **cerchio rosso con il punto esclamativo** segna gli angoli dove i tratti vicini sono
+(livello base *Edifici*). Alberi e filari non contano: le chiome stanno sopra il mezzo. Un **cerchio rosso con il punto esclamativo** segna gli angoli dove i tratti vicini sono
 troppo corti per la curva (raggio minimo 3,3 m per l'auto, 3,6 m per il furgone all'asse posteriore): lì serve allontanare
 i punti o una manovra in più tempi. Nel riquadro **Manovra mezzo**: il mezzo (**Auto** o **Furgone**, le stesse misure del passo carraio),
 **Inverti il verso del percorso**, lunghezza, superficie dell'ingombro e l'elenco di ciò che attraversa con i m².
@@ -790,7 +794,7 @@ Il riquadro **Sezioni** (linguetta a sinistra) raccoglie le sezioni del progetto
     sulla foto ci sono gli elementi del gruppo insieme a quelli senza gruppo, la base comune del progetto (foto senza auto
     e deformazione comprese, se ci sono).
 - **Esporta CSV…**: misure di tutti gli elementi, apribile in Excel.
-- **Salva progetto…** (`.ciclo`): bordi, elementi e ruoli dei livelli; si riapre con *Apri progetto…* (entrambi propongono la cartella *Documenti\CicloCAD\Progetti*)
+- **Salva progetto…** (`.ciclo`): bordi, elementi e livelli base; si riapre con *Apri progetto…* (entrambi propongono la cartella *Documenti\CicloCAD\Progetti*)
   (il GeoPackage viene cercato nel percorso originale o nella cartella del progetto).
 
 ## Esportazione 3D (glTF / GLB)
@@ -824,10 +828,10 @@ tratteggiata se larga almeno 2,5 m; carreggiata con mezzeria discontinua 4,5 / 7
 5,5 m; corsie con le sole strisce scelte nella scheda *Opzioni* (come sulla mappa); parcheggi con linea continua su entrambi i lati e stalli in linea (lunghezza scelta per ogni parcheggio, 5 m se non indicata; si possono nascondere).
 
 **Edifici**: estrusi con l'altezza reale se nei dati c'è una colonna di altezza (DBGT: livello
-`UN_VOL`, colonna `UN_VOL_AV`, ruolo **Edifici 3D**), altrimenti con l'altezza scelta nella finestra.
+`UN_VOL`, colonna `UN_VOL_AV`, livello base **Edifici**), altrimenti con l'altezza scelta nella finestra.
 I volumi larghi meno di 80 cm (schegge dei dati) vengono saltati.
 
-**Contesto**: marciapiedi esistenti (ruolo *Marciapiedi*) rialzati fuori dal progetto, piano stradale
+**Contesto**: marciapiedi esistenti (livello base *Marciapiede*) rialzati fuori dal progetto, piano stradale
 sotto tutta l'area.
 
 **Materiali con nome** (es. «Facciata 3 (piani)», «Cordolo (granito)», «Ciclabile (resina rossa)»):
@@ -1203,7 +1207,7 @@ sui file `.ciclo` (si salvano con `salva_progetto`; se il progetto è aperto nel
 |---|---|
 | `apri_progetto` | apre un `.ciclo` (con il suo GeoPackage) e ne restituisce il riepilogo |
 | `apri_geopackage` | inizia un progetto vuoto su un GeoPackage |
-| `elenco_livelli` | livelli con geometria, numero di elementi, ruolo e visibilità |
+| `elenco_livelli` | livelli con geometria, numero di elementi, livello base e visibilità |
 | `elenco_elementi` | elementi con tipo, gruppo, modalità, larghezza, estensione, superficie e larghezze |
 | `dettaglio_elemento` | tutto di un elemento: linea, misure, variatori, strisce, stalli |
 | `totali` | superfici e lunghezze per tipo |
@@ -1291,7 +1295,7 @@ Che cosa ne fa CicloCAD:
 - cerca una colonna con l'**altezza** degli edifici (DBGT: `UN_VOL_AV`; altrimenti `ALTEZZA`, `HEIGHT`,
   `ALT_GRONDA`…) per il 3D e per il fotoinserimento;
 - se un livello contiene **più classi in una sola tabella** (colonna `codice_classe`, `classe`, `categoria`…), lo
-  divide in un livello per classe, così edifici e marciapiedi possono avere ruoli diversi;
+  divide in un livello per classe, così edifici e marciapiedi vanno in livelli base diversi;
 - **non modifica mai** il GeoPackage: lo apre in sola lettura. Il progetto si salva a parte, nel file `.ciclo`.
 
 ### Coordinate e conversione in metri
@@ -1329,7 +1333,7 @@ centinaio di KB).
 |---|---|
 | `GpkgPath` | percorso del GeoPackage usato |
 | `Origin` | origine locale (Est, Nord) |
-| `LayerRoles`, `HiddenLayers` | ruolo di ogni livello (per nome) e livelli nascosti |
+| `LayerRoles`, `HiddenLayers` | a che cosa è associato ogni livello gpkg (per nome) e livelli nascosti |
 | `Edges` | le linee disegnate (bordi, interassi, contorni dei poligoni), in coordinate assolute; per ogni punto anche l'aggancio a un altro elemento (`El`, `S`) e l'eventuale curva di Bézier (`Curve`, `Hx`, `Hy`) |
 | `Elements` | gli elementi: nome, tipo, modalità (`Offset` = tracciato regolare, `Fill` = tracciato irregolare, `Polygon` = poligono), linea di riferimento, tratto (`Start`/`End`), lato, larghezza, profilo delle larghezze, larghezza minima degli irregolari (`MinWidth`), variatori di sezione, strisce, stalli, altezza, gruppo |
 | `Groups` | gruppi: nome, colore, visibilità |
@@ -1350,8 +1354,7 @@ tenuti con la foto.
 ### Spostare, condividere, riaprire un progetto
 
 Per riaprire un progetto su un altro computer servono **sia il `.ciclo` sia il `.gpkg`**. Il `.ciclo` contiene il
-disegno, il GeoPackage la cartografia su cui è disegnato. Senza il GeoPackage mancherebbero gli edifici, i ruoli
-dei livelli e l'origine delle coordinate. Se ci sono fotoinserimenti servono anche le foto con i loro file.
+disegno, il GeoPackage la cartografia su cui è disegnato. Senza il GeoPackage mancherebbero gli edifici, i livelli e l'origine delle coordinate. Se ci sono fotoinserimenti servono anche le foto con i loro file.
 
 Il modo più semplice è un **pacchetto `.ciclozip`**, un unico file con tutto il progetto:
 
@@ -1389,7 +1392,7 @@ Altre cose da sapere:
   chiede dov'è. Le foto si cercano allo stesso modo. Si può passare da Windows a Mac e viceversa.
 - Le **esportazioni** (DXF, CSV, GLB, PDF) servono per altri programmi e non si riaprono in CicloCAD.
 - Si può indicare un **GeoPackage diverso**, per esempio un ritaglio più ampio o una versione aggiornata della
-  cartografia, purché sia **nello stesso sistema di riferimento**. I ruoli si ritrovano dai nomi dei livelli.
+  cartografia, purché sia **nello stesso sistema di riferimento**. I livelli base si ritrovano dai nomi dei livelli.
 - Il GeoPackage non viene mai modificato: più progetti possono usare lo stesso file.
 - I modelli per la rimozione delle auto non fanno parte del progetto né del pacchetto: il programma li scarica una
   volta sola e li tiene accanto a sé.

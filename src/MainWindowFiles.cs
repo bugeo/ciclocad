@@ -80,27 +80,19 @@ public partial class MainWindow
 
     bool _layersFound;
 
-    /// <summary>Riepilogo dei livelli a cui il programma ha dato un ruolo da solo (edifici, marciapiedi, alberi…).</summary>
+    /// <summary>Riepilogo dei livelli gpkg che il programma ha associato da solo ai livelli base.</summary>
     void ShowLayersFound(GpkgData d)
     {
-        var groups = new (string label, Func<GpkgLayer, bool> f)[]
-        {
-            ("Muri abitazioni", l => l.Role == (int)LayerRole.Muri),
-            ("Edifici 3D", l => l.Role == (int)LayerRole.Edifici3D),
-            ("Marciapiedi", l => l.Role == (int)LayerRole.Marciapiedi),
-            ("Muretti e recinzioni", l => l.Role == (int)LayerRole.Recinzioni),
-            ("Alberi", l => l.IsTrees && l.Role != (int)LayerRole.Nascosto),
-        };
         LayersFoundList.Children.Clear();
         int n = 0;
-        foreach (var (label, f) in groups)
+        foreach (var b in BaseLevels.All)
         {
-            int c = d.Layers.Count(f);
+            int c = d.Layers.Count(l => l.BaseIndex == (int)b);
             if (c == 0) continue;
             n += c;
-            LayersFoundList.Children.Add(new TextBlock { Text = $"•  {label} ({c})", FontSize = 13.5 });
+            LayersFoundList.Children.Add(new TextBlock { Text = $"•  {BaseLevels.Name(b)} ({c})", FontSize = 13.5 });
         }
-        LayersFoundTitle.Text = n > 0 ? $"Livelli riconosciuti ({n}/{d.Layers.Count})" : $"Nessun livello riconosciuto (0/{d.Layers.Count})";
+        LayersFoundTitle.Text = n > 0 ? $"Livelli gpkg associati ai livelli base ({n} di {d.Layers.Count})" : "Nessun livello gpkg associato ai livelli base";
         LayersFoundList.IsVisible = n > 0;
         _layersFound = true;
     }

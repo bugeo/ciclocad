@@ -7,7 +7,7 @@ using NetTopologySuite.IO;
 
 namespace CicloCAD.IO;
 
-public enum LayerRole { Nascosto = 0, Muri = 1, Marciapiedi = 2, Sfondo = 3, Edifici3D = 4, Recinzioni = 5 }
+public enum LayerRole { Nascosto = 0, Muri = 1, Marciapiedi = 2, Sfondo = 3, Edifici3D = 4, Recinzioni = 5, Strada = 6 }
 
 /// <summary>Poligono (con eventuali buchi) in coordinate locali, con l'altezza letta dagli attributi (NaN se assente).</summary>
 public record LocalPolygon(Polygon Poly, double Height);
@@ -69,10 +69,10 @@ public class GpkgLayer : INotifyPropertyChanged
     /// <summary>Colonna con l'altezza degli edifici, se trovata.</summary>
     public string? HeightColumn { get; set; }
     public BBox Box = BBox.Empty;
-    public string Info => $"{GeomType.ToLowerInvariant()} · {FeatureCount} elementi" + (HeightColumn != null ? $" · altezze: {HeightColumn}" : "");
+    public string Info => $"{GeomType.ToLowerInvariant()} · {FeatureCount} elementi" + (HeightColumn != null ? $" · altezze: {HeightColumn}" : "") + (_role == (int)LayerRole.Edifici3D ? " · volumi per il 3D" : "");
 
     int _role;
-    /// <summary>0 nascosto, 1 muri abitazioni, 2 marciapiedi esistenti, 3 sfondo, 4 volumi degli edifici per il 3D.</summary>
+    /// <summary>0 nascosto, 1 muri abitazioni, 2 marciapiedi esistenti, 3 sfondo, 4 volumi degli edifici per il 3D, 5 muretti, 6 strada. Nell'interfaccia si vede il livello base.</summary>
     public int Role
     {
         get => _role;
@@ -81,12 +81,19 @@ public class GpkgLayer : INotifyPropertyChanged
             if (_role == value) return;
             // «Aggancia bordi» non toccato a mano segue il nuovo ruolo (es. passando a «Edifici 3D» si spegne)
             if (_snap == DefaultSnap(_role)) Snap = DefaultSnap(value);
-            _role = value; OnChanged(); OnChanged(nameof(Special));
+            _role = value; OnChanged(); OnChanged(nameof(Special)); OnChanged(nameof(BaseIndex)); OnChanged(nameof(Info));
         }
     }
 
-    /// <summary>Ruolo «attivo» (muri, marciapiedi, edifici 3D): nell'elenco dei livelli il riquadro è più chiaro.</summary>
-    public bool Special => _role is 1 or 2 or 4;
+    /// <summary>Livello base a cui è associato (<see cref="BaseLevel"/> come numero, per la tendina).</summary>
+    public int BaseIndex
+    {
+        get => (int)BaseLevels.Of(_role);
+        set { if (value is >= 0 and <= 5 && value != BaseIndex) Role = (int)BaseLevels.RoleFor(this, (BaseLevel)value); }
+    }
+
+    /// <summary>Associato a un livello base diverso dallo sfondo: nell'elenco dei livelli il riquadro è più chiaro.</summary>
+    public bool Special => _role is not (0 or 3);
 
     bool _visible = true;
     /// <summary>Disegnato sulla mappa (il ruolo resta valido anche se il livello è nascosto alla vista).</summary>
@@ -326,7 +333,7 @@ public static class GpkgReader
             if (rawPoints.TryGetValue(layer, out var rp))
                 foreach (var (x, y) in rp) layer.Points.Add(proj(x, y) - data.Origin);
             data.Box = data.Box.Union(layer.Box);
-            layer.Role = (int)GuessRole(layer);
+            layer.BaseIndex = (int)BaseLevels.Guess(layer);
             layer.Snap = GpkgLayer.DefaultSnap(layer.Role);
             data.Layers.Add(layer);
         }
@@ -399,22 +406,6 @@ public static class GpkgReader
         var n = name.ToLowerInvariant();
         if (n.StartsWith("edifc") && n.EndsWith("_me")) return false;
         return BuildingWords.Any(n.Contains);
-    }
-
-    static LayerRole GuessRole(GpkgLayer l)
-    {
-        if (l.GeomType.ToUpperInvariant().Contains("POINT")) return l.IsTrees ? LayerRole.Sfondo : LayerRole.Nascosto;
-        var n = l.Name.ToLowerInvariant();
-        // DBGT: EDIFC_CR_EDF_IS = edificio, ingombro al suolo; EDIFC_..._ME = massimo estradosso (tetti)
-        if (n.StartsWith("edifc") && n.EndsWith("_me")) return LayerRole.Nascosto;
-        // DBGT: le unità volumetriche hanno l'altezza → edifici per il 3D (per ricalcare i muri si usano gli EDIFC)
-        if ((n.Contains("un_vol") || n.Contains("unita_vol") || n.Contains("uvol")) && l.HeightColumn != null) return LayerRole.Edifici3D;
-        // muretti, muri di sostegno e recinzioni (DBGT: MN_MAU, MU_SOS): nel 3D si alzano di poco, non sono edifici
-        if (new[] { "mn_mau", "mu_sos", "recinz", "muret", "sostegn", "cancell", "fence" }.Any(n.Contains)) return LayerRole.Recinzioni;
-        if (IsBuildingName(l.Name)) return LayerRole.Muri;
-        if (new[] { "marciap", "sidewalk", "pedon", "footway", "ac_ped" }.Any(n.Contains)) return LayerRole.Marciapiedi;
-        if (n.EndsWith("_sr")) return LayerRole.Nascosto; // DBGT: copie delle superfici di riferimento
-        return LayerRole.Sfondo;
     }
 
     public static NetTopologySuite.Geometries.Geometry? ParseBlob(byte[] b, WKBReader reader)

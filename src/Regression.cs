@@ -273,18 +273,29 @@ public static partial class Regression
         RunConnect(Run, Log);
         RunStackShape(Run, Log);
         RunStackNodes(Run, Log);
-        Run("livelli raggruppati per tipo", () =>
+        Run("livelli gpkg e livelli base", () =>
         {
-            void Is(string name, LayerRole role, string type)
+            void Ok(bool ok, string what) => Log($"  {(ok ? "ok" : "ECCEZIONE prova fallita:")} {what}");
+            void Is(string name, BaseLevel want, string? height = null)
             {
-                string got = LayerTypes.Of(new GpkgLayer { Name = name, Role = (int)role });
-                Log($"  {(got == type ? "ok" : "ECCEZIONE prova fallita:")} {name} ({role}) → {got}");
+                var l = new GpkgLayer { Name = name, HeightColumn = height }; l.BaseIndex = (int)BaseLevels.Guess(l);
+                Ok(BaseLevels.Of(l.Role) == want, $"{name} → {BaseLevels.Name(BaseLevels.Of(l.Role))} ({(LayerRole)l.Role})");
             }
-            Is("EDIFC_CR_EDF_IS", LayerRole.Muri, LayerTypes.Edifici); Is("UN_VOL", LayerRole.Edifici3D, LayerTypes.Edifici3D);
-            Is("ALBERO", LayerRole.Sfondo, LayerTypes.Alberi); Is("AC_PED", LayerRole.Marciapiedi, LayerTypes.Marciapiedi);
-            foreach (var n in new[] { "AC_VEI", "AC_VEI_AC_VEI_SUP_SR", "EL_STR", "AR_STR", "MAR_STR", "AR_VMS", "OSM_strade", "assi_stradali" }) Is(n, LayerRole.Sfondo, LayerTypes.Strade);
-            Is("AC_CIC", LayerRole.Sfondo, LayerTypes.Ciclabili); Is("OSM_ciclabili", LayerRole.Sfondo, LayerTypes.Ciclabili); Is("EL_DIV", LayerRole.Sfondo, LayerTypes.Recinzioni);
-            Is("EL_IDR", LayerRole.Sfondo, LayerTypes.Acqua); Is("SD_FER", LayerRole.Sfondo, LayerTypes.Ferrovie); Is("AR_VRD", LayerRole.Sfondo, LayerTypes.Verde); Is("PT_QUO", LayerRole.Sfondo, LayerTypes.Altro);
+            foreach (var n in new[] { "AC_VEI", "EL_STR", "AR_STR", "MAR_STR", "AR_VMS", "AC_CIC", "OSM_strade", "OSM_ciclabili", "assi_stradali" }) Is(n, BaseLevel.Strada);
+            Is("AC_PED", BaseLevel.Marciapiede); Is("OSM_marciapiedi", BaseLevel.Marciapiede);
+            Is("EDIFC_CR_EDF_IS", BaseLevel.Edifici); Is("EDI_MIN_CR_EDF_IS", BaseLevel.Edifici); Is("UN_VOL", BaseLevel.Edifici, "UN_VOL_AV");
+            Is("EL_DIV", BaseLevel.Muretti); Is("MU_DIV_MU_DIV_SUP", BaseLevel.Muretti); Is("MU_SOS", BaseLevel.Muretti);
+            foreach (var n in new[] { "ALBERO", "AR_VRD", "EL_IDR", "SD_FER" }) Is(n, BaseLevel.Sfondo);
+            Is("AC_VEI_AC_VEI_SUP_SR", BaseLevel.NonUsato); Is("EDIFC_IS_ME", BaseLevel.NonUsato);
+            var v = new GpkgLayer { Name = "UN_VOL", HeightColumn = "UN_VOL_AV" }; v.BaseIndex = 3;
+            Ok(v.Role == (int)LayerRole.Edifici3D && !v.Snap, "volumi associati a Edifici: servono al 3D e non agganciano");
+            // progetti di prima: le strade nello sfondo passano a «Strada»; da qui in poi vale la scelta salvata
+            foreach (var (ver, want) in new[] { (1, BaseLevel.Strada), (2, BaseLevel.Sfondo) })
+            {
+                var d = new GpkgData(); d.Layers.Add(new GpkgLayer { Name = "AC_VEI", Role = (int)LayerRole.Strada });   // come lo propone l'apertura
+                var dto = new ProjectFile.Dto { Version = ver }; dto.LayerRoles["AC_VEI"] = (int)LayerRole.Sfondo;
+                ProjectFile.ApplyLayerFlags(dto, d); Ok(BaseLevels.Of(d.Layers[0].Role) == want, $"progetto versione {ver}: AC_VEI salvato come sfondo → {BaseLevels.Name(BaseLevels.Of(d.Layers[0].Role))}");
+            }
         });
         RunStackContinue(Run, Log);
         if (a.Length > 0) File.WriteAllLines(a[0], outp);

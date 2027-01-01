@@ -1281,12 +1281,12 @@
               </StackPanel>
             </StackPanel>
               <Panel>
-              <!-- livelli confermati: i tipi, da accendere e spegnere (MainWindowLayers.cs) -->
-              <ScrollViewer x:Name="LayerTypesScroll" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" IsVisible="False">
-                <StackPanel x:Name="LayerTypesList" Spacing="6" />
+              <!-- livelli confermati: i livelli base, da accendere e spegnere (MainWindowLayers.cs) -->
+              <ScrollViewer x:Name="BaseLevelsScroll" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" IsVisible="False">
+                <StackPanel x:Name="BaseLevelsList" Spacing="6" />
               </ScrollViewer>
               <DockPanel x:Name="LayersBody" Margin="0,8,0,0">
-                <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="Per ogni livello scegli il ruolo, se vederlo sulla mappa e se agganciarti alle sue linee. Il programma propone i ruoli dai nomi: controllali e conferma." />
+                <TextBlock DockPanel.Dock="Top" Classes="note" Margin="0,0,0,8" Text="Per ogni livello gpkg scegli il livello base, se vederlo sulla mappa e se agganciarti alle sue linee. Il programma li associa da solo leggendo i nomi: controlla e conferma." />
                 <Button x:Name="ConfirmLayersBtn" DockPanel.Dock="Bottom" Classes="primary" HorizontalAlignment="Right" Content="Conferma i livelli" Margin="0,8,0,0" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <ItemsControl x:Name="LayersList">
@@ -1299,18 +1299,19 @@
                             <TextBlock Text="{Binding Info}" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource TextTertiary}" />
                           </StackPanel>
                           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <ComboBox VerticalAlignment="Center" HorizontalAlignment="Stretch" FontSize="12" SelectedIndex="{Binding Role, Mode=TwoWay}">
-                              <ComboBoxItem>Nascosto</ComboBoxItem>
-                              <ComboBoxItem>Muri abitazioni</ComboBoxItem>
-                              <ComboBoxItem>Marciapiedi</ComboBoxItem>
+                            <ComboBox VerticalAlignment="Center" HorizontalAlignment="Stretch" FontSize="12" SelectedIndex="{Binding BaseIndex, Mode=TwoWay}">
+                              <!-- nell'ordine di BaseLevel -->
+                              <ComboBoxItem>Non usato</ComboBoxItem>
+                              <ComboBoxItem>Strada</ComboBoxItem>
+                              <ComboBoxItem>Marciapiede</ComboBoxItem>
+                              <ComboBoxItem>Edifici</ComboBoxItem>
+                              <ComboBoxItem>Muretti</ComboBoxItem>
                               <ComboBoxItem>Sfondo</ComboBoxItem>
-                              <ComboBoxItem>Edifici 3D</ComboBoxItem>
-                              <ComboBoxItem>Muretti e recinzioni</ComboBoxItem>
                             </ComboBox>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                               <!-- occhio: livello visibile sulla mappa -->
                               <ToggleButton Classes="layerflag" IsChecked="{Binding Visible, Mode=TwoWay}"
-                                            ToolTip.Tip="Visibile: il livello si vede sulla mappa (il ruolo resta valido anche se è nascosto)">
+                                            ToolTip.Tip="Visibile: il livello si vede sulla mappa (il livello base resta valido anche se è nascosto)">
                                 <Panel Width="18" Height="18">
                                   <PathIcon Data="{StaticResource IconEye}" Width="18" Height="18" IsVisible="{Binding Visible}" />
                                   <PathIcon Data="{StaticResource IconEyeOff}" Width="18" Height="18" IsVisible="{Binding !Visible}" />
