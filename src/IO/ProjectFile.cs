@@ -321,8 +321,19 @@ public static class ProjectFile
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new TypeConverter(), new JsonStringEnumConverter() }
     };
+
+    /// <summary>Il tipo di un elemento. Si leggono anche i due nomi cambiati dopo nuovo54; si scrivono solo quelli nuovi.</summary>
+    static bool TryType(string? s, out ElementType t) =>
+        Enum.TryParse(s switch { "Parcheggio" => nameof(ElementType.ParcheggioInLinea), "Ciclabile" => nameof(ElementType.CiclabileBidirezionale), _ => s }, out t) && Enum.IsDefined(t);
+
+    class TypeConverter : JsonConverter<ElementType>
+    {
+        public override ElementType Read(ref Utf8JsonReader r, Type _, JsonSerializerOptions o) =>
+            r.TokenType == JsonTokenType.String && TryType(r.GetString(), out var t) ? t : throw new JsonException();
+        public override void Write(Utf8JsonWriter w, ElementType t, JsonSerializerOptions o) => w.WriteStringValue(t.ToString());
+    }
 
     // ───────────── scrittura ─────────────
 
@@ -602,7 +613,7 @@ public static class ProjectFile
         V2 Loc(double[] a) => new(a[0] - origin.X, a[1] - origin.Y);
         List<V2> Locs(IEnumerable<double[]> l) => l.Where(a => a.Length >= 2).Select(Loc).ToList();
         foreach (var (k, v) in dto.StackMins ?? new())
-            if (Enum.TryParse<ElementType>(k, out var mt) && v is >= 0.05 and <= 50) p.StackMins[mt] = v;
+            if (TryType(k, out var mt) && v is >= 0.05 and <= 50) p.StackMins[mt] = v;
 
         EdgeAnchor Key(PointDto d)
         {

@@ -109,17 +109,17 @@ e gli strumenti penna e testo.
    progetto salvato i livelli sono già impostati e il loro riquadro resta chiuso (*Modifica* lo riapre).
 2. **Livelli** – sono quelli del file GeoPackage, così come sono. Aperta una mappa, al centro compare quanti sono, quali andranno *In 3D*, quali
    sono *Ostacoli* e quali sono *Spenti*: sono proposte, lette dal nome dei livelli. **Prosegui** (verde) le accetta e si comincia a disegnare;
-   **Modifica** apre in basso il riquadro **Edit livelli**, con i livelli a griglia e la mappa in vista sopra. Ogni livello ha:
-   - il **nome**: scrivi quello che vuoi (vuoto = torna quello proposto); sotto resta il codice del file, es. `AC_VEI`;
+   **Modifica** apre in basso il riquadro **Edit livelli**, una tabella con un livello per riga, le intestazioni in alto e la mappa in vista sopra. Le colonne:
+   - il **nome**: scrivi quello che vuoi (vuoto = torna quello proposto); accanto, in *Nel file*, resta il codice, es. `AC_VEI`;
    - l'**occhio**: si vede o no sulla mappa e nel DXF. 3D e ostacolo valgono anche se è spento;
    - la **calamita** (*Aggancia bordi*): i punti si agganciano alle sue linee e la calamita del bordo le segue. Un livello spento non aggancia;
-   - **3D** con l'**altezza** in metri. Se il file ha una colonna con le altezze c'è anche *Altezza dal file*: ogni oggetto prende la sua, e il numero
+   - **3D** con l'**altezza** in metri. Se il file ha una colonna con le altezze c'è anche *Dal file*: ogni oggetto prende la sua, e il numero
      vale dove manca. L'aspetto segue l'altezza del livello: fino a 50 cm come un marciapiede, fino a 3 m come un muretto, oltre come un
      edificio; le linee diventano muri di 25 cm. Gli alberi non chiedono l'altezza;
    - **Ostacolo**: conta per la *Manovra mezzo* e per la distanza tra gli ostacoli nelle sezioni; sulla mappa è pieno. Una linea vale come un muro di 25 cm.
 
-   **Ordine**: trascina un livello dalla maniglia a puntini (o frecce, dopo averla cliccata). Si legge da sinistra a destra e dall'alto in basso; vicino al
-   bordo la griglia scorre da sola. L'ordine vale anche nella linguetta *Livelli* e sulla mappa: chi viene prima copre gli altri. All'apertura
+   **Ordine**: trascina un livello dalla maniglia a puntini (o frecce su e giù, dopo averla cliccata); vicino al
+   bordo la tabella scorre da sola. L'ordine vale anche nella linguetta *Livelli* e sulla mappa: chi viene prima copre gli altri. All'apertura
    vengono prima gli alberi, poi gli ostacoli, i marciapiedi, il resto e in fondo i livelli spenti.
 
    Proposte per i nomi riconosciuti (codici del DBGT, OpenStreetMap, parole come «edifici», «marciapiedi», «muretti»):

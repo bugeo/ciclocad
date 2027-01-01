@@ -66,7 +66,9 @@ public static partial class Regression
             var (js, _) = Again(ed, "tutti i tipi");
             Ok(js.Contains("\"tipo\": \"ParcheggioInLinea\"") && !js.Contains("\"Parcheggio\""), "parcheggio in linea: tipo «ParcheggioInLinea»");
             Ok(js.Contains("\"tipo\": \"CiclabileBidirezionale\"") && !js.Contains("\"Ciclabile\""), "pista bidirezionale: tipo «CiclabileBidirezionale»");
-            string? bad = null; try { ProjectFile.FromJson(js.Replace("ParcheggioInLinea", "Parcheggio")); } catch (InvalidDataException x) { bad = x.Message; }
+            string? bad = null; try { ProjectFile.FromJson(js.Replace("ParcheggioInLinea", "Parcheggione")); } catch (InvalidDataException x) { bad = x.Message; }
+            var old54 = ProjectFile.FromJson(js.Replace("\"ParcheggioInLinea\"", "\"Parcheggio\"").Replace("\"CiclabileBidirezionale\"", "\"Ciclabile\""));
+            Ok(old54.Elements.Select(e => e.Type).SequenceEqual(ProjectFile.FromJson(js).Elements.Select(e => e.Type)), "i nomi di tipo di nuovo54 si leggono ancora");
             Ok(bad?.Contains(".tipo") == true, $"tipo sconosciuto: rifiutato ({bad})");
             Ok(js.Contains("\"su_linea\": { \"linea\": ") && js.Contains("\"opposto\": true"), "linee condivise: scritte una volta sola");
             // rotatoria e albero

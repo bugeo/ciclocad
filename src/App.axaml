@@ -200,6 +200,51 @@
       <Setter Property="Foreground" Value="White" />
     </Style>
     <!-- interruttori a icona dell'elenco dei livelli (occhio, calamita): acceso verde, spento grigio -->
+    <!-- tabella di «Edit livelli» -->
+    <Style Selector="Border.layertable">
+      <Setter Property="BorderBrush" Value="#33FFFFFF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.cell">
+      <Setter Property="BorderBrush" Value="#22FFFFFF" />
+      <Setter Property="BorderThickness" Value="0,0,1,1" />
+    </Style>
+    <Style Selector="Border.cell.last">
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Grid.layerrow">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Grid.layerrow:pointerover">
+      <Setter Property="Background" Value="#0CFFFFFF" />
+    </Style>
+    <Style Selector="Grid.layerrow.dragging">
+      <Setter Property="Background" Value="#30FFFFFF" />
+    </Style>
+    <!-- campi senza riquadro: si scrive nella cella, come in un foglio di calcolo -->
+    <Style Selector="TextBox.cellbox, NumericUpDown.cellbox, NumericUpDown.cellbox TextBox">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.cellbox /template/ Border#PART_BorderElement, NumericUpDown.cellbox TextBox /template/ Border#PART_BorderElement">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.cellbox:pointerover /template/ Border#PART_BorderElement, NumericUpDown.cellbox TextBox:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+    <Style Selector="TextBox.cellbox:focus /template/ Border#PART_BorderElement, NumericUpDown.cellbox TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="#FF15181D" />
+    </Style>
+    <Style Selector="CheckBox.cellcheck">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <Style Selector="ToggleButton.layerflag">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
