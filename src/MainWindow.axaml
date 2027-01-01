@@ -416,6 +416,32 @@
         </StackPanel>
       </Button>
       </StackPanel>
+      <!-- stato «Inizio»: progetto ancora vuoto, come cominciare (MainWindowBegin.cs) -->
+      <Border x:Name="BeginCard" Classes="card active" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Width="760" Background="#FF262B33" Padding="26,20" BoxShadow="0 8 30 0 #40000000">
+        <StackPanel Spacing="16">
+          <Panel>
+            <TextBlock Text="Scegli come iniziare a progettare" FontWeight="SemiBold" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Button x:Name="BeginCloseBtn" Classes="transparent" Content="✕" Padding="8,2" HorizontalAlignment="Right" ToolTip.Tip="Chiudi e guarda la mappa" />
+          </Panel>
+          <Grid ColumnDefinitions="*,1,*" ColumnSpacing="20">
+            <StackPanel Grid.Column="0" Spacing="10">
+              <TextBlock Text="Disegno libero" FontWeight="SemiBold" FontSize="15" HorizontalAlignment="Center" />
+              <TextBlock Classes="note" Text="Disegna liberamente ogni elemento del tuo progetto" FontSize="12.5" TextAlignment="Center" MinHeight="36" />
+              <c:StartAnimation x:Name="BeginFreeAnim" Height="180" />
+              <Button x:Name="BeginFreeBtn" Classes="wide primary" Padding="12,14" FontSize="15" FontWeight="SemiBold" HorizontalContentAlignment="Center" Content="Disegna il tuo primo elemento" />
+            </StackPanel>
+            <Border Grid.Column="1" Background="{StaticResource CardBorder}" />
+            <StackPanel Grid.Column="2" Spacing="10">
+              <TextBlock Text="Disegno a stack" FontWeight="SemiBold" FontSize="15" HorizontalAlignment="Center" />
+              <TextBlock Classes="note" Text="Dividi il tuo progetto in blocchi e decidi cosa contiene ogni blocco" FontSize="12.5" TextAlignment="Center" MinHeight="36" />
+              <c:StartAnimation x:Name="BeginStackAnim" Stack="True" Height="180" />
+              <Button x:Name="BeginStackBtn" Classes="wide primary" Padding="12,14" FontSize="15" FontWeight="SemiBold" HorizontalContentAlignment="Center" Content="Crea il primo stack" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Classes="note" FontSize="12.5" TextAlignment="Center" Text="Non importa come inizi a progettare, puoi cambiare e mescolare insieme i due modi di progettazione" />
+        </StackPanel>
+      </Border>
       <!-- mappa appena aperta: i livelli riconosciuti; «Modifica» apre a sinistra l'elenco dei livelli -->
       <Border x:Name="LayersFoundCard" Classes="card active" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
               Width="380" Background="#FF262B33" Padding="24,20" BoxShadow="0 8 30 0 #40000000">

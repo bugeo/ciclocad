@@ -64,6 +64,7 @@ public partial class MainWindow
         NoteBar.IsVisible = t != MapCanvas.NoteTool.None;
         BuildNoteBar();
         Map.Focus();
+        UpdatePanels();   // con la penna o il testo il riquadro «Inizio» lascia il posto
     }
 
     /// <summary>Menu sopra penna e testo: colori e dimensioni (del tratto o del testo).</summary>

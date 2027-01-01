@@ -83,7 +83,7 @@ si chiude con ✕, Esc o un altro clic sulla linguetta, e quando si apre una sez
 aggiungere o modificare un elemento compaiono a destra, sopra la mappa, solo quando servono: la mappa
 resta sempre a tutta larghezza. La scelta del tipo e della modalità di *+ Elemento* si apre al centro; quando si
 comincia a disegnare il riquadro torna a destra. In alto a destra, nella barra dei menu, il badge colorato dice lo **stato** della
-finestra (*navigazione*, *aggiunta elemento*, *modifica elemento*, *ottimizza stack*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
+finestra (*inizio*, *navigazione*, *aggiunta elemento*, *modifica elemento*, *ottimizza stack*, *edit sezione*, *edit fotoinserimento*, *modifica livelli*…): da
 lì dipendono i pulsanti di contesto, e la finestra è in un solo stato alla volta (entrando in uno si esce dall'altro). Passando
 con il mouse sul badge si legge il **messaggio di stato** (l'esito dell'ultima azione o le istruzioni del comando in corso); se qualcosa non riesce, per esempio un salvataggio, compare una finestra. Le coordinate del puntatore compaiono sulla mappa, in basso a destra sopra i pulsanti. Nell'elenco
 dei livelli i riquadri dei livelli con un ruolo attivo (muri, marciapiedi, edifici 3D) sono più chiari di quelli di sfondo. Sulla mappa: **+ Elemento** in alto al centro; in basso a sinistra i pulsanti per mostrare o nascondere **Gruppi**, **Etichette**, **Sezioni** e **Foto ins.** e **Filtra elementi** (con sopra la scala); in basso a destra **3D**, **Adatta vista**, la rotazione
@@ -120,6 +120,10 @@ e gli strumenti penna e testo.
    linee interne) e cambia da sola con il ruolo, finché non la tocchi. Premi
    **Conferma i livelli**: il riquadro si chiude in una riga di riepilogo (con *Modifica* per riaprirlo) e in alto sulla
    mappa compare **+ Elemento**. Ruoli, visibilità e aggancio si salvano nel progetto.
+   **Inizio**: finché nel progetto non c'è ancora niente (né elementi, né segnaletica, ingombri, sezioni, foto o note), al posto della navigazione
+   un riquadro al centro chiede *Scegli come iniziare a progettare*, con una piccola animazione per ognuno dei due modi: **Disegno libero** (*Disegna il
+   tuo primo elemento* è come **+ Elemento**) e **Disegno a stack** (*Crea il primo stack* è come **+ Elemento** › *Stack*: resta da scegliere
+   se regolare o irregolare). I due modi si possono mescolare. ✕ chiude il riquadro e lascia la mappa libera; si fa da parte anche aprendo una linguetta, il 3D o la penna.
    *Muretti e recinzioni* (proposto per i livelli DBGT MN_MAU e MU_SOS, e per i nomi con «recinz», «muret»,
    «sostegn»): nel 3D diventano muri alti quanto dice l'attributo dell'altezza, altrimenti 1,5 m; quelli disegnati come
    linee diventano muri spessi 25 cm. Sulla mappa si vedono come lo sfondo; la *Manovra mezzo* li considera ostacoli.

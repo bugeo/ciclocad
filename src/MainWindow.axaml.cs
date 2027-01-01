@@ -82,6 +82,7 @@ public partial class MainWindow : Window
         foreach (var tb in new[] { GroupSearch, PhotoSearch, SectionSearch, ElemSearch })
             tb.TextChanged += (_, _) => UpdatePanels();
         InitLeftBox();
+        InitBegin();
         NewGroupBtn.Click += (_, _) => { _editGroupId = _ed.NewGroup().Id; _groupSig = ""; };
         SaveGroupBtn.Click += (_, _) => { if (_ed.FindGroup(_ed.AssignGroup) is { } sg) _ed.ToggleAssign(sg); Map.Focus(); };
         NewGroupFromSelBtn.Click += (_, _) => { _editGroupId = _ed.GroupFromSelection().Id; _groupSig = ""; OpenLeftBox(0); };
@@ -851,7 +852,7 @@ public partial class MainWindow : Window
             OrthoCheckData();
             WmsCheckData();
             if (!hasData && Map3D.IsVisible) Toggle3D();
-            TopBtns.IsVisible = !Map3D.IsVisible && !_ed.Previewing;
+            TopBtns.IsVisible = !Map3D.IsVisible && !_ed.Previewing && !BeginOpen;
             Top3DBtns.IsVisible = Map3D.IsVisible;
             UpdateRotationLabel();
             LayersFoundCard.IsVisible = ShowLayersFoundCard && !_startOverlay;
@@ -1518,7 +1519,9 @@ public partial class MainWindow : Window
             : _ed.Mode is Mode.EditLine or Mode.PickVar || _ed.Selected != null || _ed.SelectedMarking != null || _ed.SelectedDriveway != null || _ed.SelectedManeuver != null ? ("modifica elemento", "#FF4CC2FF")
             : editGroup ? ("modifica gruppo", "#FF4CC2FF")
             : _ed.GroupSel.Count > 0 ? ("selezione multipla", "#FF4CC2FF")
+            : BeginOpen ? ("inizio", "#FF4CC2FF")
             : ("navigazione", "#FF7D8593");
+        UpdateBegin();
         StateText.Text = char.ToUpper(st.text[0]) + st.text[1..];
         StateDot.Fill = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(st.color));
     }
