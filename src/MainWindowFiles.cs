@@ -70,7 +70,7 @@ public partial class MainWindow
             SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Importers.ClipFolder),
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("Dati geografici (gpkg, shp, zip, geojson, kml, kmz, gml, dxf)") { Patterns = Importers.Patterns },
+                new FilePickerFileType($"Dati geografici {Importers.Extensions}") { Patterns = Importers.Patterns },
                 new FilePickerFileType("Progetto CicloCAD") { Patterns = new[] { "*.ciclo", "*.ciclozip" } },
             }
         });

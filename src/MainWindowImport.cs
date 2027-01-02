@@ -81,7 +81,7 @@ public partial class MainWindow
         {
             Title = "Cambia il file dei livelli", AllowMultiple = true,
             SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Importers.ClipFolder),
-            FileTypeFilter = new[] { new FilePickerFileType("Dati geografici (gpkg, shp, zip, geojson, kml, kmz, gml, dxf)") { Patterns = Importers.Patterns } },
+            FileTypeFilter = new[] { new FilePickerFileType($"Dati geografici {Importers.Extensions}") { Patterns = Importers.Patterns } },
         });
         var paths = picked.Select(f => f.TryGetLocalPath()).Where(p => p != null).Cast<string>().ToList();
         if (paths.Count > 0) await ChangeLayersFrom(paths);

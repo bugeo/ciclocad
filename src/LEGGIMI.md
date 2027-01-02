@@ -95,7 +95,7 @@ e gli strumenti penna e testo.
    un secondo clic la toglie). Un file spostato o cancellato è in grigio; cliccandolo un avviso lo dice e viene tolto dall'elenco.
    **Crea nuovo progetto** mostra due pulsanti e, sotto, gli **Ultimi ritagli aperti** (gli ultimi 5 GeoPackage, più quelli
    fissati con la puntina): cliccandone uno si crea il progetto da quello (se pesa più di 25 MB passa prima dal ritaglio).
-   **Apri un tuo file di livelli** sceglie un file dal PC e lo apre nel ritaglio. **Scarica file** guida passo per passo (tutti i riquadri hanno la stessa larghezza, *Indietro*, sotto il riquadro a sinistra, torna al passo prima):
+   **Apri un tuo file di livelli** sceglie un file dal PC e lo apre nel ritaglio (sotto il titolo del pulsante ci sono le estensioni che si possono aprire). **Ottieni il file con i livelli** (*Ricerca per comune*) guida passo per passo (tutti i riquadri hanno la stessa larghezza, *Indietro*, sotto il riquadro a sinistra, torna al passo prima):
    1. *In quale comune si trova la zona da progettare?* Scrivendo, sotto la casella compaiono i comuni di cui i livelli
       sono già pronti (elenco `comuni.csv` del repository *ciclocad-dati*); cliccarne uno, o **Procedi**, va avanti.
    2. Se il comune è tra quelli pronti, *Scegli uno dei file disponibili*: **Scarica** lo salva in *Documenti\CicloCAD\Comuni* e

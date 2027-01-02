@@ -131,7 +131,7 @@ public partial class ClipView : UserControl
             Title = "Aggiungi dati da ritagliare", AllowMultiple = true,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("Dati geografici (gpkg, shp, zip, geojson, kml, kmz, gml, dxf)") { Patterns = Importers.Patterns },
+                new FilePickerFileType($"Dati geografici {Importers.Extensions}") { Patterns = Importers.Patterns },
             }
         });
         await AddPaths(res.Select(f => f.TryGetLocalPath()).Where(p => p != null).Cast<string>());

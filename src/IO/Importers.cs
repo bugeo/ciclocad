@@ -20,6 +20,8 @@ public static class Importers
     public static readonly string[] Readable = { ".gpkg", ".shp", ".geojson", ".json", ".kml", ".kmz", ".gml", ".dxf" };
     /// <summary>Estensioni da proporre nella finestra «Apri».</summary>
     public static readonly string[] Patterns = { "*.gpkg", "*.shp", "*.zip", "*.geojson", "*.json", "*.kml", "*.kmz", "*.gml", "*.dxf" };
+    /// <summary>Le stesse, da leggere: «(gpkg, shp, zip…)».</summary>
+    public static string Extensions { get; } = $"({string.Join(", ", Patterns.Select(p => p[2..]))})";
 
     static readonly GeometryFactory Gf = new();
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;

@@ -8,7 +8,7 @@ using CicloCAD.IO;
 namespace CicloCAD;
 
 /// <summary>
-/// Crea nuovo progetto: si riapre uno degli ultimi ritagli, si apre un proprio file di livelli oppure «Scarica file», passo per
+/// Crea nuovo progetto: si riapre uno degli ultimi ritagli, si apre un proprio file di livelli oppure «Ottieni il file con i livelli», passo per
 /// passo: 1) in quale comune; 2A) se il comune è tra quelli pronti (comuni.csv del
 /// repository ciclocad-dati) i suoi file, da scaricare una volta e poi selezionare; 2B) altrimenti si carica un proprio
 /// file. Il file scelto si apre nel ritaglio, dentro la finestra principale.
@@ -59,14 +59,14 @@ public partial class MainWindow
         StartUploadPage.IsVisible = page == StartUploadPage;
     }
 
-    /// <summary>Si arriva qui da «Crea nuovo progetto»: gli ultimi ritagli aperti e, sopra, «Apri un tuo file di livelli» e «Scarica file».</summary>
+    /// <summary>Si arriva qui da «Crea nuovo progetto»: gli ultimi ritagli aperti e, sopra, «Apri un tuo file di livelli» e «Ottieni il file con i livelli».</summary>
     void ShowClipsPage()
     {
         UpdateRecentList();
         ShowOnly(StartClipsPage);
     }
 
-    /// <summary>«Scarica file»: si riparte dalla domanda sul comune.</summary>
+    /// <summary>«Ottieni il file con i livelli»: si riparte dalla domanda sul comune.</summary>
     void BeginComuneSearch()
     {
         _suggestLock = true;
@@ -238,7 +238,7 @@ public partial class MainWindow
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = "Carica i livelli", AllowMultiple = true,
-            FileTypeFilter = new[] { new FilePickerFileType("Livelli (gpkg, shp, zip, geojson, kml, kmz, gml, dxf)") { Patterns = Importers.Patterns } }
+            FileTypeFilter = new[] { new FilePickerFileType($"Livelli {Importers.Extensions}") { Patterns = Importers.Patterns } }
         });
         var paths = files.Select(f => f.TryGetLocalPath()).Where(p => p != null).Cast<string>().ToList();
         if (paths.Count > 0) SelectLayersFiles(paths);
